@@ -83,7 +83,7 @@ export function CsvDropzone({ onText, busy, disabled }: Props) {
         <p className="text-sm font-semibold">
           {activeFile ? `Loaded ${activeFile}` : "Drop your broker CSV export"}
         </p>
-        <p className="mt-0.5 text-[11px] text-muted">
+        <p className="mt-0.5 text-xs text-muted">
           Zerodha Console · Groww · Upstox · Angel One · ICICI Direct — column names auto-detected.
         </p>
       </div>
@@ -97,7 +97,7 @@ export function CsvDropzone({ onText, busy, disabled }: Props) {
         {activeFile ? "Replace file" : "Choose file"}
       </button>
       {error && (
-        <p className="text-[11px] text-danger">{error}</p>
+        <p className="text-xs text-danger">{error}</p>
       )}
     </div>
   );

@@ -8,7 +8,15 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "shots": "node scripts/capture-shots.mjs"
+    "shots": "node scripts/capture-shots.mjs",
+    "test": "tsx scripts/check-launch.mts && tsx scripts/check-insights.mts && tsx scripts/check-market.mts && tsx scripts/check-research.mts && tsx scripts/check-cache.mts",
+    "check:ai": "tsx scripts/check-ai.mts",
+    "logos": "tsx scripts/build-logos.mts",
+    "pictures": "node scripts/launch-pictures.mjs",
+    "transcripts": "tsx scripts/read-transcripts.mts",
+    "check:ask": "tsx scripts/check-ask.mts",
+    "concalls": "tsx scripts/read-concalls.mts",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@langchain/core": "^1.2.1",
@@ -19,6 +27,7 @@
     "@supabase/supabase-js": "^2.45.4",
     "@upstash/ratelimit": "^2.0.4",
     "@upstash/redis": "^1.34.3",
+    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.11",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircleQuestion, Sparkles } from "lucide-react";
+import { MessageCircleQuestion } from "lucide-react";
 
 import { AgentPanelTabs } from "./AgentPanelTabs";
 import { Markdown } from "./Markdown";
@@ -304,25 +304,21 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
         {contextSymbol && (
           <>
             <span className="t-muted">·</span>
-            <span className="chip chip--brand text-[11px]">
+            <span className="chip chip--brand text-xs">
               {contextSymbol}
             </span>
           </>
         )}
-        <div className="ml-auto hidden items-center gap-1.5 t-caption t-muted sm:flex">
-          <span className="h-1 w-1 rounded-full bg-muted/60" />
-          Groq · gpt-oss-120b
-        </div>
       </div>
 
       <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 && (
-          <div className="fade-up text-sm text-fg/90">
+          <div className="text-sm text-fg/90">
             {insight && insight.bullets.length > 0 ? (
               <div className="surface-raised p-4">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand/20 text-brand">
-                    <Sparkles className="h-3.5 w-3.5" />
+                    
                   </span>
                   <div className="t-h3">fuzz insights</div>
                 </div>
@@ -359,7 +355,7 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
             ) : (
               <>
                 <div className="mb-4 flex items-start gap-3 surface-raised p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-brand/25 to-brand-2/15 text-brand shadow-inner">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-bg-2 text-brand shadow-inner">
                     <span aria-hidden className="text-lg">✨</span>
                   </span>
                   <div className="min-w-0 flex-1">
@@ -379,7 +375,7 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
                       type="button"
                       onClick={() => send(s)}
                       style={{ animationDelay: `${i * 60}ms` }}
-                      className="fade-up chip chip--muted transition-colors duration-fast ease-out hover:border-brand/50 hover:bg-brand/10 hover:text-fg"
+                      className="chip chip--muted transition-colors duration-fast ease-out hover:border-brand/50 hover:bg-brand/10 hover:text-fg"
                     >
                       {s}
                     </button>
@@ -393,8 +389,8 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
         {messages.map((m, i) => {
           if (m.kind === "user") {
             return (
-              <div key={i} className="fade-up flex justify-end">
-                <div className="max-w-[85%] rounded-lg bg-gradient-to-br from-brand/20 via-brand/10 to-brand/5 border border-brand/40 px-4 py-2 t-body shadow-e2">
+              <div key={i} className="flex justify-end">
+                <div className="max-w-[85%] rounded-lg bg-bg-2 border border-brand/40 px-4 py-2 t-body shadow-e2">
                   {m.content}
                 </div>
               </div>
@@ -430,7 +426,7 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
               <button
                 type="button"
                 onClick={() => send(lastPrompt)}
-                className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2 py-1 text-[11px] font-medium text-danger hover:bg-danger/20"
+                className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2 py-1 text-xs font-medium text-danger hover:bg-danger/20"
               >
                 Retry
               </button>
@@ -546,9 +542,8 @@ function AssistantBlock({
       )}
 
       {(turn.content || turn.done) && (
-        <div className="fade-up flex justify-start">
+        <div className="flex justify-start">
           <div className="relative max-w-[92%] rounded-lg border border-hairline bg-surface-1 px-4 py-3 t-body shadow-e1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px] rounded-l-lg bg-gradient-to-b from-brand via-brand-2 to-brand opacity-70" />
             {turn.content ? (
               <Markdown text={turn.content} />
             ) : (
@@ -592,14 +587,14 @@ function AssistantBlock({
               <button
                 type="button"
                 onClick={() => confirmProposal(p)}
-                className="rounded-md bg-warning px-3 py-1 text-[11px] font-medium text-bg hover:brightness-110 transition-all duration-fast ease-out"
+                className="rounded-md bg-warning px-3 py-1 text-xs font-medium text-bg hover:brightness-110 transition-all duration-fast ease-out"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => onProposalUpdate(p.id, { status: "declined" })}
-                className="btn-ghost !py-1 !px-3 text-[11px]"
+                className="btn-ghost !py-1 !px-3 text-xs"
               >
                 Decline
               </button>
@@ -676,7 +671,7 @@ function ProgressPanel({
       {totalCount > 0 && (
         <div className="h-[2px] w-full bg-hairline">
           <div
-            className="h-full bg-gradient-to-r from-brand via-brand-2 to-brand transition-[width] duration-500"
+            className="h-full bg-brand transition-[width] duration-500"
             style={{ width: `${Math.max(4, (doneCount / Math.max(totalCount, 1)) * 100)}%` }}
           />
         </div>
@@ -684,7 +679,7 @@ function ProgressPanel({
       {expanded && tools.length > 0 && (
         <ul className="space-y-1 border-t border-hairline px-3 py-2">
           {tools.map((t, i) => (
-            <li key={i} className="fade-up flex items-start gap-2 t-caption" style={{ animationDelay: `${i * 40}ms` }}>
+            <li key={i} className="flex items-start gap-2 t-caption" style={{ animationDelay: `${i * 40}ms` }}>
               <span className="mt-[3px] flex h-3 w-3 shrink-0 items-center justify-center">
                 {t.status === "running" ? (
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand shadow-[0_0_6px_rgb(var(--brand)/0.8)]" />
@@ -695,7 +690,7 @@ function ProgressPanel({
               <div className="min-w-0 flex-1">
                 <div className="text-fg">{toolLabel(t.name)}</div>
                 {t.preview && (
-                  <div className="truncate font-mono text-[10px] t-muted">
+                  <div className="truncate font-mono text-[11px] t-muted">
                     {t.preview}
                   </div>
                 )}

@@ -68,7 +68,7 @@ export function alertEmailHtml({
   const arrow = condition === "above" ? "↑" : "↓";
   const color = condition === "above" ? "#16a34a" : "#dc2626";
   const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
   return `<!doctype html>
 <html><body style="font-family:Inter,system-ui,sans-serif;background:#f6f8fc;margin:0;padding:24px;color:#0e1525">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:28px">

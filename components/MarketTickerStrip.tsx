@@ -18,7 +18,7 @@ const HERO_SYMBOLS: { symbol: string; exchange: "NSE" | "BSE" }[] = [
   { symbol: "BAJFINANCE", exchange: "NSE" },
   { symbol: "MARUTI", exchange: "NSE" },
   { symbol: "WIPRO", exchange: "NSE" },
-  { symbol: "TATAMOTORS", exchange: "NSE" },
+  { symbol: "TMPV", exchange: "NSE" },
   { symbol: "ADANIENT", exchange: "NSE" },
 ];
 
@@ -55,7 +55,7 @@ function TickerSkeleton() {
   return (
     <section className="sticky top-0 z-50 border-b border-border bg-bg-2/80 backdrop-blur">
       <div className="flex items-center gap-3 overflow-hidden px-3 py-2">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-bg px-2 py-1 text-[10px] uppercase tracking-wider text-muted ring-1 ring-border">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-bg px-2 py-1 text-[11px] text-muted ring-1 ring-border">
           <Activity className="h-3 w-3 text-accent animate-pulse-soft" /> Live
         </span>
         {Array.from({ length: 10 }).map((_, i) => (

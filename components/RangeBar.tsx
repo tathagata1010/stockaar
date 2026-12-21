@@ -19,13 +19,13 @@ export function RangeBar({
       </div>
 
       <div className="mt-5 pb-2">
-        <div className="relative h-2 rounded-full bg-gradient-to-r from-danger/70 via-muted/60 to-accent/80">
+        <div className="relative h-2 rounded-full bg-border">
           <div
             className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
             style={{ left: `${pct}%` }}
           >
             <div className="h-4 w-4 rounded-full border-2 border-bg bg-fg shadow-lg ring-2 ring-fg/20" />
-            <div className="mt-1 whitespace-nowrap rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-fg shadow ring-1 ring-border">
+            <div className="mt-1 whitespace-nowrap rounded bg-card px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg shadow ring-1 ring-border">
               {formatINR(current)}
             </div>
           </div>

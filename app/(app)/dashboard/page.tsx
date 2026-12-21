@@ -1,246 +1,224 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getAllIndices, getTopMovers, INDICES } from "@/lib/market";
-import { formatINR, formatPct, cn } from "@/lib/utils";
-import { isMarketOpen } from "@/lib/constants";
-import { NSE_SYMBOLS } from "@/lib/nse-symbols";
-import { StockLogo } from "@/components/StockLogo";
-import { ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown, Circle } from "lucide-react";
-import { AppShell } from "@/components/shell/AppShell";
-import { SinceLastVisit } from "@/components/dashboard/SinceLastVisit";
-import { StreakHero } from "@/components/dashboard/StreakHero";
+import { ChevronRight } from "lucide-react";
 import { PageFooter } from "@/components/PageFooter";
+import { StockLogo } from "@/components/StockLogo";
+import { SinceLastVisit } from "@/components/dashboard/SinceLastVisit";
+import { Preparing } from "@/components/scans/Preparing";
+import { Delta } from "@/components/ui/StockCells";
+import { isMarketOpen } from "@/lib/constants";
+import { INDICES, getAllIndices, getTopMovers } from "@/lib/market";
+import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { getScanData } from "@/lib/scan-data";
+import { findScan } from "@/lib/scans";
+import { getSectorPerformance } from "@/lib/sectors";
+import { cn, formatINR } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Dashboard — Nifty, Sensex, Bank Nifty Live",
-  description: "Live Indian market dashboard: Nifty 50, Sensex, Bank Nifty prices with top gainers and losers across NSE and BSE.",
+  title: "Indian Stock Market Today: Nifty, Sensex, Gainers and Losers",
+  description: "Nifty 50, Sensex and Bank Nifty with market breadth, top gainers and losers, sector moves and the scans that changed today.",
   alternates: { canonical: "/dashboard" },
 };
 
-export default function DashboardPage() {
-  const open = isMarketOpen();
+const HIGHLIGHTS = ["fresh-52-week-highs", "volume-surge", "six-month-breakouts", "growth-with-momentum", "quality-on-a-dip", "in-a-downtrend"];
 
+export default function DashboardPage() {
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   return (
-    <AppShell>
-      <section className="mesh-hero mesh-hero--tight relative overflow-hidden rounded-2xl border border-hairline-strong p-4 shadow-e2 sm:p-6 md:p-8 lg:p-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <div className={cn(
-                "chip",
-                open ? "chip--accent" : "chip--warning",
-              )}>
-                <Circle className={cn("h-2 w-2 fill-current", open && "animate-pulse-soft")} />
-                {open ? "Markets are LIVE" : "Markets closed"}
-              </div>
-              <StreakHero />
-            </div>
-            <h1 className="t-hero num-display">
-              Welcome back to <span className="text-gradient-animate">your markets</span>
-            </h1>
-            <p className="mt-3 text-xs t-mid sm:text-sm md:text-base">
-              9:15–15:30 IST · Mon–Fri · Real-time signals across 220+ NSE/BSE stocks
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/screener" className="btn-ghost">
-              Open Screener
-            </Link>
-            <Link href="/hot-stocks" className="btn-brand">
-              Hot Stocks →
-            </Link>
-          </div>
-        </div>
+    <main>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="t-hero">Market today</h1>
+        <p className="text-sm t-muted">{today}. {isMarketOpen() ? "Market open until 3:30 pm." : "Market closed. Last traded prices."}</p>
+      </div>
+
+      <Suspense fallback={<div className="mt-5 h-24 rounded-lg shimmer" />}><Indices /></Suspense>
+      <Suspense fallback={null}><Since /></Suspense>
+
+      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[1.35fr_1fr]">
+        <section>
+          <SectionHead title="Scans worth a look" href="/scans" link="All scans" />
+          <Suspense fallback={<div className="h-80 rounded-lg shimmer" />}><ScanHighlights /></Suspense>
+        </section>
+        <section>
+          <SectionHead title="How broad is the move?" href="/market" link="Market health" />
+          <Suspense fallback={<div className="h-80 rounded-lg shimmer" />}><Breadth /></Suspense>
+        </section>
+      </div>
+
+      <Suspense fallback={<div className="mt-10 h-80 rounded-lg shimmer" />}><Movers /></Suspense>
+
+      <section className="mt-12">
+        <SectionHead title="Sectors" href="/map" link="Market map" />
+        <Suspense fallback={<div className="h-64 rounded-lg shimmer" />}><Sectors /></Suspense>
       </section>
 
-      <Suspense fallback={<IndicesShell />}>
-        <IndicesSection />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <SinceSection />
-      </Suspense>
-
-      <Suspense fallback={<MoversShell />}>
-        <MoversSection />
-      </Suspense>
-
       <PageFooter kind="market" />
-    </AppShell>
+    </main>
   );
 }
 
-async function IndicesSection() {
-  const indices = await getAllIndices();
+function SectionHead({ title, href, link }: { title: string; href?: string; link?: string }) {
   return (
-    <section className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      {indices.length === 0 ? (
-        <div className="md:col-span-3 rounded-lg border border-border bg-card p-6 text-sm text-muted">
-          Index data temporarily unavailable.
-        </div>
-      ) : (
-        indices.map((idx, i) => {
-          const up = idx.change >= 0;
-          const meta = INDICES.find((m) => m.yahooSymbol === idx.yahooSymbol);
-          const href = meta ? `/indices/${meta.slug}` : null;
-          const TileInner = (
-            <>
-              <div className="bar-accent" data-tone={up ? "positive" : "negative"} />
-              <div className="shine" />
-              <div className="relative">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="t-label">{idx.name}</div>
-                    <div className="num-display mt-2 t-num-lg text-3xl font-bold md:text-4xl">
-                      {idx.lastPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-                    </div>
-                  </div>
-                  <div className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-md ring-1",
-                    up ? "bg-accent/15 text-accent ring-accent/30" : "bg-danger/15 text-danger ring-danger/30",
-                  )}>
-                    {up ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
-                  </div>
-                </div>
-                <div className={cn(
-                  "mt-3 chip t-num",
-                  up ? "chip--accent" : "chip--danger",
-                )}>
-                  {up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                  {idx.change > 0 ? "+" : ""}{idx.change.toFixed(2)} ({formatPct(idx.changePct)})
-                </div>
-              </div>
-            </>
-          );
-          const className = cn(
-            "group surface relative overflow-hidden p-5 fade-up block",
-            `fade-up-${i + 1}`,
-          );
-          return href ? (
-            <Link key={idx.yahooSymbol} href={href} className={className} aria-label={`View ${idx.name} details`}>
-              {TileInner}
+    <div className="mb-3 flex items-baseline justify-between">
+      <h2 className="t-h2">{title}</h2>
+      {href && <Link href={href} className="text-sm t-mid underline-offset-4 hover:underline">{link}</Link>}
+    </div>
+  );
+}
+
+async function Indices() {
+  const indices = await getAllIndices();
+  if (!indices.length) return <p className="mt-5 text-sm t-muted">Index prices are unavailable right now.</p>;
+  return (
+    <ul className="mt-5 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {indices.map((i) => {
+        const slug = INDICES.find((m) => m.yahooSymbol === i.yahooSymbol)?.slug;
+        return (
+          <li key={i.yahooSymbol}>
+            <Link href={`/indices/${slug}`} className="flex items-baseline justify-between gap-3 py-3 hover:bg-bg-2 sm:block sm:px-5 sm:py-4">
+              <span className="text-sm t-mid">{i.name}</span>
+              <span className="flex items-baseline gap-2.5 sm:mt-1">
+                <span className="text-xl font-semibold tabular-nums sm:text-2xl">{i.lastPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                <Delta value={i.changePct} className="text-sm" />
+              </span>
             </Link>
-          ) : (
-            <div key={idx.yahooSymbol} className={className}>{TileInner}</div>
-          );
-        })
-      )}
-    </section>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-async function MoversSection() {
-  const movers = await getTopMovers(5);
-  return (
-    <section className="mt-8 grid gap-6 md:grid-cols-2">
-      <MoversCard title="Top Gainers" items={movers.gainers} kind="gain" />
-      <MoversCard title="Top Losers" items={movers.losers} kind="loss" />
-    </section>
-  );
-}
-
-async function SinceSection() {
-  const indices = await getAllIndices();
-  const rows = indices
+async function Since() {
+  const rows = (await getAllIndices())
     .filter((i) => Number.isFinite(i.lastPrice) && i.lastPrice > 0)
     .map((i) => ({ symbol: i.yahooSymbol, label: i.name, price: i.lastPrice }));
-  if (rows.length === 0) return null;
-  return <SinceLastVisit rows={rows} />;
+  return rows.length ? <SinceLastVisit rows={rows} /> : null;
 }
 
-function MoversShell() {
+async function ScanHighlights() {
+  const data = await getScanData();
+  if (!data) return <Preparing />;
+  const { byScan, rows } = data.results;
   return (
-    <section className="mt-8 grid gap-6 md:grid-cols-2">
-      <div className="h-96 shimmer rounded-2xl" />
-      <div className="h-96 shimmer rounded-2xl" />
-    </section>
+    <ul className="border-t border-border">
+      {HIGHLIGHTS.map((id) => {
+        const scan = findScan(id)!;
+        const symbols = [...byScan[id]].sort((a, b) => (rows[b].mc ?? 0) - (rows[a].mc ?? 0));
+        return (
+          <li key={id} className="border-b border-hairline">
+            <Link href={`/scans/${id}`} className="flex items-center gap-4 py-3 hover:bg-bg-2">
+              <span className="w-10 shrink-0 text-right text-xl font-semibold tabular-nums">{symbols.length}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{scan.name}</span>
+                <span className="block truncate text-sm t-muted">
+                  {symbols.length ? symbols.slice(0, 3).map((s) => rows[s].n).join(", ") : "No matches right now"}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 t-muted" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function IndicesShell() {
+async function Breadth() {
+  const data = await getScanData();
+  if (!data) return <p className="text-sm t-muted">Breadth appears once the scans are ready.</p>;
+  const rows = data.universe.filter((r) => r.quote);
+  const tech = Object.values(data.snap.rows);
+  const share = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+  const up = rows.filter((r) => r.quote!.changePct > 0).length;
+  const withLong = tech.filter((t) => t.sma200 !== null);
+  const withMid = tech.filter((t) => t.sma50 !== null);
+  const bars = [
+    { label: "Rose in the latest session", pct: share(up, rows.length) },
+    { label: "Above their 50-day average", pct: share(withMid.filter((t) => t.close > t.sma50!).length, withMid.length) },
+    { label: "Above their 200-day average", pct: share(withLong.filter((t) => t.close > t.sma200!).length, withLong.length) },
+    { label: "Up over three months", pct: share(tech.filter((t) => (t.r3m ?? 0) > 0).length, tech.length) },
+  ];
+  const long = bars[2].pct;
   return (
-    <section className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="h-32 shimmer rounded-2xl" />
-      ))}
-    </section>
-  );
-}
-
-function MoversCard({
-  title, items, kind,
-}: {
-  title: string;
-  items: Awaited<ReturnType<typeof getTopMovers>>["gainers"];
-  kind: "gain" | "loss";
-}) {
-  const Icon = kind === "gain" ? TrendingUp : TrendingDown;
-  const maxAbs = Math.max(1, ...items.map((q) => Math.abs(q.changePct)));
-  return (
-    <div className="surface group relative overflow-hidden p-0">
-      <div className="bar-accent" data-tone={kind === "gain" ? "positive" : "negative"} />
-      <div className="relative">
-        <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
-          <div className="flex items-center gap-2 t-h3">
-            <span className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-md",
-              kind === "gain" ? "bg-accent/15 text-accent" : "bg-danger/15 text-danger",
-            )}>
-              <Icon className="h-4 w-4" />
-            </span>
-            {title}
+    <div>
+      <p className="text-sm t-mid">
+        {long >= 60 ? "Most stocks are in a long-term uptrend, so strength is widely shared."
+          : long >= 40 ? "The market is split. Stock-specific news matters more than the index."
+          : "Fewer than half of stocks are above their long-term average, even if the index looks steady."}
+      </p>
+      <dl className="mt-5 space-y-4">
+        {bars.map((b) => (
+          <div key={b.label}>
+            <div className="flex items-baseline justify-between text-sm"><dt>{b.label}</dt><dd className="font-semibold tabular-nums">{b.pct}%</dd></div>
+            <div aria-hidden className="relative mt-1.5 h-1.5 bg-border">
+              <div className="h-full bg-brand" style={{ width: `${b.pct}%` }} />
+              <div className="absolute -inset-y-0.5 left-1/2 w-px bg-muted" />
+            </div>
           </div>
-          <Link href="/hot-stocks" className="inline-flex items-center gap-1 t-caption font-semibold t-muted transition-colors duration-fast ease-out hover:text-brand">
-            See all <ArrowUpRight className="h-3 w-3" />
-          </Link>
-        </div>
-        {items.length === 0 ? (
-          <div className="p-5 t-body t-muted">No data.</div>
-        ) : (
-          <ul className="divide-y divide-hairline/60">
-            {items.map((q, idx) => {
-              const meta = NSE_SYMBOLS.find((s) => s.symbol === q.symbol);
-              const magnitude = Math.min(100, (Math.abs(q.changePct) / maxAbs) * 100);
-              return (
-              <li key={`${q.exchange}:${q.symbol}`} className={`relative fade-up-${(idx % 5) + 1}`}>
-                <Link
-                  href={`/stock/${q.symbol}`}
-                  className="flex items-center justify-between px-5 py-3 transition-colors duration-fast ease-out hover:bg-surface-2/40"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <StockLogo symbol={q.symbol} sector={meta?.sector} size="sm" />
-                    <div className="min-w-0">
-                      <div className="font-semibold">{q.symbol}</div>
-                      {meta && <div className="t-caption t-muted line-clamp-1">{meta.name}</div>}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="num-display t-num t-mid">{formatINR(q.lastPrice)}</span>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className={cn(
-                        "chip t-num",
-                        kind === "gain" ? "chip--accent" : "chip--danger",
-                      )}>
-                        {kind === "gain" ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                        {formatPct(q.changePct)}
-                      </span>
-                      <div className="h-1 w-16 overflow-hidden rounded-full bg-surface-2">
-                        <div
-                          className={cn("h-full rounded-full", kind === "gain" ? "bg-accent" : "bg-danger")}
-                          style={{ width: `${magnitude}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+        ))}
+      </dl>
+      <p className="mt-4 t-caption">Share of {rows.length} stocks covered here. The line marks half.</p>
     </div>
+  );
+}
+
+async function Movers() {
+  const { gainers, losers } = await getTopMovers(5);
+  return (
+    <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+      {([["Top gainers", gainers], ["Top losers", losers]] as const).map(([title, items]) => (
+        <section key={title}>
+          <SectionHead title={title} href="/hot-stocks" link="All movers" />
+          {items.length === 0 ? (
+            <p className="text-sm t-muted">Prices are unavailable right now.</p>
+          ) : (
+            <ul className="border-t border-border">
+              {items.map((q) => {
+                const meta = SYMBOL_META_BY_SYMBOL[q.symbol];
+                return (
+                  <li key={q.symbol} className="border-b border-hairline">
+                    <Link prefetch={false} href={`/stock/${q.symbol}`} className="flex items-center gap-3 py-2.5 text-sm hover:bg-bg-2">
+                      <StockLogo symbol={q.symbol} sector={meta?.sector} size="xs" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{meta?.name ?? q.symbol}</span>
+                      <span className="tabular-nums">{formatINR(q.lastPrice)}</span>
+                      <Delta value={q.changePct} className="w-16 text-right" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+async function Sectors() {
+  const sectors = (await getSectorPerformance()).filter((s) => s.sector !== "Other");
+  if (!sectors.length) return <p className="text-sm t-muted">Sector moves appear once company data has loaded.</p>;
+  const max = Math.max(0.5, ...sectors.map((s) => Math.abs(s.avgChangePct)));
+  return (
+    <ul className="grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
+      {sectors.map((s) => {
+        const w = (Math.abs(s.avgChangePct) / max) * 50;
+        const up = s.avgChangePct >= 0;
+        return (
+          <li key={s.sector} className="border-b border-hairline">
+            <Link href={`/sectors/${encodeURIComponent(s.sector)}`} className="grid grid-cols-[1fr_96px_60px] items-center gap-3 py-2 text-sm hover:bg-bg-2">
+              <span className="truncate">{s.sector}</span>
+              <span aria-hidden className="relative h-2.5">
+                <span className="absolute inset-y-0 left-1/2 w-px bg-border-strong" />
+                <span className={cn("absolute inset-y-0.5", up ? "bg-accent" : "bg-danger")} style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />
+              </span>
+              <Delta value={s.avgChangePct} className="text-right" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

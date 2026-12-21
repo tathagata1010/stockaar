@@ -45,13 +45,9 @@ export function AgentFab() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close research agent" : "Open research agent"}
-        className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand to-brand-2 text-brand-fg shadow-e3 transition-all duration-fast ease-out hover:scale-105 hover:brightness-110 hover:shadow-e4"
+        className="btn-brand fixed bottom-20 right-4 z-30 shadow-e3 lg:bottom-6 lg:right-6"
       >
-        {open ? (
-          <span aria-hidden className="text-xl leading-none">×</span>
-        ) : (
-          <span aria-hidden className="text-xl leading-none pulse-live">✨</span>
-        )}
+        {open ? "Close" : <>Ask<span className="hidden sm:inline"> about a stock</span></>}
       </button>
 
       {open && (

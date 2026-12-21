@@ -1,131 +1,121 @@
+import Link from "next/link";
 import { Lock } from "lucide-react";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
 
 export const revalidate = 86400;
+
+export const metadata = {
+  title: "Privacy Policy",
+  description: "What personal data Stockaar collects, why, who processes it, and how to export or delete it.",
+  alternates: { canonical: "/privacy" },
+};
+
+function ContactLink() {
+  return <a className="text-brand" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+}
 
 export default function PrivacyPage() {
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <Lock className="h-3 w-3" />
-          Privacy
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          Privacy <span className="text-gradient-animate">Policy</span>
+      <section className="page-head">
+        <h1 className="t-hero">
+          Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-muted">Last updated: 23 May 2026</p>
+        <p className="mt-3 text-sm text-muted">Last updated: 19 December 2026</p>
       </section>
 
-      <article className="surface p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:num-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-fg [&_h2]:mt-2">
+      <article className="surface p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:num-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
         <p>
-          {APP_NAME} (&quot;we&quot;) respects your privacy. This policy
-          describes what we collect, how we use it, and the rights you have
-          under Indian law, including the Digital Personal Data Protection Act,
-          2023 (&quot;DPDP Act&quot;).
+          This policy describes what {APP_NAME} (&quot;we&quot;) collects, how we use it, and your rights under Indian
+          law, including the Digital Personal Data Protection Act, 2023.
         </p>
 
         <section>
           <h2>1. What we collect</h2>
+          <p><strong>Account:</strong> your email address and a hashed password, or your Google account identifier, name and email if you sign in with Google.</p>
+          <p><strong>What you save:</strong> your watchlist, alerts, the holdings you enter in Portfolio Doctor, and your research-assistant chats.</p>
+          <p><strong>Newsletter:</strong> your email address and whether you are subscribed.</p>
+          <p><strong>Technical:</strong> your IP address, used for a short time to limit abuse, and standard server logs.</p>
+          <p><strong>Payments:</strong> paid plans are paused. If they open, Razorpay will handle payment and we will store only subscription IDs and status, never card details or UPI PINs.</p>
+        </section>
+
+        <section>
+          <h2>2. Why we use it</h2>
           <p>
-            <strong>Account data:</strong> name, email, hashed password, OAuth
-            identifier when you sign in with Google.
-            <br />
-            <strong>Payment metadata:</strong> Razorpay subscription IDs,
-            invoice numbers, plan, status. We never see or store your card
-            number, CVV or UPI PIN — these stay with Razorpay.
-            <br />
-            <strong>Product data:</strong> stocks you watch, alerts you create,
-            preferences.
-            <br />
-            <strong>Usage analytics:</strong> page views, feature usage, device
-            type, approximate location (city) and crash diagnostics.
+            We use this data to run your account, send the alerts and newsletter you ask for, answer research
+            questions, and prevent abuse. We rely on the consent you give when you sign up or subscribe. We do not
+            sell personal data or use it for advertising.
           </p>
         </section>
 
         <section>
-          <h2>2. How we use it</h2>
+          <h2>3. Cookies and browser storage</h2>
           <p>
-            To operate the Service, deliver alerts and newsletters, process
-            payments, prevent fraud and abuse, comply with legal obligations
-            and improve the product. We do not sell your personal data.
+            We set only the cookies needed to sign you in and keep you signed in. Your browser also stores
+            preferences such as theme, recent searches and visit streak. We count page visits with Vercel Web Analytics, which sets no cookies and does not follow you to other sites. We do not use advertising cookies.
           </p>
         </section>
 
         <section>
-          <h2>3. Cookies</h2>
+          <h2>4. Who processes it</h2>
           <p>
-            We use first-party cookies for authentication and preferences, and
-            privacy-respecting analytics cookies to understand product usage.
-            You can disable non-essential cookies via your browser; some
-            features may not function correctly.
+            Supabase (database and sign-in), Upstash (cache and rate limits), Vercel (hosting), Resend (email), and
+            Google if you sign in with Google. Razorpay will process payments if paid plans open.
           </p>
+          <p>
+            When you use an AI feature, the text you send goes to Groq or NVIDIA to produce the answer. In Portfolio
+            Doctor that includes your holdings and any screenshot you upload, so crop out your name and account number
+            first. The research assistant may also send a search query to Serper.
+          </p>
+          <p>Some of these companies process data outside India.</p>
         </section>
 
         <section>
-          <h2>4. Third parties</h2>
+          <h2>5. How long we keep it</h2>
           <p>
-            We share the minimum data required with trusted processors:{" "}
-            <strong>Supabase</strong> (database and authentication),{" "}
-            <strong>Upstash</strong> (Redis cache), <strong>Razorpay</strong>{" "}
-            (payments), <strong>Resend</strong> (email delivery),{" "}
-            <strong>NVIDIA NIM</strong> and Anthropic (AI inference), and{" "}
-            <strong>Yahoo Finance</strong> (market data). Each
-            processor is contractually bound to confidentiality and security
-            obligations.
-          </p>
-        </section>
-
-        <section>
-          <h2>5. Data retention</h2>
-          <p>
-            We keep account data while your account is active and for up to 36
-            months thereafter for tax, accounting and dispute-resolution
-            purposes. You can request earlier deletion (see Your rights).
+            We keep account data until you delete your account. Deleting it removes your profile, watchlist, alerts,
+            portfolio checks, chats and newsletter subscription from our live database. Portfolio checks made without
+            an account are not linked to you. Backups and provider logs expire on those providers&apos; own schedules,
+            and we may keep records that tax law requires.
           </p>
         </section>
 
         <section>
           <h2>6. Your rights</h2>
           <p>
-            Under the DPDP Act you have the right to access, correct, update,
-            and erase your personal data, withdraw consent, and nominate
-            another individual to exercise these rights in case of your death
-            or incapacity. Email{" "}
-            <a className="text-brand" href="mailto:privacy@stockaar.in">
-              privacy@stockaar.in
-            </a>{" "}
-            and we will respond within statutory timelines.
+            You can access, correct and erase your data, withdraw consent, and nominate someone to act for you.
+            Signed-in users can export or delete their data from the{" "}
+            <Link className="text-brand" href="/account">account page</Link>. Every newsletter has an unsubscribe
+            link. For anything else, email <ContactLink />.
           </p>
         </section>
 
         <section>
-          <h2>7. Children</h2>
+          <h2>7. Grievances</h2>
           <p>
-            The Service is not directed at anyone under 18. We do not
-            knowingly collect data from minors. If you believe we have, please
-            contact us and we will delete it.
+            {GRIEVANCE_OFFICER ? `Grievance officer: ${GRIEVANCE_OFFICER}. ` : ""}
+            Email <ContactLink /> with the subject &ldquo;Grievance&rdquo;. If we do not resolve it, you may complain
+            to the Data Protection Board of India.
           </p>
         </section>
 
         <section>
-          <h2>8. Security</h2>
+          <h2>8. Children</h2>
+          <p>{APP_NAME} is for people aged 18 and over. If you believe a minor has given us data, tell us and we will delete it.</p>
+        </section>
+
+        <section>
+          <h2>9. Security</h2>
           <p>
-            We use TLS in transit, encryption at rest, role-level access
-            controls and audit logging. No system is perfectly secure — please
-            use a strong, unique password and enable 2FA where available.
+            Connections are encrypted with TLS, and database rules limit each user to their own records. No system is
+            perfectly secure, so use a strong password that you do not use elsewhere. If a breach affects your data,
+            we will notify you and the Data Protection Board.
           </p>
         </section>
 
         <section>
-          <h2>9. Contact</h2>
-          <p>
-            Privacy questions or requests:{" "}
-            <a className="text-brand" href="mailto:privacy@stockaar.in">
-              privacy@stockaar.in
-            </a>
-            .
-          </p>
+          <h2>10. Changes</h2>
+          <p>We will update the date above when this policy changes, and email account holders about material changes.</p>
         </section>
       </article>
     </main>

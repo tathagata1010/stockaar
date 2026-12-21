@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import {
-  Award, Users, Activity, Calendar, Sparkles, GitCompare, TrendingUp, MessageCircle,
-} from "lucide-react";
+  Award, Users, Activity, Calendar, GitCompare, TrendingUp, MessageCircle, FileText } from "lucide-react";
 import { getQuote } from "@/lib/upstox";
 import { getFundamentals, type Fundamentals } from "@/lib/fundamentals";
 import { fetchCorporateActions } from "@/lib/events";
@@ -18,9 +17,10 @@ type Props = {
   symbol: string;
   exchange: "NSE" | "BSE";
   sector: Sector;
+  showAI: Promise<boolean>;
 };
 
-export function StockRightRail({ symbol, exchange, sector }: Props) {
+export function StockRightRail({ symbol, exchange, sector, showAI }: Props) {
   return (
     <div className="space-y-3">
       <Suspense fallback={<CardSkeleton h={200} />}>
@@ -33,7 +33,7 @@ export function StockRightRail({ symbol, exchange, sector }: Props) {
         <GuidanceCard symbol={symbol} />
       </Suspense>
       <Suspense fallback={<CardSkeleton h={140} />}>
-        <AIBriefTeaserCard symbol={symbol} exchange={exchange} />
+        <AIBriefTeaserCard showAI={showAI} symbol={symbol} exchange={exchange} />
       </Suspense>
       <Suspense fallback={<CardSkeleton h={200} />}>
         <PeersCard symbol={symbol} sector={sector} />
@@ -48,38 +48,22 @@ function RailCard({
   title,
   icon,
   href,
-  badge,
   children,
 }: {
   title: string;
   icon: React.ReactNode;
   href?: string;
-  badge?: string;
   children: React.ReactNode;
 }) {
-  const inner = (
-    <div className="surface hover-lift group relative overflow-hidden p-3.5 shadow-soft">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-brand via-brand-2 to-transparent opacity-70"
-      />
+  return (
+    <div className="surface group relative overflow-hidden p-3.5 shadow-soft">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand/10 text-brand ring-1 ring-brand/25">
-            {icon}
-          </span>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-fg">{title}</span>
+          {href ? <a href={href} className="text-sm font-semibold text-fg hover:underline">{title}</a> : <span className="text-sm font-semibold text-fg">{title}</span>}
         </div>
-        {badge && <span className="chip chip-brand text-[9px]">{badge}</span>}
       </div>
       {children}
     </div>
-  );
-  if (!href) return inner;
-  return (
-    <a href={href} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-2xl">
-      {inner}
-    </a>
   );
 }
 
@@ -88,7 +72,7 @@ function CardSkeleton({ h }: { h: number }) {
 }
 
 function EmptyLine({ children }: { children: React.ReactNode }) {
-  return <div className="text-[11px] text-muted">{children}</div>;
+  return <div className="text-xs text-muted">{children}</div>;
 }
 
 /* ------------------------- 1. Scorecard + Analyst ------------------------- */
@@ -110,7 +94,7 @@ async function ScoreAnalystCard({ symbol, exchange }: { symbol: string; exchange
   const totalAnalysts = totalBuy + totalHold + totalSell;
 
   return (
-    <RailCard title="Scorecard & Street" icon={<Award className="h-3.5 w-3.5" />} href="#scorecard">
+    <RailCard title="Scores and analysts" icon={<Award className="h-3.5 w-3.5" />} href="#scorecard">
       {scorecard ? (
         <div className="flex items-center gap-3">
           <ScoreDial value={scorecard.composite} />
@@ -128,7 +112,7 @@ async function ScoreAnalystCard({ symbol, exchange }: { symbol: string; exchange
 
       {totalAnalysts > 0 ? (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted">
+          <div className="flex items-center justify-between text-[11px] text-muted">
             <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {totalAnalysts} analysts</span>
             {upside != null && (
               <span className={cn("font-semibold tabular-nums", upside >= 0 ? "text-accent" : "text-danger")}>
@@ -172,11 +156,11 @@ function PillarBar({ name, score }: { name: string; score: number }) {
   const tone = score >= 70 ? "bg-accent" : score >= 50 ? "bg-brand" : score >= 35 ? "bg-amber-400" : "bg-danger";
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-14 truncate text-[9px] uppercase tracking-wide text-muted">{name}</span>
+      <span className="w-[68px] text-[11px] text-muted">{name}</span>
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-border/60">
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${score}%` }} />
       </div>
-      <span className="w-5 text-right text-[9px] font-semibold tabular-nums text-muted">{score}</span>
+      <span className="w-5 text-right text-[11px] font-semibold tabular-nums text-muted">{score}</span>
     </div>
   );
 }
@@ -187,13 +171,13 @@ function ConsensusBar({ buy, hold, sell }: { buy: number; hold: number; sell: nu
     <>
       <div className="flex h-2 overflow-hidden rounded-full bg-border/60">
         {buy > 0 && <div className="bg-accent" style={{ width: `${(buy / total) * 100}%` }} />}
-        {hold > 0 && <div className="bg-amber-400" style={{ width: `${(hold / total) * 100}%` }} />}
+        {hold > 0 && <div className="bg-border-strong" style={{ width: `${(hold / total) * 100}%` }} />}
         {sell > 0 && <div className="bg-danger" style={{ width: `${(sell / total) * 100}%` }} />}
       </div>
-      <div className="flex justify-between text-[10px] tabular-nums">
-        <span className="text-accent">Buy {buy}</span>
-        <span className="text-amber-400">Hold {hold}</span>
-        <span className="text-danger">Sell {sell}</span>
+      <div className="flex justify-between text-[11px] tabular-nums">
+        <span>Positive {buy}</span>
+        <span className="text-muted">Neutral {hold}</span>
+        <span>Cautious {sell}</span>
       </div>
     </>
   );
@@ -214,31 +198,31 @@ async function RangeAndActionCard({ symbol, exchange }: { symbol: string; exchan
 
   const now = Date.now();
   const upcomingDiv = actions.dividends
-    .filter((d) => d.date * 1000 >= now)
+    .filter((d) => d.date >= now)
     .sort((a, b) => a.date - b.date)[0];
   const upcomingSplit = actions.splits
-    .filter((s) => s.date * 1000 >= now)
+    .filter((s) => s.date >= now)
     .sort((a, b) => a.date - b.date)[0];
   const lastDiv = actions.dividends
-    .filter((d) => d.date * 1000 < now)
+    .filter((d) => d.date < now)
     .sort((a, b) => b.date - a.date)[0];
 
   return (
-    <RailCard title="Range & Actions" icon={<Activity className="h-3.5 w-3.5" />} href="#corporate-actions">
+    <RailCard title="Range and dividends" icon={<Activity className="h-3.5 w-3.5" />} href="#corporate-actions">
       {price != null && high != null && low != null && pct != null ? (
         <>
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted">
+          <div className="flex items-center justify-between text-[11px] text-muted">
             <span>52W Low</span>
             <span>{Math.round(pct)}%</span>
             <span>52W High</span>
           </div>
-          <div className="mt-1 flex items-center justify-between text-[11px] font-semibold tabular-nums">
+          <div className="mt-1 flex items-center justify-between text-xs font-semibold tabular-nums">
             <span>{formatINR(low)}</span>
             <span className="text-fg">{formatINR(price)}</span>
             <span>{formatINR(high)}</span>
           </div>
           <div className="relative mt-2 h-1.5 rounded-full bg-border/60">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brand to-brand-2" style={{ width: `${pct}%` }} />
+            <div className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${pct}%` }} />
             <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg ring-2 ring-card" style={{ left: `${pct}%` }} />
           </div>
         </>
@@ -248,11 +232,11 @@ async function RangeAndActionCard({ symbol, exchange }: { symbol: string; exchan
 
       <div className="my-2.5 h-px bg-border/60" />
 
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted">
+      <div className="flex items-center gap-1.5 text-[11px] text-muted">
         <Calendar className="h-3 w-3" />
-        Corporate action
+        {upcomingDiv || upcomingSplit ? "Coming up" : "Latest dividend"}
       </div>
-      <div className="mt-1 text-[11px]">
+      <div className="mt-1 text-xs">
         {upcomingDiv ? (
           <div className="flex items-center justify-between">
             <span className="text-fg">Dividend {formatINR(upcomingDiv.amount)}</span>
@@ -265,7 +249,7 @@ async function RangeAndActionCard({ symbol, exchange }: { symbol: string; exchan
           </div>
         ) : lastDiv ? (
           <div className="flex items-center justify-between">
-            <span className="text-muted">Last div {formatINR(lastDiv.amount)}</span>
+            <span className="text-muted">{formatINR(lastDiv.amount)}</span>
             <span className="tabular-nums text-muted">{formatDate(lastDiv.date)}</span>
           </div>
         ) : (
@@ -276,8 +260,8 @@ async function RangeAndActionCard({ symbol, exchange }: { symbol: string; exchan
   );
 }
 
-function formatDate(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
+function formatDate(ms: number): string {
+  return new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
 }
 
 /* --------------------------- 3. Guidance signal --------------------------- */
@@ -286,17 +270,17 @@ async function GuidanceCard({ symbol }: { symbol: string }) {
   const rows = await getRecentGuidance({ symbol, limit: 1 }).catch(() => []);
   const g = rows[0];
   return (
-    <RailCard title="Management Guidance" icon={<MessageCircle className="h-3.5 w-3.5" />} href="/guidance">
+    <RailCard title="Management guidance" icon={<MessageCircle className="h-3.5 w-3.5" />} href="/guidance">
       {g ? (
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <DirectionChip dir={g.direction} />
-            <span className="text-[11px] font-semibold text-fg">{g.metric}</span>
-            {g.timeframe && <span className="text-[10px] text-muted">· {g.timeframe}</span>}
+            <span className="text-xs font-semibold text-fg">{g.metric}</span>
+            {g.timeframe && <span className="text-[11px] text-muted">· {g.timeframe}</span>}
           </div>
-          {g.value_text && <div className="text-[11px] tabular-nums text-fg">{g.value_text}</div>}
-          <p className="line-clamp-2 text-[10.5px] italic leading-snug text-muted">&ldquo;{g.quote}&rdquo;</p>
-          <div className="text-[10px] text-muted">{formatDate(new Date(g.filed_at).getTime() / 1000)}</div>
+          {g.value_text && <div className="text-xs tabular-nums text-fg">{g.value_text}</div>}
+          <p className="line-clamp-2 text-[11px] italic leading-snug text-muted">&ldquo;{g.quote}&rdquo;</p>
+          <div className="text-[11px] text-muted">{formatDate(new Date(g.filed_at).getTime())}</div>
         </div>
       ) : (
         <EmptyLine>No recent guidance filings.</EmptyLine>
@@ -314,7 +298,7 @@ function DirectionChip({ dir }: { dir: "up" | "down" | "flat" | "mixed" }) {
   }[dir];
   const label = { up: "↑", down: "↓", flat: "→", mixed: "↔" }[dir];
   return (
-    <span className={cn("inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold ring-1", styles)}>
+    <span className={cn("inline-flex h-4 w-4 items-center justify-center rounded text-[11px] font-bold ring-1", styles)}>
       {label}
     </span>
   );
@@ -322,27 +306,28 @@ function DirectionChip({ dir }: { dir: "up" | "down" | "flat" | "mixed" }) {
 
 /* ----------------------------- 4. AI Brief teaser ----------------------------- */
 
-async function AIBriefTeaserCard({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
+async function AIBriefTeaserCard({ symbol, exchange, showAI }: { symbol: string; exchange: "NSE" | "BSE"; showAI: Promise<boolean> }) {
+  if (!(await showAI)) return null;
   const brief = await getAIBrief(symbol, exchange).catch(() => null);
   const line = brief?.takeaway || brief?.summary || "";
   return (
-    <RailCard title="AI Brief" icon={<Sparkles className="h-3.5 w-3.5" />} href="#ai-brief" badge="Pro">
+    <RailCard title="AI summary" icon={<FileText className="h-3.5 w-3.5" />} href="#ai-brief">
       {line ? (
         <>
-          <p className="line-clamp-3 text-[11.5px] leading-snug text-fg">{line}</p>
+          <p className="line-clamp-3 text-xs leading-snug text-fg">{line}</p>
           {brief?.riskLevel && (
-            <div className="mt-2 flex items-center gap-1.5 text-[10px] text-muted">
+            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
               <span>Risk</span>
               <span className={cn(
-                "chip text-[9px]",
+                "chip text-[11px]",
                 brief.riskLevel === "Low" && "chip-accent",
                 brief.riskLevel === "Medium" && "chip-warning",
                 brief.riskLevel === "High" && "chip-danger",
               )}>{brief.riskLevel}</span>
-              {brief.horizon && <span className="chip text-[9px]">{brief.horizon}-term</span>}
+              {brief.horizon && <span className="chip text-[11px]">{brief.horizon}-term</span>}
             </div>
           )}
-          <div className="mt-2 text-[10px] font-semibold text-brand">Read full brief →</div>
+          <div className="mt-2 text-[11px] font-semibold text-brand">Read full brief →</div>
         </>
       ) : (
         <EmptyLine>AI Brief not generated yet.</EmptyLine>
@@ -371,14 +356,14 @@ async function PeersCard({ symbol, sector }: { symbol: string; sector: Sector })
                 >
                   <StockLogo symbol={row.entry.symbol} sector={row.entry.sector} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[11px] font-semibold text-fg">{row.entry.symbol}</div>
-                    <div className="truncate text-[9px] text-muted">{formatCompactINR(row.fundamentals?.marketCap ?? 0)}</div>
+                    <div className="truncate text-xs font-semibold text-fg">{row.entry.symbol}</div>
+                    <div className="truncate text-[11px] text-muted">{formatCompactINR(row.fundamentals?.marketCap ?? 0)}</div>
                   </div>
                   {q ? (
                     <div className="text-right">
-                      <div className="text-[11px] font-semibold tabular-nums text-fg">{formatINR(q.lastPrice)}</div>
+                      <div className="text-xs font-semibold tabular-nums text-fg">{formatINR(q.lastPrice)}</div>
                       {chg != null && (
-                        <div className={cn("text-[10px] font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>
+                        <div className={cn("text-[11px] font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>
                           {up ? "+" : ""}{chg.toFixed(2)}%
                         </div>
                       )}

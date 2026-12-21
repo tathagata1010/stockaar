@@ -40,7 +40,7 @@ export function ResponsiveTable<T>({
       {/* Desktop table */}
       <div className={cn("surface hidden overflow-x-auto md:block", className)}>
         <table className="min-w-full text-sm">
-          <thead className="bg-bg-2/40 text-[11px] uppercase tracking-wider text-muted">
+          <thead className="bg-bg-2/40 text-xs text-muted">
             <tr>
               {columns.map((c) => (
                 <th
@@ -99,7 +99,7 @@ export function ResponsiveTable<T>({
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 {rest.map((c) => (
                   <div key={c.key} className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wider text-muted">{c.header}</dt>
+                    <dt className="text-[11px] text-muted">{c.header}</dt>
                     <dd className="mt-0.5">{c.cell(row)}</dd>
                   </div>
                 ))}

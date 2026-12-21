@@ -12,7 +12,7 @@ export async function TodayColumn({ excludeUrl }: { excludeUrl?: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted">Today</div>
+      <div className="text-xs font-semibold text-muted">Today</div>
       <ul className="space-y-2.5">
         {filtered.map((n) => {
           const link = smartReaderHref(n.url, { publisherDomain: n.publisherDomain, title: n.title });
@@ -26,7 +26,7 @@ export async function TodayColumn({ excludeUrl }: { excludeUrl?: string }) {
                 <div className="line-clamp-3 text-[13px] font-medium leading-snug text-fg/90 group-hover:text-fg">
                   {n.title}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
+                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
                   <span>{n.publisher}</span>
                   <span>·</span>
                   <FreshnessStamp ts={n.publishedAt} />

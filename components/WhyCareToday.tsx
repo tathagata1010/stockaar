@@ -1,7 +1,7 @@
 import type { Quote } from "@/lib/upstox";
 import type { Fundamentals } from "@/lib/fundamentals";
 import { getStockStory } from "@/lib/stock-story";
-import { Sparkles, Eye } from "lucide-react";
+import { FileText, Eye } from "lucide-react";
 import { ExpandableText } from "@/components/ui/ExpandableText";
 
 export async function WhyCareToday({
@@ -9,21 +9,23 @@ export async function WhyCareToday({
   exchange,
   quote,
   fundamentals,
+  allowLLM = true,
 }: {
   symbol: string;
   exchange: "NSE" | "BSE";
   quote: Quote;
   fundamentals: Fundamentals | null;
+  allowLLM?: boolean;
 }) {
-  const story = await getStockStory(symbol, exchange, quote, fundamentals);
-  if (!story) return null;
+  const story = await getStockStory(symbol, exchange, quote, fundamentals, allowLLM);
+  // The written-by-rule fallback only repeats figures shown elsewhere on the page.
+  if (story?.source !== "llm") return null;
 
   return (
     <section className="surface relative overflow-hidden p-5">
-      <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand via-brand-2 to-accent" />
       <div className="flex items-center gap-2 t-label">
-        <Sparkles className="h-3 w-3 text-brand" />
-        <span>{story.source === "llm" ? "Today's read" : "Snapshot"}</span>
+        
+        <span>Today, written by a language model</span>
       </div>
       <h3 className="mt-2 text-base font-semibold leading-snug sm:text-lg">{story.headline}</h3>
       <ExpandableText lines={4} className="mt-3 text-sm leading-relaxed text-fg/85">

@@ -68,7 +68,7 @@ export function ExpandableText({
           onClick={() => setExpanded((v) => !v)}
           className={cn(
             "mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5",
-            "text-[11px] font-semibold text-brand hover:bg-brand/10",
+            "text-xs font-semibold text-brand hover:bg-brand/10",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
           )}
           aria-expanded={expanded}

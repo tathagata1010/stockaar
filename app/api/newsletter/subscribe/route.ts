@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email";
+import { checkAndIncrement, clientIp } from "@/lib/doctor/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });
   }
 
+  const { ok } = await checkAndIncrement({ key: `newsletter:ip:${clientIp(req)}`, limit: 10 }).catch(() => ({ ok: true }));
+  if (!ok) return NextResponse.json({ error: "Too many signups from your network today." }, { status: 429 });
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
@@ -37,6 +41,8 @@ export async function POST(req: Request) {
   let token = existing?.unsubscribe_token as string | undefined;
 
   if (existing) {
+    // Already subscribed: do not re-send the welcome mail, or anyone could spam this address.
+    if (existing.status === "active") return NextResponse.json({ ok: true, status: "subscribed" });
     if (existing.status !== "active") {
       await admin
         .from("newsletter_subscribers")
@@ -56,7 +62,7 @@ export async function POST(req: Request) {
   }
 
   // Fire-and-forget welcome (don't block response on Resend latency)
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.app";
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
   const unsubUrl = `${site}/api/newsletter/unsubscribe?t=${token}`;
   sendEmail({
     to: email,

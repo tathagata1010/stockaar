@@ -17,14 +17,14 @@ type Props = {
 };
 
 const SIZES: Record<NonNullable<Props["size"]>, string> = {
-  xs: "text-[10px] px-1.5 py-0.5",
-  sm: "text-[11px] px-2 py-0.5",
+  xs: "text-[11px] px-1.5 py-0.5",
+  sm: "text-xs px-2 py-0.5",
   md: "text-xs px-2.5 py-1",
 };
 
 const VARIANTS: Record<Variant, string> = {
   solid:
-    "bg-brand/90 text-white font-bold tracking-wide hover:bg-brand shadow-sm ring-1 ring-brand/60",
+    "bg-brand/90 text-white font-bold hover:bg-brand shadow-sm ring-1 ring-brand/60",
   outline:
     "bg-brand/10 text-brand font-bold ring-1 ring-brand/30 hover:bg-brand/20",
   bare:
@@ -86,16 +86,16 @@ export function TickerChip({ symbol, name, variant = "outline", size = "sm", cla
           id={popId}
           role="tooltip"
           className={cn(
-            "absolute left-1/2 z-50 w-64 -translate-x-1/2 rounded-xl border border-border-strong bg-card/95 p-2 shadow-glow backdrop-blur fade-up",
+            "absolute left-1/2 z-50 w-64 -translate-x-1/2 rounded-xl border border-border-strong bg-card/95 p-2 shadow-glow backdrop-blur",
             pos === "bottom" ? "top-full mt-2" : "bottom-full mb-2",
           )}
           onMouseEnter={openNow}
           onMouseLeave={closeLater}
         >
           <span className="mb-1.5 flex items-center justify-between px-2 pt-1">
-            <span className="text-[11px] font-bold tracking-wide text-fg">{symbol}</span>
+            <span className="text-xs font-bold text-fg">{symbol}</span>
             {name && (
-              <span className="ml-2 truncate text-[10px] text-muted">{name}</span>
+              <span className="ml-2 truncate text-[11px] text-muted">{name}</span>
             )}
           </span>
           <span className="grid grid-cols-1 gap-0.5">

@@ -378,7 +378,7 @@ export function AgentPanelTabs({ contextSymbol, articleContext, seedPrompt, rela
             >
               {t.label}
               {!!t.badge && (
-                <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[9px] tabular-nums t-mid">
+                <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] tabular-nums t-mid">
                   {t.badge}
                 </span>
               )}
@@ -511,7 +511,7 @@ function AskTab({
               <button
                 type="button"
                 onClick={() => onSend(lastPrompt)}
-                className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2 py-1 text-[11px] font-medium text-danger hover:bg-danger/20 transition-colors duration-fast ease-out"
+                className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2 py-1 text-xs font-medium text-danger hover:bg-danger/20 transition-colors duration-fast ease-out"
               >
                 Retry
               </button>
@@ -585,7 +585,7 @@ function SourcesTab({ cards }: { cards: ReturnType<typeof deriveSourcesFromTools
               {c.doneAt && <FreshnessStamp ts={c.doneAt} style="absolute" className="ml-auto" />}
             </div>
             {c.preview && urls.length === 0 && (
-              <div className="mt-1.5 truncate font-mono text-[11px] t-muted">{c.preview}</div>
+              <div className="mt-1.5 truncate font-mono text-xs t-muted">{c.preview}</div>
             )}
             {urls.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -780,24 +780,24 @@ function AssistantBlock({
               <button
                 type="button"
                 onClick={() => confirmProposal(p)}
-                className="rounded-md bg-warning px-3 py-1 text-[11px] font-medium text-bg hover:brightness-110 transition-all duration-fast ease-out"
+                className="rounded-md bg-warning px-3 py-1 text-xs font-medium text-bg hover:brightness-110 transition-all duration-fast ease-out"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => onProposalUpdate(p.id, { status: "declined" })}
-                className="btn-ghost !py-1 !px-3 text-[11px]"
+                className="btn-ghost !py-1 !px-3 text-xs"
               >
                 Decline
               </button>
             </div>
           )}
-          {p.status === "confirming" && <div className="text-[11px] t-muted">Setting alert…</div>}
-          {p.status === "confirmed" && <div className="text-[11px] text-accent">✓ Alert set</div>}
-          {p.status === "declined" && <div className="text-[11px] t-muted">Declined</div>}
+          {p.status === "confirming" && <div className="text-xs t-muted">Setting alert…</div>}
+          {p.status === "confirmed" && <div className="text-xs text-accent">✓ Alert set</div>}
+          {p.status === "declined" && <div className="text-xs t-muted">Declined</div>}
           {p.status === "failed" && (
-            <div className="text-[11px] text-danger">Failed: {p.error ?? "unknown error"}</div>
+            <div className="text-xs text-danger">Failed: {p.error ?? "unknown error"}</div>
           )}
         </div>
       ))}
@@ -852,7 +852,7 @@ function ProgressPanel({
           )}
         </span>
         {totalCount > 0 && (
-          <span className="rounded-full bg-surface-1 px-2 py-0.5 font-mono text-[10px] t-muted">
+          <span className="rounded-full bg-surface-1 px-2 py-0.5 font-mono text-[11px] t-muted">
             {doneCount}/{totalCount}
           </span>
         )}
@@ -861,7 +861,7 @@ function ProgressPanel({
       {expanded && tools.length > 0 && (
         <ul className="space-y-1 border-t border-hairline px-3 py-2">
           {tools.map((t, i) => (
-            <li key={i} className="flex items-start gap-2 text-[11px]">
+            <li key={i} className="flex items-start gap-2 text-xs">
               <span className="mt-[3px] flex h-3 w-3 shrink-0 items-center justify-center">
                 {t.status === "running" ? (
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
@@ -872,7 +872,7 @@ function ProgressPanel({
               <div className="min-w-0 flex-1">
                 <div>{toolLabel(t.name)}</div>
                 {t.preview && (
-                  <div className="truncate font-mono text-[10px] t-muted">
+                  <div className="truncate font-mono text-[11px] t-muted">
                     {t.preview}
                   </div>
                 )}
@@ -918,7 +918,7 @@ function NewsTab({ items, contextSymbol }: { items: RelatedNewsInput[]; contextS
               {n.title}
             </div>
             {n.description && (
-              <div className="mt-1 line-clamp-2 text-[11px] leading-relaxed t-muted">
+              <div className="mt-1 line-clamp-2 text-xs leading-relaxed t-muted">
                 {n.description}
               </div>
             )}

@@ -62,7 +62,7 @@ function deterministicFallback(
   return {
     symbol,
     headline: `${name} — ${sector} story`,
-    story: `${name} is a ${sector.toLowerCase()} business currently trading at ₹${q.lastPrice.toFixed(0)}. Live narrative is unavailable, so this view is a deterministic snapshot of the numbers — connect a model key to surface news-driven context.`,
+    story: `${name} is a ${sector.toLowerCase()} business currently trading at ₹${q.lastPrice.toFixed(0)}.`,
     beats: beats.slice(0, 4),
     outlook: "Watch upcoming results and sector flows. Set alerts on the 52-week range edges to catch decisive breaks.",
     source: "fallback",
@@ -151,6 +151,7 @@ export async function getStockStory(
   exchange: "NSE" | "BSE",
   quote: Quote | null,
   fundamentals: Fundamentals | null,
+  allowLLM = true,
 ): Promise<StockStory | null> {
   if (!quote) return null;
 
@@ -161,6 +162,9 @@ export async function getStockStory(
   const meta = NSE_SYMBOLS.find((s) => s.symbol === symbol);
   const name = meta?.name ?? symbol;
   const sector = meta?.sector ?? "Equities";
+
+  // Not cached: a signed-in visitor should still get the full story.
+  if (!allowLLM) return deterministicFallback(symbol, name, sector, quote, fundamentals);
 
   if (!isNvidiaConfigured() && !process.env.GROQ_API_KEY) {
     const fb = deterministicFallback(symbol, name, sector, quote, fundamentals);

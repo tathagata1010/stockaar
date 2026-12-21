@@ -15,7 +15,7 @@ export function StreakHero() {
   if (!snap) return null;
 
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-[11px] font-semibold text-warning">
+    <span className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-xs font-semibold text-warning">
       <Flame className="h-3 w-3" />
       <span className="tabular-nums">{snap.streak}-day streak</span>
       <span className="inline-flex items-center gap-1 text-warning/70">

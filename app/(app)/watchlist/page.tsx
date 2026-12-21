@@ -32,7 +32,7 @@ export default function WatchlistPage() {
     <AppShell rail={rail} railLabel="Watchlist tools">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Watchlist</h1>
+          <h1 className="t-hero">Watchlist</h1>
           <Suspense fallback={<p className="mt-1 t-body t-muted">Loading…</p>}>
             <WatchlistMeta />
           </Suspense>
@@ -70,7 +70,7 @@ async function WatchlistMeta() {
   const { maxItems, used } = await loadCore();
   return (
     <p className="mt-1 t-body t-muted">
-      {used} of {maxItems === Infinity ? "\u221e" : maxItems} stocks tracked
+      {used} of {maxItems === Infinity ? "unlimited" : maxItems} stocks tracked
     </p>
   );
 }

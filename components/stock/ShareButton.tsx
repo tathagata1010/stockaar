@@ -26,7 +26,7 @@ export function ShareButton({ symbol, name }: { symbol: string; name: string }) 
   }
 
   return (
-    <button onClick={share} className="btn-ghost w-full justify-center" type="button">
+    <button onClick={share} className="btn-ghost" type="button">
       {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
       {copied ? "Link copied" : "Share"}
     </button>

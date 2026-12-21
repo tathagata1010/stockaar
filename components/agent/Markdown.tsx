@@ -21,7 +21,7 @@ function renderInline(text: string, keyBase: string): Inline[] {
     const key = `${keyBase}-${i++}`;
     if (m[1]) nodes.push(<strong key={key} className="font-semibold text-fg">{m[1]}</strong>);
     else if (m[2]) nodes.push(<em key={key} className="italic text-fg/80">{m[2]}</em>);
-    else if (m[3]) nodes.push(<code key={key} className="rounded bg-brand/10 px-1 py-[1px] font-mono text-[11px] text-brand">{m[3]}</code>);
+    else if (m[3]) nodes.push(<code key={key} className="rounded bg-brand/10 px-1 py-[1px] font-mono text-xs text-brand">{m[3]}</code>);
     else if (m[4] && m[5]) {
       nodes.push(
         <a
@@ -91,7 +91,7 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
           ? "text-base font-semibold text-fg"
           : level === 2
             ? "text-sm font-semibold text-fg"
-            : "text-[11px] font-semibold uppercase tracking-wider text-brand mt-1";
+            : "text-xs font-semibold text-brand mt-1";
       blocks.push(
         <div key={`h-${key}`} className={cls}>
           {renderInline(content, `${key}-h`)}
@@ -114,7 +114,7 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
       flushBullets(key);
       flushPara(key);
       blocks.push(
-        <div key={`sh-${key}`} className="text-[11px] font-semibold uppercase tracking-wider text-brand mt-1">
+        <div key={`sh-${key}`} className="text-xs font-semibold text-brand mt-1">
           {headerish[1]}
         </div>,
       );

@@ -1,18 +1,21 @@
 import { FileText } from "lucide-react";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
+
+export const metadata = {
+  title: "Terms of Service",
+  description: "The terms that apply when you use Stockaar.",
+  alternates: { canonical: "/terms" },
+};
+
 
 export default function TermsPage() {
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <FileText className="h-3 w-3" />
-          Legal
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          Terms of <span className="text-gradient-animate">Service</span>
+      <section className="page-head">
+        <h1 className="t-hero">
+          Terms of Service
         </h1>
         <p className="mt-3 text-sm text-muted">
           Last updated: 23 May 2026
@@ -145,8 +148,8 @@ export default function TermsPage() {
 
         <p className="text-xs text-muted">
           Questions about these Terms? Email{" "}
-          <a className="text-brand" href="mailto:hello@stockaar.in">
-            hello@stockaar.in
+          <a className="text-brand" href={`mailto:${CONTACT_EMAIL}`}>
+            {CONTACT_EMAIL}
           </a>
           .
         </p>

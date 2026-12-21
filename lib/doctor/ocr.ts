@@ -1,4 +1,4 @@
-import { nvidiaVisionChat, isNvidiaConfigured } from "@/lib/nvidia";
+import { imagePart, runLLM } from "@/lib/ai/chat";
 import { ParsedHoldingsSchema, type Holding } from "./schema";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { tryParseJson } from "./json";
@@ -54,14 +54,10 @@ export type OcrResult = {
 };
 
 export async function ocrScreenshot(imageBase64: string): Promise<OcrResult | null> {
-  if (!isNvidiaConfigured()) return null;
-  const raw = await nvidiaVisionChat({
-    imageBase64,
-    systemPrompt: SYSTEM,
-    userPrompt: USER_PROMPT,
-    maxTokens: 2000,
-    temperature: 0.1,
-  });
+  const raw = await runLLM("vision", [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: [{ type: "text", text: USER_PROMPT }, imagePart(imageBase64)] },
+  ], { maxTokens: 2000 });
   if (!raw) return null;
   const parsed = tryParseJson(raw);
   if (!parsed) return null;

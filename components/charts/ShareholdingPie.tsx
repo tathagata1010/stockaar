@@ -53,12 +53,12 @@ export function ShareholdingPie({ breakdown }: { breakdown: ShareholdingBreakdow
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted">Largest</span>
+        <span className="text-[11px] font-medium text-muted">Largest</span>
         <span className="text-xl font-bold tabular-nums leading-tight" style={{ color: top.color }}>
           {top.value.toFixed(1)}%
         </span>
-        <span className="text-[11px] text-fg/80">{top.name}</span>
-        <span className="mt-0.5 text-[9px] text-muted">{formatDate(breakdown.asOnDate)}</span>
+        <span className="text-xs text-fg/80">{top.name}</span>
+        <span className="mt-0.5 text-[11px] text-muted">{formatDate(breakdown.asOnDate)}</span>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ComposedChart, LineChart, Area, Line, Bar, XAxis, YAxis, Tooltip,
   ResponsiveContainer, ReferenceLine, ReferenceDot,
@@ -38,10 +38,11 @@ type Toggles = {
 };
 
 const DEFAULT_TOGGLES: Toggles = {
-  ma20: true, ma50: false, ma200: false, volume: false, rsi: false,
+  // The same two averages that decide the "Price trend" shown below the chart.
+  ma20: false, ma50: true, ma200: true, volume: false, rsi: false,
 };
 
-const TOGGLE_STORAGE_KEY = "stockaar:chart-toggles:v1";
+const TOGGLE_STORAGE_KEY = "stockaar:chart-toggles:v2";
 
 export function PriceChartAdvanced({
   symbol,
@@ -52,7 +53,7 @@ export function PriceChartAdvanced({
   exchange: "NSE" | "BSE";
   markers?: ChartMarker[];
 }) {
-  const [range, setRange] = useState<Range>("1mo");
+  const [range, setRange] = useState<Range>("1y");
   const [points, setPoints] = useState<Point[]>([]);
   const [prevClose, setPrevClose] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,8 +143,6 @@ export function PriceChartAdvanced({
   }, [points, prevClose, range]);
 
   const stroke = up ? CHART_COLORS.accent : CHART_COLORS.danger;
-  const reactId = useId();
-  const gradId = `grad-${reactId}-${up ? "u" : "d"}`;
   const { colors, tooltipStyle, itemStyle, labelStyle } = useChartTheme();
 
   const showMA200 = points.length >= 200;
@@ -180,6 +179,7 @@ export function PriceChartAdvanced({
             <span className={cn("ml-2 tabular-nums", up ? "text-accent" : "text-danger")}>
               {up ? "+" : ""}{change.toFixed(2)} ({formatPct(changePct)})
             </span>
+            {range !== "1d" && <span className="block text-xs text-muted">since {new Date(points[0].t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
           </div>
         )}
       </div>
@@ -208,12 +208,6 @@ export function PriceChartAdvanced({
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={enriched} margin={{ top: 10, right: 8, left: 8, bottom: 0 }}>
-              <defs>
-                <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={stroke} stopOpacity={0.35} />
-                  <stop offset="95%" stopColor={stroke} stopOpacity={0} />
-                </linearGradient>
-              </defs>
               <XAxis
                 dataKey="t"
                 type="number"
@@ -269,22 +263,23 @@ export function PriceChartAdvanced({
               )}
               <Area
                 yAxisId="price"
-                type="monotone"
+                type="linear"
                 dataKey="p"
                 stroke={stroke}
                 strokeWidth={2}
-                fill={`url(#${gradId})`}
+                fill={stroke}
+                fillOpacity={0.08}
                 name="Price"
                 isAnimationActive={false}
               />
               {toggles.ma20 && (
-                <Line yAxisId="price" type="monotone" dataKey="ma20" stroke={colors.brand2} strokeWidth={1.25} dot={false} name="MA20" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma20" stroke={colors.brand2} strokeWidth={1.25} dot={false} name="MA20" isAnimationActive={false} connectNulls />
               )}
               {toggles.ma50 && (
-                <Line yAxisId="price" type="monotone" dataKey="ma50" stroke={colors.brand} strokeWidth={1.25} dot={false} name="MA50" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma50" stroke={colors.brand} strokeWidth={1.25} dot={false} name="MA50" isAnimationActive={false} connectNulls />
               )}
               {toggles.ma200 && !ma200Disabled && (
-                <Line yAxisId="price" type="monotone" dataKey="ma200" stroke={colors.muted} strokeWidth={1.25} strokeDasharray="4 3" dot={false} name="MA200" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma200" stroke={colors.muted} strokeWidth={1.25} strokeDasharray="4 3" dot={false} name="MA200" isAnimationActive={false} connectNulls />
               )}
               {inRangeMarkers.map((m, i) => (
                 <ReferenceDot
@@ -319,7 +314,7 @@ export function PriceChartAdvanced({
               />
               <ReferenceLine y={70} stroke={colors.danger} strokeOpacity={0.4} strokeDasharray="3 3" />
               <ReferenceLine y={30} stroke={colors.accent} strokeOpacity={0.4} strokeDasharray="3 3" />
-              <Line type="monotone" dataKey="rsi" stroke={colors.brand} strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
+              <Line type="linear" dataKey="rsi" stroke={colors.brand} strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -337,7 +332,7 @@ function ToggleChip({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide transition",
+        "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
         active
           ? "border-brand/60 bg-brand/10 text-brand"
           : "border-border bg-bg/40 text-muted hover:text-fg",

@@ -38,9 +38,8 @@ export function SinceLastVisit({ rows }: { rows: Row[] }) {
 
   return (
     <section className="surface relative mt-6 overflow-hidden p-5">
-      <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand via-brand-2 to-accent" />
       <div className="relative flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
           <History className="h-3 w-3" /> Since you were last here · {ago} ago
         </span>
         <div className="flex flex-wrap items-center gap-2">

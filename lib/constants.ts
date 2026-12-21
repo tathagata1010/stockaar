@@ -1,5 +1,11 @@
 export const APP_NAME = "stocकaar" as const;
-export const APP_TAGLINE = "India's most intuitive stock intelligence platform." as const;
+/** Plain-Latin spelling for titles, metadata and structured data: it is what people type into search. */
+export const BRAND_ASCII = "Stockaar" as const;
+/** Public contact inbox. Override once a domain mailbox exists. */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "stockaarin@gmail.com";
+/** Grievance officer's name, shown on the privacy and contact pages when set. */
+export const GRIEVANCE_OFFICER = process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || "";
+export const APP_TAGLINE = "Stock research that shows its working" as const;
 
 export const PLANS = {
   free: {

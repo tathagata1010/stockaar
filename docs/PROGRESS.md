@@ -27,7 +27,7 @@ Track what's built, what's deployed, what's pending. Update after each work sess
 - [x] `GET /api/stocks/search` (60 NSE symbols seed)
 - [x] AddStockForm with autocomplete
 - [x] WatchlistTable with live prices + remove
-- [x] Diagnostic endpoints: `/api/health`, `/api/watchlist/debug`
+- [x] Diagnostic endpoints: `/api/health`
 - [x] Yahoo Finance fallback when Upstox 401/missing (lib/upstox.ts)
 
 **Verified working** (2026-05-22): TCS shown at ₹2,317.30 (+1.49%) via Yahoo.
@@ -70,7 +70,7 @@ Track what's built, what's deployed, what's pending. Update after each work sess
 - [x] Calls page — feeds `sector` into logos for tinted gradients via CallsGridLazy
 - [x] Screener page rebuilt as live, game-like (`components/ScreenerControls.tsx`): URL-as-state with 220ms debounce + `useTransition`, 6 presets (Value/Growth/Quality/Momentum/BUY/Beaten down), pillar+val+quality+growth+tech slider rail with sticky pending pulse, active filter pills with × remove + Reset all, big animated MatchCount with color-shifting gradient bar (danger→warning→brand)
 - [x] Demo newsletter endpoint `app/api/admin/demo-newsletter/route.ts` — Bearer-auth or NODE_ENV bypass, builds the same HTML brief with a yellow "Demo preview" banner
-- [x] Sent first demo email via Resend (id `77ca94da-7823-4aca-b773-dcba3ef21d76`) to logintotathagata@gmail.com using key `re_g3AkuP2i_4kKrFij2zSwN4nGSBURKGHdU` from `onboarding@resend.dev` (bypassed dev server because RESEND_API_KEY in .env.local is still empty)
+- [x] Sent first demo email via Resend (id `77ca94da-7823-4aca-b773-dcba3ef21d76`) to the founder's inbox using a test key (removed; keys live only in `.env.local`) from `onboarding@resend.dev` (bypassed dev server because RESEND_API_KEY in .env.local is still empty)
 - [x] Newsletter template upgrade (2026-05-23): richer hero, scorecard CTA blocks, Pro upsell card, social proof strip, secondary "Try the screener" + "Should I Buy" CTAs — shared by both demo and cron route
 - [ ] Loading states, empty states, error boundaries
 - [ ] SEO meta tags + sitemap.xml + robots.txt
@@ -106,3 +106,11 @@ Track what's built, what's deployed, what's pending. Update after each work sess
 - **2026-05-23**: Uniform UX standard locked — surface card + 1px gradient accent bar (left) + hover shine + ringed chips + gradient progress bars. Applied across calls/hot-stocks/anomalies/dashboard/sectors/screener.
 - **2026-05-23**: Screener interaction model = URL-as-state + debounced router.replace + useTransition, not form-submit. Filters live-update; back/forward works. Presets are exact-match (params equality).
 - **2026-05-23**: Newsletter is product's #1 acquisition surface — every email carries an upsell strip (Pro features), a "Should I Buy" CTA, and a "Try the screener" CTA. Demo endpoint exists so any prospect can request a preview before subscribing.
+- **2026-12-20**: The 23 May card style (accent bars, shine, gradients) is retired. The site is flat and table-first. Rules are in `app/globals.css`.
+- **2026-12-20**: The product's idea is "stock research that shows its working": every rule is written out, and price scans show what happened next, including when the answer is "no better than any stock".
+- **2026-12-20**: Market pages stay open without a login. Personal pages and AI chat need one.
+- **2026-12-20**: Announcements come from NSE's public RSS feed. NSE's website refuses automated requests, and we do not work around that.
+- **2026-12-20**: Management guidance is read from call transcripts first. The job used to take filings newest first and spent itself on meeting notices, leaving 29,000 unread.
+- **2026-12-20**: Comparisons with a sector are two bars and a sentence ("You pay ₹48 for every ₹1 of yearly profit"), not a plot of every company.
+- **2026-12-21**: Earnings call summaries: the model writes headline-length lines, but each must cite sentences that contain its figures, and the reader sees those sentences. Tone and result grades come from fixed rules.
+- **2026-12-21**: The tab icon is the marigold क of the wordmark on its own, drawn as an outline so it looks the same everywhere.

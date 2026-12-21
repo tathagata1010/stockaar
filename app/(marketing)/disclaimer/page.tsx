@@ -3,16 +3,23 @@ import { APP_NAME } from "@/lib/constants";
 
 export const revalidate = 86400;
 
+export const metadata = {
+  title: "Disclaimer",
+  description: "Stockaar is not registered with SEBI. Data and scores are informational and are not investment advice.",
+  alternates: { canonical: "/disclaimer" },
+};
+
+
 export default function DisclaimerPage() {
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
+      <section className="page-head">
         <div className="chip chip-warning mb-3">
           <ShieldAlert className="h-3 w-3" />
           Read carefully
         </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          Risk &amp; <span className="text-gradient-animate">Disclaimer</span>
+        <h1 className="t-hero">
+          Risk &amp; Disclaimer
         </h1>
         <p className="mt-3 text-sm text-muted">Last updated: 23 May 2026</p>
       </section>

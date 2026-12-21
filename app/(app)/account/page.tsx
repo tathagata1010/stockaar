@@ -1,17 +1,16 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
-  Sparkles, ShieldCheck, Bell, ListChecks, Mail, ExternalLink, Crown, Zap,
-  TrendingUp, Quote, Star, Lock,
-} from "lucide-react";
+  FileText, ShieldCheck, Bell, ListChecks, Mail, ExternalLink, Crown, Zap, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { PLANS, type PlanId } from "@/lib/constants";
+import { CONTACT_EMAIL, PLANS, type PlanId } from "@/lib/constants";
 import { isRazorpayConfigured } from "@/lib/razorpay";
 import { CancelButton } from "@/components/CancelButton";
 import { PricingSection } from "@/components/PricingSection";
 import { UsageMeter } from "@/components/UsageMeter";
 import { ProFeatureGrid, PRO_FEATURES, MissingOutBanner } from "@/components/ProFeatureGrid";
 import { cn } from "@/lib/utils";
+import { DataControls } from "@/components/DataControls";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -80,8 +79,6 @@ export default async function AccountPage() {
         </div>
       </section>
 
-      {!isPro && !PRO_PAUSED && <UpgradeSocialProof />}
-
       {!isPro && !PRO_PAUSED && (
         <PricingSection
           mode="checkout"
@@ -97,6 +94,8 @@ export default async function AccountPage() {
       {!isPro && !PRO_PAUSED && <UpgradeFAQ />}
 
       <QuickLinksSection isPro={isPro || PRO_PAUSED} />
+
+      <DataControls />
 
       <LegalFooter />
       </div>
@@ -115,7 +114,7 @@ function AccountHeader({
 }) {
   const isPro = plan !== "free";
   return (
-    <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-4 shadow-glow sm:p-6 md:p-8 lg:p-10">
+    <section className="page-head">
       <div className="relative flex flex-wrap items-start justify-between gap-6">
         <div>
           <div className={cn("chip mb-3", isPro ? "chip-brand" : PRO_PAUSED ? "chip-accent" : "chip-warning")}>
@@ -124,14 +123,14 @@ function AccountHeader({
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
             {isPro ? (
-              <>Welcome back, <span className="text-gradient-animate">Pro</span>.</>
+              <>Welcome back, Pro.</>
             ) : (
-              <>Your <span className="text-gradient-animate">account</span></>
+              <>Your account</>
             )}
           </h1>
           <p className="mt-2 text-sm text-muted">{email}</p>
           {memberSince && (
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-xs text-muted">
               Member since {memberSince.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
             </p>
           )}
@@ -141,7 +140,7 @@ function AccountHeader({
             href="#pricing"
             className="btn-brand inline-flex items-center gap-2 px-5 py-3 text-sm"
           >
-            <Sparkles className="h-4 w-4" />
+            
             Upgrade to Pro — ₹299/mo
           </Link>
         )}
@@ -223,7 +222,7 @@ function SubscriptionSection({
             </div>
             <div>
               <div className="text-sm font-semibold">{PLANS[plan].name}</div>
-              <div className="text-[11px] text-muted">Managed by Razorpay</div>
+              <div className="text-xs text-muted">Managed by Razorpay</div>
             </div>
           </div>
           <span
@@ -259,60 +258,9 @@ function SubscriptionSection({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-bg-2/40 p-3">
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</dt>
+      <dt className="text-[11px] font-semibold text-muted">{label}</dt>
       <dd className="mt-1 font-semibold capitalize">{value}</dd>
     </div>
-  );
-}
-
-/* -------------------- Social proof (free upsell) -------------------- */
-
-const TESTIMONIALS = [
-  { name: "Aditya R.", role: "Software engineer · Bangalore", quote: "Cancelled my Moneycontrol Pro. The AI brief alone is worth ₹299." },
-  { name: "Priya M.", role: "Doctor · Mumbai", quote: "I don't watch CNBC anymore. Alerts + morning email = I'm sorted." },
-  { name: "Rohan K.", role: "CA · Pune", quote: "Scorecard told me TCS was stretched 3 weeks before the correction." },
-];
-
-function UpgradeSocialProof() {
-  return (
-    <section className="rounded-3xl border border-border bg-bg-2/40 p-8 md:p-12">
-      <div className="mx-auto max-w-2xl text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand">
-          <TrendingUp className="h-3 w-3" />
-          Why retail investors switch
-        </div>
-        <h2 className="mt-4 text-3xl font-bold md:text-4xl">
-          The edge most retail never gets.
-        </h2>
-        <p className="mt-3 text-sm text-muted">
-          Pro pays for itself the first time you avoid one bad trade.
-        </p>
-      </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {TESTIMONIALS.map((t) => (
-          <figure key={t.name} className="surface p-5">
-            <Quote className="h-4 w-4 text-brand/40" />
-            <blockquote className="mt-2 text-sm leading-relaxed text-fg">
-              &ldquo;{t.quote}&rdquo;
-            </blockquote>
-            <figcaption className="mt-4 flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-gradient text-xs font-bold text-brand-fg">
-                {t.name.charAt(0)}
-              </div>
-              <div>
-                <div className="text-xs font-semibold">{t.name}</div>
-                <div className="text-[10px] text-muted">{t.role}</div>
-              </div>
-              <div className="ml-auto flex gap-0.5">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <Star key={i} className="h-3 w-3 fill-brand text-brand" />
-                ))}
-              </div>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -363,11 +311,11 @@ function QuickLinksSection({ isPro }: { isPro: boolean }) {
           <Link
             key={l.href}
             href={l.href}
-            className="surface group flex items-center justify-between p-4 hover-lift"
+            className="surface group flex items-center justify-between p-4"
           >
             <div>
               <div className="text-sm font-semibold">{l.label}</div>
-              <div className="text-[11px] text-muted">{l.desc}</div>
+              <div className="text-xs text-muted">{l.desc}</div>
             </div>
             <ExternalLink className="h-4 w-4 text-muted transition group-hover:text-brand" />
           </Link>
@@ -384,7 +332,7 @@ function SectionTitle({
 }: { eyebrow: string; title: string; sub?: string }) {
   return (
     <div>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
+      <span className="text-xs font-semibold text-brand">
         {eyebrow}
       </span>
       <h2 className="mt-1 text-2xl font-bold md:text-3xl">{title}</h2>
@@ -399,12 +347,12 @@ function LegalFooter() {
       <div className="flex flex-wrap items-center gap-2">
         <Mail className="h-3.5 w-3.5" />
         <span>Need help? Email </span>
-        <Link href="mailto:stockaarin@gmail.com" className="text-brand underline">stockaarin@gmail.com</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-brand underline">{CONTACT_EMAIL}</a>
       </div>
       <p className="mt-3 leading-relaxed">
         Payments processed by Razorpay. By subscribing you agree to our{" "}
         <Link href="/terms" className="underline">Terms</Link>,{" "}
-        <Link href="/refund" className="underline">Refund Policy</Link>, and{" "}
+        <Link href="/refund-policy" className="underline">Refund Policy</Link>, and{" "}
         <Link href="/privacy" className="underline">Privacy Policy</Link>.
         For informational purposes only — not investment advice.
       </p>

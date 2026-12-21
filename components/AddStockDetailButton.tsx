@@ -23,6 +23,10 @@ export function AddStockDetailButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol, exchange }),
       });
+      if (res.status === 401) {
+        window.location.href = `/auth/login?next=${encodeURIComponent(window.location.pathname)}`;
+        return;
+      }
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setError(body.error ?? `Failed (${res.status})`); return; }
       setAdded(true);
@@ -36,8 +40,8 @@ export function AddStockDetailButton({
 
   if (added) {
     return (
-      <span className="inline-flex w-full items-center justify-center rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent">
-        ✓ In watchlist
+      <span className="btn-ghost">
+        In your watchlist
       </span>
     );
   }
@@ -46,9 +50,9 @@ export function AddStockDetailButton({
       <button
         onClick={add}
         disabled={busy}
-        className="btn-brand w-full justify-center disabled:opacity-60"
+        className="btn-brand disabled:opacity-60"
       >
-        {busy ? "Adding…" : "+ Add to watchlist"}
+        {busy ? "Adding…" : "Add to watchlist"}
       </button>
       {error && <p className="mt-1 text-center text-xs text-danger">{error}</p>}
     </>

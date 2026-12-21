@@ -1,0 +1,46 @@
+// Run: npx tsx scripts/check-launch.mts
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { equityGainsTax, sipFutureValue } from "../lib/calculators";
+import { POPULAR_COMPARISONS, compareSlug, parseCompareSlug } from "../lib/compare";
+import { safeNext } from "../lib/safe-next";
+import { sitemapUrl } from "../lib/seo";
+
+const sip = sipFutureValue({ monthly: 10000, annualRatePct: 12, years: 10 });
+const closedForm = 10000 * ((1.01 ** 120 - 1) / 0.01) * 1.01;
+assert(Math.abs(sip.value - closedForm) < 0.01);
+assert.equal(sip.invested, 1200000);
+assert.equal(
+  sipFutureValue({ monthly: 100, annualRatePct: 0, years: 2, stepUpPct: 10 }).invested.toFixed(2),
+  "2520.00",
+);
+
+const base = { buyPrice: 500, sellPrice: 900, quantity: 500, buyDate: "2025-01-15" };
+const long = equityGainsTax({ ...base, sellDate: "2026-01-16" });
+assert(long.ok && long.term === "long" && long.taxable === 75000 && long.total === 9750);
+const short = equityGainsTax({ ...base, sellDate: "2026-01-15" });
+assert(short.ok && short.term === "short" && short.total === 41600);
+const used = equityGainsTax({ ...base, sellDate: "2026-06-01", exemptionUsed: 125000 });
+assert(used.ok && used.taxable === 200000);
+const loss = equityGainsTax({ ...base, sellPrice: 100, sellDate: "2026-06-01" });
+assert(loss.ok && loss.gain < 0 && loss.total === 0);
+assert(!equityGainsTax({ ...base, sellDate: "2024-12-01" }).ok);
+assert(!equityGainsTax({ ...base, buyDate: "2017-01-01", sellDate: "2026-06-01" }).ok);
+
+assert.equal(compareSlug("TCS", "INFY"), "INFY-vs-TCS");
+assert.deepEqual(parseCompareSlug("M%26M-vs-MARUTI"), ["M&M", "MARUTI"]);
+assert.equal(parseCompareSlug("TCS-vs-TCS"), null);
+assert.equal(parseCompareSlug("TCS-vs-NOSUCH"), null);
+assert.equal(POPULAR_COMPARISONS.length, 20);
+
+assert.equal(safeNext("/stock/TCS"), "/stock/TCS");
+assert.equal(safeNext("/alerts?symbol=TCS"), "/alerts?symbol=TCS");
+for (const bad of ["//evil.com", "/\\evil.com", "@evil.com", "https://evil.com", "", null]) {
+  assert.equal(safeNext(bad), "/watchlist");
+}
+assert(sitemapUrl("/stock/M&M").endsWith("/stock/M%26M"));
+// The tab icon and the phone icons exist, and the logo search engines read is a picture, not a vector.
+for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 500, `${f} is missing`);
+assert(!/linearGradient/.test(fs.readFileSync("app/icon.svg", "utf8")), "the icon follows the flat style");
+assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "structured data logo must be a PNG");
+console.log("launch checks passed");

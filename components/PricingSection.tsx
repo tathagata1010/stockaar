@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { PLANS } from "@/lib/constants";
 import { CheckoutButton } from "@/components/CheckoutButton";
 
@@ -35,14 +35,14 @@ function PriceCard({
       }`}
     >
       {tag && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-bg">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-bg">
           {tag}
         </div>
       )}
       <div className="flex items-baseline justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">{name}</h3>
+        <h3 className="text-sm font-semibold text-muted">{name}</h3>
         {save && (
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
             {save}
           </span>
         )}
@@ -63,7 +63,7 @@ function PriceCard({
         ))}
       </ul>
       {trial && (
-        <div className="mt-5 rounded-lg bg-accent/10 px-3 py-2 text-center text-[11px] font-semibold text-accent">
+        <div className="mt-5 rounded-lg bg-accent/10 px-3 py-2 text-center text-xs font-semibold text-accent">
           🎁 {trial}
         </div>
       )}
@@ -88,7 +88,7 @@ function PriceCard({
           </Link>
         )}
       </div>
-      <p className="mt-2 text-center text-[10px] text-muted">
+      <p className="mt-2 text-center text-[11px] text-muted">
         Cancel anytime · No questions asked
       </p>
     </div>
@@ -123,8 +123,8 @@ export function PricingSection({
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="text-3xl font-bold md:text-4xl">{headline}</h2>
         <p className="mt-3 text-sm text-muted">{sub}</p>
-        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand">
-          <Sparkles className="h-3 w-3" /> Launch week pricing
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1 text-xs font-semibold text-brand">
+          Launch week pricing
         </span>
       </div>
       <div
@@ -153,7 +153,6 @@ export function PricingSection({
           name="Pro Monthly"
           price={`₹${PLANS.pro_monthly.priceMonthly}`}
           period="/ month"
-          strikethrough="₹499"
           features={[
             "Unlimited watchlist & alerts",
             "AI Brief on every stock",
@@ -184,7 +183,7 @@ export function PricingSection({
           href="/auth/signup"
         />
       </div>
-      <p className="mt-6 text-center text-[11px] text-muted">
+      <p className="mt-6 text-center text-xs text-muted">
         Razorpay secure checkout · UPI, cards, net banking · GST invoice on request
       </p>
     </section>

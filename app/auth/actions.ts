@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { NEXT_COOKIE, safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string } | null;
@@ -29,6 +31,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
   if (!email || password.length < 8) {
     return { error: "Email and 8+ character password required." };
+  }
+  if (formData.get("consent") !== "on") {
+    return { error: "Please confirm you are 18 or older and accept the Terms and Privacy Policy." };
   }
 
   const supabase = await createClient();
@@ -66,7 +71,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   revalidatePath("/", "layout");
-  redirect("/watchlist");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function signOut() {
@@ -75,7 +80,11 @@ export async function signOut() {
   redirect("/");
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(formData: FormData) {
+  // Carried in a cookie, not the redirect URL, so Supabase's allow-list still matches.
+  (await cookies()).set(NEXT_COOKIE, safeNext(formData.get("next")), {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600,
+  });
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

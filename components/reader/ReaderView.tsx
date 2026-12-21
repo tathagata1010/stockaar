@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ExternalLink, ArrowLeft, ChevronRight, Clock, Sparkles } from "lucide-react";
+import { ExternalLink, ArrowLeft, ChevronRight, Clock } from "lucide-react";
 
 import { Disclaimer } from "@/components/Disclaimer";
 import { SourceBadge } from "@/components/ui/SourceBadge";
@@ -20,7 +20,7 @@ import { TickerChip } from "@/components/TickerChip";
 export function InvalidTargetView() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">
-      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-[11px] text-muted">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted">
         <Link href="/news" className="inline-flex items-center gap-1 hover:text-fg">
           <ArrowLeft className="h-3 w-3" /> Back to News
         </Link>
@@ -94,7 +94,7 @@ export async function ReaderView({ target, stored: preStored }: { target: string
     <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 sm:py-6">
       <link rel="canonical" href={target} />
 
-      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-[11px] text-muted">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted">
         <Link href="/news" className="inline-flex items-center gap-1 hover:text-fg">
           <ArrowLeft className="h-3 w-3" /> News
         </Link>
@@ -275,9 +275,9 @@ async function TldrBlock({
   }).catch(() => null);
   if (!insight?.summary) return null;
   return (
-    <div className="mt-6 rounded-xl border border-brand/30 bg-gradient-to-br from-brand/10 via-card to-card p-4 shadow-soft sm:p-5">
-      <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-brand">
-        <Sparkles className="h-3.5 w-3.5" />
+    <div className="mt-6 rounded-xl border border-brand/30 bg-bg-2 p-4 shadow-soft sm:p-5">
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-brand">
+        
         fuzz TL;DR
       </div>
       <p className="text-[15px] leading-relaxed text-fg/95">{insight.summary}</p>
@@ -291,14 +291,14 @@ async function ReadTimeBadge({ target, overlay }: { target: string; overlay: boo
   const minutes = Math.max(1, Math.round(article.wordCount / 220));
   if (overlay) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-[10px] text-white/90 backdrop-blur">
+      <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-[11px] text-white/90 backdrop-blur">
         <Clock className="h-3 w-3" />
         {minutes} min read
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-2/60 px-2 py-0.5 text-[10px] text-muted">
+    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-2/60 px-2 py-0.5 text-[11px] text-muted">
       <Clock className="h-3 w-3" />
       {minutes} min read
     </span>

@@ -6,14 +6,12 @@ import { Moon, Sun } from "lucide-react";
 type Theme = "dark" | "light";
 
 function getInitial(): Theme {
-  if (typeof window === "undefined") return "dark";
-  const saved = localStorage.getItem("theme") as Theme | null;
-  if (saved === "dark" || saved === "light") return saved;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  if (typeof window === "undefined") return "light";
+  return localStorage.getItem("theme") === "dark" ? "dark" : "light";
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -31,14 +29,14 @@ export function ThemeToggle() {
   };
 
   if (!mounted) {
-    return <div className="h-9 w-9 rounded-lg border border-border" aria-hidden />;
+    return <div className="h-9 w-9" aria-hidden />;
   }
 
   return (
     <button
       onClick={toggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-fg transition-all hover:border-brand hover:text-brand hover:shadow-md"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-bg-2 hover:text-fg"
     >
       {theme === "dark"
         ? <Sun className="h-4 w-4" />

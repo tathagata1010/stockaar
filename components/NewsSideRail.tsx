@@ -18,12 +18,11 @@ const RAIL_CONFIG: {
   key: Bucket;
   title: string;
   Icon: typeof Zap;
-  accent: string;
 }[] = [
-  { key: "markets", title: "Markets by fuzz", Icon: TrendingUp, accent: "from-brand/20 to-brand/5" },
-  { key: "earnings", title: "Earnings", Icon: Building2, accent: "from-accent/20 to-accent/5" },
-  { key: "ipos", title: "IPO Corner", Icon: Zap, accent: "from-brand-2/20 to-brand-2/5" },
-  { key: "global", title: "Global News", Icon: Globe2, accent: "from-warn/20 to-warn/5" },
+  { key: "markets", title: "Markets", Icon: TrendingUp },
+  { key: "earnings", title: "Earnings", Icon: Building2 },
+  { key: "ipos", title: "IPOs", Icon: Zap },
+  { key: "global", title: "Global", Icon: Globe2 },
 ];
 
 export function NewsSideRail({ items }: { items: NewsItem[] }) {
@@ -32,19 +31,16 @@ export function NewsSideRail({ items }: { items: NewsItem[] }) {
 
   return (
     <div className="space-y-4">
-      {RAIL_CONFIG.map(({ key, title, Icon, accent }) => {
+      {RAIL_CONFIG.map(({ key, title, Icon }) => {
         const list = buckets[key].slice(0, 3);
         if (list.length === 0) return null;
         return (
           <div
             key={key}
-            className={`rounded-2xl border border-border bg-gradient-to-br ${accent} shadow-soft`}
+            className="border-t border-border pt-3"
           >
-            <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-card/80 text-brand ring-1 ring-border">
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <div className="text-xs font-semibold">{title}</div>
+            <div className="flex items-center gap-2 pb-1">
+              <div className="text-sm font-semibold">{title}</div>
             </div>
             <ul className="divide-y divide-border/50">
               {list.map((n) => {
@@ -53,7 +49,7 @@ export function NewsSideRail({ items }: { items: NewsItem[] }) {
                   <li key={n.url}>
                     <Link
                       href={link.href}
-                      className="group flex items-start gap-2.5 px-3 py-2.5 transition hover:bg-card/60"
+                      className="group flex items-start gap-2.5 py-2.5 hover:bg-card/60"
                     >
                       {n.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -69,10 +65,10 @@ export function NewsSideRail({ items }: { items: NewsItem[] }) {
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="line-clamp-2 text-[12px] font-medium leading-snug text-fg/95 group-hover:text-fg">
+                        <div className="line-clamp-2 text-[13px] font-medium leading-snug text-fg/95 group-hover:text-fg">
                           {n.title}
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
                           <span className="truncate">{n.publisher}</span>
                           <span>·</span>
                           <FreshnessStamp ts={n.publishedAt} />

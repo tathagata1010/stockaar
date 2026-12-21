@@ -2,382 +2,178 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { cn } from "@/lib/utils";
-import { ALL_SECTORS } from "@/lib/nse-symbols";
+import { X } from "lucide-react";
+import { RuleBox } from "@/components/scans/RuleBox";
+import { SaveScan } from "@/components/scans/SavedScans";
 import { Select } from "@/components/ui/Select";
-import {
-  X, Filter, RotateCcw,
-  BadgeIndianRupee, TrendingUp, Sparkles, Zap, Target, Gauge, Building2,
-  LucideIcon,
-} from "lucide-react";
+import { ALL_SECTORS } from "@/lib/nse-symbols";
+import { OUTLOOKS } from "@/lib/outlook-view";
+import { THEMES } from "@/lib/themes";
+import { CAPS, FILTERS, FILTER_GROUPS, STAGES, describe, isActive, type Filter, type ScreenParams } from "@/lib/screen";
+import { cn } from "@/lib/utils";
 
-type SP = Record<string, string | undefined>;
-
-type Slider = {
-  name: string; label: string;
-  min: number; max: number; step: number;
-  unit?: string;
-  edge: "min" | "max";
-};
-
-const PILLARS: Slider[] = [
-  { name: "scoreMin", label: "Composite",  min: 0, max: 100, step: 5, edge: "min" },
-  { name: "valMin",   label: "Valuation",  min: 0, max: 100, step: 5, edge: "min" },
-  { name: "grwMin",   label: "Growth",     min: 0, max: 100, step: 5, edge: "min" },
-  { name: "qulMin",   label: "Quality",    min: 0, max: 100, step: 5, edge: "min" },
-  { name: "momMin",   label: "Momentum",   min: 0, max: 100, step: 5, edge: "min" },
+const SIGNALS = [
+  { value: "all", label: "Any signal" },
+  { value: "POSITIVE", label: "Positive" },
+  { value: "NEUTRAL", label: "Neutral" },
+  { value: "CAUTION", label: "Caution" },
 ];
 
-const VAL_SLIDERS: Slider[] = [
-  { name: "peMax",  label: "P/E",       min: 0, max: 100, step: 1,    unit: "x", edge: "max" },
-  { name: "pbMax",  label: "P/B",       min: 0, max: 20,  step: 0.5,  unit: "x", edge: "max" },
-  { name: "divMin", label: "Div Yield", min: 0, max: 10,  step: 0.25, unit: "%", edge: "min" },
+const PRESETS: { name: string; params: Record<string, string> }[] = [
+  { name: "Strong and growing", params: { strengthMin: "75", revGrowMin: "15", earnGrowMin: "15" } },
+  { name: "Low price, good returns", params: { peMax: "20", roeMin: "15", deMax: "80" } },
+  { name: "Quality, low debt", params: { roeMin: "18", pmMin: "12", deMax: "50" } },
+  { name: "Near their high", params: { offHighMax: "5", strengthMin: "70" } },
+  { name: "Growing more than priced in", params: { impliedMax: "8", profit3Min: "12", roceMin: "15" } },
+  { name: "Good companies, fallen", params: { roeMin: "15", deMax: "60", offHighMin: "30" } },
+  { name: "Dividend payers", params: { divMin: "2.5", pmMin: "5" } },
+  { name: "Institutions buying", params: { instNetMin: "25" } },
 ];
 
-const QUALITY_SLIDERS: Slider[] = [
-  { name: "roeMin",  label: "ROE",            min: 0, max: 60,  step: 1, unit: "%", edge: "min" },
-  { name: "pmMin",   label: "Profit Margin",  min: 0, max: 50,  step: 1, unit: "%", edge: "min" },
-  { name: "deMax",   label: "Debt / Equity",  min: 0, max: 300, step: 5, edge: "max" },
-];
-
-const GROWTH_SLIDERS: Slider[] = [
-  { name: "revGrowMin",  label: "Revenue Growth",  min: -20, max: 100, step: 1, unit: "%", edge: "min" },
-  { name: "earnGrowMin", label: "Earnings Growth", min: -20, max: 100, step: 1, unit: "%", edge: "min" },
-];
-
-const TECH_SLIDERS: Slider[] = [
-  { name: "chgMin", label: "Min Today %",     min: -10, max: 10,  step: 0.5, unit: "%", edge: "min" },
-  { name: "chgMax", label: "Max Today %",     min: -10, max: 10,  step: 0.5, unit: "%", edge: "max" },
-  { name: "posMin", label: "Min 52W Pos",     min: 0,   max: 100, step: 5,   unit: "%", edge: "min" },
-  { name: "posMax", label: "Max 52W Pos",     min: 0,   max: 100, step: 5,   unit: "%", edge: "max" },
-];
-
-// Sliders are in ₹ Crores of NET institutional flow over a 30-day rolling window
-// (bulk + block deals classified by client name).
-const FLOW_SLIDERS: Slider[] = [
-  { name: "instNetMin", label: "Min Net FII+DII", min: 0, max: 500, step: 5, unit: "Cr", edge: "min" },
-  { name: "fiiNetMin",  label: "Min Net FII",     min: 0, max: 300, step: 5, unit: "Cr", edge: "min" },
-  { name: "diiNetMin",  label: "Min Net DII",     min: 0, max: 300, step: 5, unit: "Cr", edge: "min" },
-];
-
-const ALL_SLIDERS = [...PILLARS, ...VAL_SLIDERS, ...QUALITY_SLIDERS, ...GROWTH_SLIDERS, ...TECH_SLIDERS, ...FLOW_SLIDERS];
-const SLIDER_BY_NAME = new Map(ALL_SLIDERS.map((s) => [s.name, s] as const));
-
-const CAP_OPTIONS = [
-  { value: "all",   label: "All caps" },
-  { value: "mega",  label: "Mega (>₹2L Cr)" },
-  { value: "large", label: "Large (₹50K–2L Cr)" },
-  { value: "mid",   label: "Mid (₹10K–50K Cr)" },
-  { value: "small", label: "Small (<₹10K Cr)" },
-];
-const SIGNAL_OPTIONS = [
-  { value: "all",       label: "Any signal" },
-  { value: "POSITIVE",  label: "Positive only" },
-  { value: "NEUTRAL",   label: "Neutral only" },
-  { value: "CAUTION",   label: "Caution only" },
-];
-
-const PRESET_TONES: Record<string, { active: string; idle: string }> = {
-  brand:   { active: "border-brand/60   bg-brand/15   text-brand   shadow-e4", idle: "border-hairline hover:border-brand/60 hover:text-brand" },
-  accent:  { active: "border-accent/60  bg-accent/15  text-accent  shadow-e4", idle: "border-hairline hover:border-accent/60 hover:text-accent" },
-  danger:  { active: "border-danger/60  bg-danger/15  text-danger  shadow-e4", idle: "border-hairline hover:border-danger/60 hover:text-danger" },
-  warning: { active: "border-warning/60 bg-warning/15 text-warning shadow-e4", idle: "border-hairline hover:border-warning/60 hover:text-warning" },
-};
-
-const PRESETS: { name: string; icon: LucideIcon; tone: keyof typeof PRESET_TONES; params: Record<string, string> }[] = [
-  { name: "FII/DII inflow",       icon: Building2,        tone: "accent",  params: { instNetMin: "25", cap: "large", momMin: "55" } },
-  { name: "Value picks",          icon: BadgeIndianRupee, tone: "brand",   params: { peMax: "20", pbMax: "3", divMin: "1", scoreMin: "55" } },
-  { name: "Growth stars",         icon: TrendingUp,       tone: "accent",  params: { revGrowMin: "15", earnGrowMin: "15", qulMin: "55" } },
-  { name: "Quality compounders",  icon: Sparkles,         tone: "brand",   params: { roeMin: "18", pmMin: "12", deMax: "80", scoreMin: "60" } },
-  { name: "Momentum leaders",     icon: Zap,              tone: "warning", params: { momMin: "70", posMin: "70", chgMin: "0" } },
-  { name: "Strong positive tilt", icon: Target,           tone: "accent",  params: { signal: "POSITIVE", scoreMin: "70" } },
-  { name: "Beaten down",          icon: Gauge,            tone: "danger",  params: { posMax: "25", peMax: "25", qulMin: "50" } },
-];
-
-function isSliderActive(value: string | undefined, slider: Slider): boolean {
-  if (!value) return false;
-  const n = Number(value);
-  if (!Number.isFinite(n)) return false;
-  return slider.edge === "min" ? n > slider.min : n < slider.max;
-}
-
-function normalize(sp: SP): Record<string, string> {
+function normalize(sp: ScreenParams): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(sp)) {
-    if (v == null || v === "" || v === "all") continue;
-    if (k === "sort" || k === "dir") continue;
+    if (v == null || v === "" || v === "all" || k === "sort" || k === "dir") continue;
     out[k] = v;
   }
   return out;
 }
 
-export function ScreenerControls({
-  industries,
-  searchParams,
-  children,
-}: {
-  industries: string[];
-  searchParams: SP;
-  children: React.ReactNode;
-}) {
+export function ScreenerControls({ industries, searchParams, children }: { industries: string[]; searchParams: ScreenParams; children: React.ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-
   const [local, setLocal] = useState<Record<string, string>>(() => normalize(searchParams));
 
-  // Re-sync local when URL changes externally (e.g. user clicks back/forward)
+  // Follow the URL when it changes elsewhere: back, forward, or a typed search.
   const spKey = useMemo(() => JSON.stringify(normalize(searchParams)), [searchParams]);
-  useEffect(() => {
-    setLocal(normalize(searchParams));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spKey]);
+  useEffect(() => { setLocal(JSON.parse(spKey)); }, [spKey]);
 
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pushUrl = (next: Record<string, string>) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      const qs = new URLSearchParams();
-      const sort = searchParams.sort;
-      const dir = searchParams.dir;
-      if (sort) qs.set("sort", sort);
-      if (dir) qs.set("dir", dir);
-      for (const [k, v] of Object.entries(next)) {
-        if (!v || v === "all") continue;
-        qs.set(k, v);
-      }
-      const qsStr = qs.toString();
-      startTransition(() => router.replace(qsStr ? `/screener?${qsStr}` : "/screener", { scroll: false }));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  function apply(next: Record<string, string>) {
+    setLocal(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const qs = new URLSearchParams(next).toString();
+      startTransition(() => router.replace(qs ? `/screener?${qs}` : "/screener", { scroll: false }));
     }, 220);
-  };
+  }
+  function set(key: string, value: string) {
+    const next = { ...local };
+    if (!value || value === "all") delete next[key];
+    else next[key] = value;
+    apply(next);
+  }
 
-  const setField = (key: string, value: string) => {
-    setLocal((prev) => {
-      const next = { ...prev };
-      if (!value || value === "all") delete next[key];
-      else next[key] = value;
-      pushUrl(next);
-      return next;
-    });
-  };
-
-  const removeField = (key: string) => {
-    setLocal((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      pushUrl(next);
-      return next;
-    });
-  };
-
-  const resetAll = () => {
-    setLocal({});
-    pushUrl({});
-  };
-
-  const activePresetName = useMemo(() => {
-    return PRESETS.find((p) => {
-      const presetKeys = Object.keys(p.params);
-      const localKeys = Object.keys(local);
-      if (presetKeys.length !== localKeys.length) return false;
-      return presetKeys.every((k) => local[k] === p.params[k]);
-    })?.name;
-  }, [local]);
-
-  const applyPreset = (params: Record<string, string>) => {
-    setLocal(params);
-    pushUrl(params);
-  };
-
-  const chips = useMemo(() => {
-    const out: { key: string; label: string }[] = [];
-    if (local.sector) out.push({ key: "sector", label: `Sector: ${local.sector}` });
-    if (local.industry) out.push({ key: "industry", label: `Industry: ${local.industry}` });
-    if (local.cap) {
-      const c = CAP_OPTIONS.find((o) => o.value === local.cap);
-      if (c) out.push({ key: "cap", label: c.label });
-    }
-    if (local.signal) out.push({ key: "signal", label: `${local.signal} only` });
-    for (const k of Object.keys(local)) {
-      const s = SLIDER_BY_NAME.get(k);
-      if (s && isSliderActive(local[k], s)) {
-        const op = s.edge === "min" ? "≥" : "≤";
-        out.push({ key: k, label: `${s.label} ${op} ${local[k]}${s.unit ?? ""}` });
-      }
-    }
-    return out;
-  }, [local]);
+  const chips = Object.entries(local).flatMap(([key, v]) => {
+    const label = describe(key, v);
+    return label ? [{ key, label }] : [];
+  });
+  const isPreset = (p: Record<string, string>) =>
+    Object.keys(p).length === Object.keys(local).length && Object.entries(p).every(([k, v]) => local[k] === v);
 
   return (
     <>
-      {/* Preset row */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        {PRESETS.map((p) => {
-          const Icon = p.icon;
-          const active = activePresetName === p.name;
-          const tone = PRESET_TONES[p.tone];
-          return (
-            <button
-              key={p.name}
-              type="button"
-              onClick={() => applyPreset(p.params)}
-              className={cn(
-                "group inline-flex items-center gap-1.5 rounded-full border bg-card/70 px-3 py-1.5 text-xs font-semibold backdrop-blur transition-colors duration-fast ease-out",
-                active ? tone.active : tone.idle,
-              )}
-            >
-              <Icon className="h-3 w-3" />
-              {p.name}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap gap-2">
+        {PRESETS.map((p) => (
+          <button
+            key={p.name}
+            type="button"
+            aria-pressed={isPreset(p.params)}
+            onClick={() => apply(p.params)}
+            className={cn("rounded-md border px-3 py-1.5 text-sm", isPreset(p.params) ? "border-brand bg-brand text-brand-fg" : "border-border hover:bg-bg-2")}
+          >
+            {p.name}
+          </button>
+        ))}
       </div>
 
-      {/* Active filter chips */}
+      <div className="mt-4"><RuleBox value={local.rule ?? ""} onApply={(rule) => set("rule", rule)} /></div>
+
       {chips.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="t-label">Active</span>
           {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => removeField(c.key)}
-              className="group inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-0.5 t-caption font-semibold text-brand transition-colors duration-fast ease-out hover:bg-brand/20"
-            >
-              {c.label}
-              <X className="h-3 w-3 opacity-70 transition-opacity duration-fast ease-out group-hover:opacity-100" />
+            <button key={c.key} type="button" onClick={() => set(c.key, "")} aria-label={`Remove ${c.label}`} className="inline-flex items-center gap-1.5 rounded-md bg-bg-2 px-2.5 py-1 text-sm hover:bg-border">
+              {c.label} <X className="h-3.5 w-3.5 t-muted" />
             </button>
           ))}
-          <button
-            type="button"
-            onClick={resetAll}
-            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-card/60 px-2.5 py-0.5 t-caption font-semibold t-muted transition-colors duration-fast ease-out hover:border-danger/40 hover:text-danger"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Reset all
-          </button>
+          <button type="button" onClick={() => apply({})} className="px-1 text-sm t-mid underline-offset-4 hover:underline">Clear all</button>
+          <SaveScan params={local} rules={chips.map((c) => c.label)} />
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[340px_1fr]">
-        {/* Sticky live filter rail */}
-        <aside className="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1">
-          <div className={cn(
-            "surface relative overflow-hidden p-5 transition-shadow duration-fast ease-out",
-            pending && "ring-1 ring-brand/40",
-          )}>
-            <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand via-brand-2 to-accent" />
-            <div className="relative">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                  <Filter className="h-4 w-4 text-brand" />
-                  Live filters
-                </div>
-                <span className={cn(
-                  "inline-flex h-2 w-2 rounded-full transition-colors duration-fast ease-out",
-                  pending ? "bg-brand animate-pulse" : "bg-accent/60",
-                )} />
-              </div>
-
-              <SelectField label="Sector" name="sector" value={local.sector ?? "all"} onChange={setField}
-                options={[{ value: "all", label: "All sectors" }, ...ALL_SECTORS.map((s) => ({ value: s, label: s }))]} />
-              <SelectField label="Industry" name="industry" value={local.industry ?? "all"} onChange={setField}
-                options={[{ value: "all", label: "All industries" }, ...industries.map((i) => ({ value: i, label: i }))]} />
-              <SelectField label="Market Cap" name="cap" value={local.cap ?? "all"} onChange={setField} options={CAP_OPTIONS} />
-              <SelectField label="Signal" name="signal" value={local.signal ?? "all"} onChange={setField} options={SIGNAL_OPTIONS} />
-
-              <SliderGroup title="Scorecard Pillars" sliders={PILLARS} local={local} onChange={setField} />
-              <SliderGroup title="Institutional Flow (30d)" sliders={FLOW_SLIDERS} local={local} onChange={setField} />
-              <SliderGroup title="Valuation" sliders={VAL_SLIDERS} local={local} onChange={setField} />
-              <SliderGroup title="Quality" sliders={QUALITY_SLIDERS} local={local} onChange={setField} />
-              <SliderGroup title="Growth" sliders={GROWTH_SLIDERS} local={local} onChange={setField} />
-              <SliderGroup title="Technicals" sliders={TECH_SLIDERS} local={local} onChange={setField} />
-            </div>
-          </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
+          {/* On phones the filters fold away so the results come first. */}
+          <details className="group rounded-lg border border-border lg:hidden">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">Filters{chips.length ? ` (${chips.length} on)` : ""}</summary>
+            <div className="border-t border-border p-4"><Filters local={local} set={set} industries={industries} /></div>
+          </details>
+          <div className="hidden rounded-lg border border-border p-4 lg:block"><Filters local={local} set={set} industries={industries} /></div>
         </aside>
-
-        <div className={cn("min-w-0 transition-opacity", pending && "opacity-60")}>
-          {children}
-        </div>
+        <div className={cn("min-w-0 transition-opacity", pending && "opacity-60")} aria-busy={pending}>{children}</div>
       </div>
     </>
   );
 }
 
-function SelectField({
-  label, name, value, onChange, options,
-}: {
-  label: string; name: string; value: string;
-  onChange: (k: string, v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <label className="mt-3 flex flex-col gap-1">
+function Filters({ local, set, industries }: { local: Record<string, string>; set: (k: string, v: string) => void; industries: string[] }) {
+  const select = (label: string, name: string, options: { value: string; label: string }[]) => (
+    <label className="block">
       <span className="t-label">{label}</span>
-      <Select
-        value={value}
-        onChange={(v) => onChange(name, v)}
-        options={options}
-        ariaLabel={label}
-      />
+      <span className="mt-1 block"><Select value={local[name] ?? "all"} onChange={(v) => set(name, v)} options={options} ariaLabel={label} /></span>
     </label>
   );
-}
-
-function SliderGroup({
-  title, sliders, local, onChange,
-}: {
-  title: string;
-  sliders: Slider[];
-  local: Record<string, string>;
-  onChange: (k: string, v: string) => void;
-}) {
   return (
-    <div className="mt-5 border-t border-hairline pt-4">
-      <div className="mb-2 t-label">{title}</div>
+    <div>
       <div className="space-y-3">
-        {sliders.map((s) => (
-          <SliderRow key={s.name} slider={s} value={local[s.name]} onChange={onChange} />
-        ))}
+        {select("Theme or group", "theme", [{ value: "all", label: "Any theme" }, ...THEMES.map((t) => ({ value: t.id, label: t.kind === "group" ? `${t.name} group` : t.name }))])}
+        {select("What management expects", "outlook", [{ value: "all", label: "Anything" }, ...OUTLOOKS.map((o) => ({ value: o.value, label: o.value === "positive" ? "Positive or better" : o.label }))])}
+        {select("Targets since the last call", "targets", [{ value: "all", label: "Any" }, { value: "raised", label: "Raised a target" }, { value: "cut", label: "Cut a target" }])}
+        {select("Sector", "sector", [{ value: "all", label: "All sectors" }, ...ALL_SECTORS.map((s) => ({ value: s, label: s }))])}
+        {select("Company size", "cap", [{ value: "all", label: "Any size" }, ...CAPS.map(({ value, label }) => ({ value, label }))])}
+        {select("Price trend", "stage", [{ value: "all", label: "Any trend" }, ...STAGES.map(({ value, label }) => ({ value, label }))])}
+        {select("Industry", "industry", [{ value: "all", label: "All industries" }, ...industries.map((i) => ({ value: i, label: i }))])}
+        {select("Signal", "signal", SIGNALS)}
       </div>
+      {FILTER_GROUPS.map((group, i) => {
+        const items = FILTERS.filter((f) => f.group === group);
+        const on = items.filter((f) => isActive(f, local[f.name])).length;
+        return (
+          <details key={group} open={i < 1 || on > 0} className="mt-4 border-t border-hairline pt-3">
+            <summary className="cursor-pointer text-sm font-medium">{group}{on > 0 && <span className="t-muted"> ({on})</span>}</summary>
+            <div className="mt-3 space-y-4">
+              {items.map((f) => <FilterSlider key={f.name} filter={f} value={local[f.name]} onChange={(v) => set(f.name, v)} />)}
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }
 
-function SliderRow({
-  slider, value, onChange,
-}: {
-  slider: Slider;
-  value: string | undefined;
-  onChange: (k: string, v: string) => void;
-}) {
-  const active = isSliderActive(value, slider);
-  const fallback = slider.edge === "min" ? slider.min : slider.max;
-  const num = value != null && Number.isFinite(Number(value)) ? Number(value) : fallback;
+function FilterSlider({ filter: f, value, onChange }: { filter: Filter; value: string | undefined; onChange: (v: string) => void }) {
+  const on = isActive(f, value);
+  const rest = f.edge === "min" ? f.min : f.max;
+  const n = value !== undefined && Number.isFinite(Number(value)) ? Number(value) : rest;
+  const amount = f.unit === "₹" ? `₹${n.toLocaleString("en-IN")}` : `${n}${f.unit ?? ""}`;
   return (
-    <div>
-      <div className="flex items-center justify-between text-[11px]">
-        <span className={cn("font-medium", active ? "text-fg" : "t-muted")}>{slider.label}</span>
-        <span className={cn(
-          "num-display rounded-md px-1.5 py-0.5 t-label t-num ring-1 transition-colors duration-fast ease-out",
-          active ? "bg-brand/15 text-brand ring-brand/30" : "bg-bg-2 t-muted ring-hairline",
-        )}>
-          {slider.edge === "min" ? "≥ " : "≤ "}{num}{slider.unit ?? ""}
-        </span>
-      </div>
+    <label className="block text-sm">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className={on ? "font-medium" : "t-mid"}>{f.label}</span>
+        <span className={cn("shrink-0 tabular-nums", on ? "font-medium" : "t-muted")}>{on ? `${f.edge === "min" ? "≥" : "≤"} ${amount}` : "Any"}</span>
+      </span>
       <input
         type="range"
-        min={slider.min}
-        max={slider.max}
-        step={slider.step}
-        value={num}
-        onChange={(e) => onChange(slider.name, e.target.value)}
-        onDoubleClick={() => onChange(slider.name, "")}
-        className={cn(
-          "mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full accent-brand transition-colors duration-fast ease-out",
-          active ? "bg-brand/20" : "bg-bg-2",
-        )}
-        title={`Double-click to clear ${slider.label}`}
+        min={f.min}
+        max={f.max}
+        step={f.step}
+        value={n}
+        onChange={(e) => onChange(Number(e.target.value) === rest ? "" : e.target.value)}
+        onDoubleClick={() => onChange("")}
+        title="Double-click to clear"
+        className="mt-1 h-5 w-full cursor-pointer accent-brand"
       />
-    </div>
+    </label>
   );
 }

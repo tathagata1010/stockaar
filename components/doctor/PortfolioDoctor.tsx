@@ -176,7 +176,7 @@ export function PortfolioDoctor() {
               )}
             </div>
             {csvImport.warnings.length > 0 && (
-              <ul className="mt-2 list-inside list-disc space-y-0.5 text-[11px] text-muted">
+              <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-muted">
                 {csvImport.warnings.slice(0, 3).map((w, i) => <li key={i}>{w}</li>)}
               </ul>
             )}
@@ -233,7 +233,7 @@ export function PortfolioDoctor() {
             <CsvDropzone onText={handleCsvText} busy={busy} />
             <div className="surface rounded-2xl p-5 shadow-soft">
               <h2 className="text-sm font-semibold">Or paste rows directly</h2>
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-xs text-muted">
                 Works with broker exports (headers auto-detected) or the simple <code className="rounded bg-card px-1.5 py-0.5">SYMBOL,QTY,AVG</code> format.
               </p>
               <textarea
@@ -267,7 +267,6 @@ export function PortfolioDoctor() {
       </div>
 
       <aside className="surface relative overflow-hidden rounded-2xl p-6 shadow-soft">
-        <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand via-brand-2 to-accent" />
         <h3 className="text-sm font-semibold">What you'll get</h3>
         <ul className="mt-3 space-y-2.5 text-xs text-fg/85">
           <li className="flex gap-2">
@@ -301,7 +300,7 @@ export function PortfolioDoctor() {
             </span>
           </li>
         </ul>
-        <p className="mt-5 text-[10px] text-muted">
+        <p className="mt-5 text-[11px] text-muted">
           Nothing leaves your browser except the holdings data we need to fetch live prices and run the
           diagnosis. We never store screenshots.
         </p>

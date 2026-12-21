@@ -41,7 +41,7 @@ export function StocksCarousel({
               <a
                 key={`${s.symbol}-${i}`}
                 href={`/stock/${encodeURIComponent(s.symbol)}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border/60 bg-card/60 px-2 py-1 text-[11px] hover:border-brand"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border/60 bg-card/60 px-2 py-1 text-xs hover:border-brand"
                 aria-label={`${s.symbol} live price`}
                 title={s.name}
               >

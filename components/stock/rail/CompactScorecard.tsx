@@ -33,14 +33,14 @@ export async function CompactScorecard({ symbol, exchange }: { symbol: string; e
           <Award className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+          <div className="text-[11px] font-semibold text-muted">
             Scorecard
           </div>
-          <div className="text-[10px] text-muted">4-pillar composite</div>
+          <div className="text-[11px] text-muted">4-pillar composite</div>
         </div>
         <div className="text-right">
           <div className="text-lg font-bold tabular-nums leading-none">{sc.composite}</div>
-          <div className={cn("mt-1 inline-block rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide", tone)}>
+          <div className={cn("mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold", tone)}>
             {SIGNAL_LABEL[signal]}
           </div>
         </div>
@@ -48,7 +48,7 @@ export async function CompactScorecard({ symbol, exchange }: { symbol: string; e
       <ul className="space-y-1.5">
         {pillars.map((p) => (
           <li key={p.key} className="flex items-center gap-2">
-            <span className="w-14 text-[10px] text-muted">{p.label}</span>
+            <span className="w-14 text-[11px] text-muted">{p.label}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-2">
               <div
                 className={cn(
@@ -58,7 +58,7 @@ export async function CompactScorecard({ symbol, exchange }: { symbol: string; e
                 style={{ width: `${Math.max(4, Math.min(100, p.score))}%` }}
               />
             </div>
-            <span className="w-6 text-right text-[10px] tabular-nums text-fg/80">{p.score}</span>
+            <span className="w-6 text-right text-[11px] tabular-nums text-fg/80">{p.score}</span>
           </li>
         ))}
       </ul>

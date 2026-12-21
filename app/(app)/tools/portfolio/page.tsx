@@ -6,23 +6,26 @@ import { AppShell } from "@/components/shell/AppShell";
 
 export const revalidate = 3600;
 
+export const metadata = {
+  title: "Portfolio Analyzer: P/L and Sector Concentration",
+  description: "Paste your NSE holdings to see profit and loss, sector concentration and risk warnings. Free, no login.",
+  alternates: { canonical: "/tools/portfolio" },
+};
+
+
 export default function PortfolioPage() {
   const sectorBySymbol: Record<string, string> = {};
   for (const s of NSE_SYMBOLS) sectorBySymbol[s.symbol] = s.sector;
 
   return (
     <AppShell>
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-hairline-strong bg-card/40 p-4 shadow-e4 sm:p-6 md:p-8 lg:p-10">
+      <section className="page-head">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="chip chip--brand mb-3">
-              <Briefcase className="h-3 w-3" />
-              Tools
-            </div>
-            <h1 className="num-display text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-              Portfolio <span className="text-gradient-animate">Analyzer</span>
+            <h1 className="t-hero">
+              Portfolio Analyzer
             </h1>
-            <p className="mt-3 t-caption t-muted sm:text-sm md:text-base">
+            <p className="mt-1 text-sm t-mid">
               Paste your holdings to see live P/L, sector concentration, and risk warnings — nothing leaves your browser except live price lookups.
             </p>
           </div>

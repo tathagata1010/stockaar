@@ -29,16 +29,16 @@ export function HoldingsEditor({ value, unresolvedRows = [], onChange }: Props) 
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold">Review holdings</h2>
-          <p className="mt-0.5 text-[11px] text-muted">
+          <p className="mt-0.5 text-xs text-muted">
             Fix any mis-read rows before diagnosing — the AI uses exactly what you confirm here.
           </p>
         </div>
-        <span className="chip chip-brand text-[11px]">{validCount} valid</span>
+        <span className="chip chip-brand text-xs">{validCount} valid</span>
       </div>
 
       <div className="overflow-x-auto">
         <div className="min-w-[560px]">
-          <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_40px] gap-2 border-b border-border px-2 pb-2 text-[10px] uppercase tracking-wider text-muted">
+          <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_40px] gap-2 border-b border-border px-2 pb-2 text-[11px] text-muted">
             <div>Symbol</div>
             <div className="text-right">Qty</div>
             <div className="text-right">Avg ₹</div>
@@ -57,7 +57,7 @@ export function HoldingsEditor({ value, unresolvedRows = [], onChange }: Props) 
                   updateRow(i, { symbol: e.target.value.toUpperCase().trim() })
                 }
                 placeholder="RELIANCE"
-                className="rounded-md border border-border bg-bg/40 px-2 py-1 text-sm font-mono uppercase focus:border-brand focus:outline-none"
+                className="rounded-md border border-border bg-bg/40 px-2 py-1 text-sm font-mono focus:border-brand focus:outline-none"
               />
               <input
                 type="number"
@@ -93,7 +93,7 @@ export function HoldingsEditor({ value, unresolvedRows = [], onChange }: Props) 
       </button>
 
       {unresolvedRows.length > 0 && (
-        <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-[11px]">
+        <div className="mt-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
           <p className="font-semibold text-warning">Could not auto-parse:</p>
           <ul className="mt-1 space-y-0.5 text-warning/90">
             {unresolvedRows.map((r, i) => (

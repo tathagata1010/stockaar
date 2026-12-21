@@ -21,6 +21,9 @@ type StreamOpts = {
   recorder?: TurnRecorder;
 };
 
+const BUSY = /\b429\b|rate.?limit|too many|\btpm\b|\brpm\b/i;
+const RETIRED = /\b(404|410)\b|end of life|model_not_found|does not exist|DEGRADED/i;
+
 function sseFrame(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
@@ -121,7 +124,9 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
 
         // Phase 2 — LLM. Pick a model whose CB is closed (walks the fallback
         // chain if the primary is tripped).
-        const agentCfg = await pickAgentModel("agent");
+        let agentCfg = await pickAgentModel("agent");
+        const tried = new Set<string>();
+        let answered = false;
         emit("phase", { name: "thinking", message: "Reasoning & exploring the web…" });
 
         const system = buildSystemMessage({
@@ -149,6 +154,9 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
           new HumanMessage(opts.message),
         ];
 
+        // Until something has reached the reader, a busy or retired model can be swapped for the next one.
+        for (;;) {
+        tried.add(modelId(agentCfg));
         const agent = makeAgent({ userId: opts.userId, excludeTools, modelConfig: agentCfg });
         const events = agent.streamEvents(
           { messages },
@@ -167,7 +175,10 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
                         .map((c: { text?: string }) => c.text ?? "")
                         .join("")
                     : "";
-              if (text) emit("delta", { text });
+              if (text) {
+                answered = true;
+                emit("delta", { text });
+              }
             } else if (ev.event === "on_tool_start") {
               emit("tool_start", { name: ev.name, args: ev.data?.input });
             } else if (ev.event === "on_tool_end") {
@@ -175,6 +186,7 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
               const raw = unwrapToolContent(output);
               const action = extractAction(raw);
               if (action) {
+                answered = true;
                 emit(action.event, action.payload);
                 // Write-action turns must never be cached — the response
                 // describes a mutation that already happened and replaying it
@@ -184,23 +196,32 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
               emit("tool_end", { name: ev.name, preview: toolPreview(raw, output) });
             }
           }
+          break;
         } catch (streamErr) {
-          // Mid-stream provider failure. If it looks like 429, trip the CB so
-          // the user's retry routes to the next model. LangChain can't swap
-          // providers mid-turn, so we surface an error frame and let the
-          // client re-ask.
           const msg = streamErr instanceof Error ? streamErr.message : String(streamErr);
-          if (/\b429\b|rate.?limit|too many|tpm|rpm/i.test(msg)) {
+          if (BUSY.test(msg) || RETIRED.test(msg)) {
             await trip(modelId(agentCfg));
+            const next = await pickAgentModel("agent");
+            if (!answered && !tried.has(modelId(next))) {
+              agentCfg = next;
+              continue;
+            }
           }
           throw streamErr;
+        }
         }
 
         emit("done", { ok: true });
         opts.recorder?.finalize();
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        emit("error", { message: msg });
+        // Provider messages mention our billing plan and links; log them, do not show them.
+        console.error("[agent]", msg);
+        emit("error", {
+          message: BUSY.test(msg)
+            ? "The research assistant is busy right now. Try again in a minute."
+            : "Something went wrong while answering. Try again.",
+        });
         opts.recorder?.poison();
       } finally {
         clearInterval(heartbeat);

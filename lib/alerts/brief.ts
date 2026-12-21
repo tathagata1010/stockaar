@@ -1,6 +1,7 @@
 import { redis } from "../redis";
 import { runLLM } from "../ai/chat";
 import type { NewsItem } from "../news";
+import type { Filing } from "../filings";
 import type { TriggerKind } from "./schema";
 
 // SEBI guardrail — strip any LLM output that wanders into prescriptive territory.
@@ -20,6 +21,7 @@ export type BriefInput = {
     avg20dVolume?: number;
   };
   news?: NewsItem;
+  filing?: Filing;
 };
 
 type CacheEntry = { brief: string; ts: number };
@@ -28,7 +30,8 @@ function cacheKey(i: BriefInput): string {
   const hour = new Date().toISOString().slice(0, 13);
   const kinds = [...i.triggerKinds].sort().join("+");
   const newsKey = i.news?.url ?? "_";
-  return `alert-brief:${i.exchange}:${i.symbol}:${kinds}:${newsKey}:${hour}`;
+  const filingKey = i.filing?.id ?? "_";
+  return `alert-brief:${i.exchange}:${i.symbol}:${kinds}:${newsKey}:${filingKey}:${hour}`;
 }
 
 function templatedFallback(i: BriefInput): string {
@@ -41,6 +44,7 @@ function templatedFallback(i: BriefInput): string {
     if (mult >= 1.5) parts.push(`Volume is ${mult.toFixed(1)}× the 20-day average — unusual activity.`);
   }
   if (i.news) parts.push(`Latest headline: "${i.news.title}" (${i.news.publisher}).`);
+  if (i.filing) parts.push(i.filing.summary ?? i.filing.subject);
   parts.push("Watch the next session for follow-through.");
   return parts.join(" ");
 }
@@ -80,6 +84,9 @@ async function callLLM(i: BriefInput): Promise<string | null> {
   }
   if (i.triggerKinds.includes("news") && i.news) {
     triggerLines.push(`- Fresh headline: "${i.news.title}" — ${i.news.publisher}`);
+  }
+  if (i.triggerKinds.includes("filing") && i.filing) {
+    triggerLines.push(`- Corporate filing: ${i.filing.summary ?? i.filing.subject}`);
   }
 
   const raw = await runLLM(

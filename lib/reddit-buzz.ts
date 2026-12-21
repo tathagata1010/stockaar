@@ -1,6 +1,7 @@
 import { redis } from "./redis";
 import { NSE_SYMBOLS, type SymbolEntry } from "./nse-symbols";
 import { getMarketNews } from "./news";
+import { extractSymbols } from "./mentions";
 import type { NewsItem } from "./news";
 
 export type BuzzPost = {
@@ -42,55 +43,17 @@ export type BuzzPayload = {
   newsSample: number;
 };
 
-const FRESH_KEY = "buzz:reddit:v2:fresh";
-const STABLE_KEY = "buzz:reddit:v2:stable";
+const FRESH_KEY = "buzz:reddit:v3:fresh";
+const STABLE_KEY = "buzz:reddit:v3:stable";
 const FRESH_TTL_SEC = 15 * 60;
 const SUBS = ["IndianStockMarket", "IndiaInvestments", "DalalStreetTalks", "StockMarketIndia"];
-const UA = "stockaar/1.0 (+https://stockaar.in)";
+const UA = "stockaar/1.0 (+https://stockaar.vercel.app)";
 
 // Per-headline weight relative to (1 upvote + 0 comments). News carries more signal
 // than a single upvote because editorial pickup means broader reach.
 const NEWS_HEADLINE_WEIGHT = 25;
 
-// Tokens that look like symbols but aren't (avoid noise). NSE has "IT", "TCS" etc — short ones must be word-boundaried.
-const STOPWORDS = new Set([
-  "I", "A", "IS", "OR", "AT", "ON", "IN", "TO", "OF", "BY", "BE", "DO", "GO", "HE", "ME", "MY", "WE", "AS", "AN", "IF",
-  "IT", "US", "SO", "UP", "NO", "OK", "PE", "EPS", "ROE", "ROCE", "CEO", "CFO", "USA", "USD", "INR", "NSE", "BSE",
-  "IPO", "ETF", "API", "OTC", "FII", "DII", "NPS", "EMI", "TDS", "GST", "AMC", "NAV", "EOD", "WTI", "LTP", "MC",
-  "ALL", "NEW", "OLD", "ONE", "TWO", "RBI", "SEBI", "GDP", "Q1", "Q2", "Q3", "Q4", "FY", "AI", "ML",
-]);
-
-function buildMatchers() {
-  // Map uppercase token -> SymbolEntry. Include symbol + first name word (when distinct & not stopword).
-  const map = new Map<string, SymbolEntry>();
-  for (const e of NSE_SYMBOLS) {
-    const sym = e.symbol.toUpperCase();
-    if (sym.length >= 3 && !STOPWORDS.has(sym)) {
-      if (!map.has(sym)) map.set(sym, e);
-    }
-    const first = e.name.split(/\s+/)[0]?.toUpperCase() ?? "";
-    if (first.length >= 5 && !STOPWORDS.has(first) && !map.has(first)) {
-      map.set(first, e);
-    }
-  }
-  return map;
-}
-
-const MATCHERS = buildMatchers();
-
-function extractSymbols(text: string): Set<string> {
-  const hits = new Set<string>();
-  // Word tokens, length 3+, uppercase or with $ prefix.
-  const re = /\$?[A-Z][A-Z0-9&]{2,14}/g;
-  const upper = text.toUpperCase();
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(upper))) {
-    const tok = m[0].replace(/^\$/, "");
-    const entry = MATCHERS.get(tok);
-    if (entry) hits.add(entry.symbol);
-  }
-  return hits;
-}
+const ENTRY_BY_SYMBOL = new Map(NSE_SYMBOLS.map((e) => [e.symbol, e]));
 
 type RawPost = BuzzPost & { selftext: string; sub: string };
 
@@ -149,7 +112,7 @@ async function rebuild(): Promise<BuzzPayload> {
     };
 
     for (const sym of hits) {
-      const entry = MATCHERS.get(sym) ?? NSE_SYMBOLS.find((e) => e.symbol === sym);
+      const entry = ENTRY_BY_SYMBOL.get(sym);
       if (!entry) continue;
       const existing = bySym.get(sym);
       if (existing) {
@@ -193,7 +156,7 @@ async function rebuild(): Promise<BuzzPayload> {
       publishedAt: n.publishedAt,
     };
     for (const sym of hits) {
-      const entry = MATCHERS.get(sym) ?? NSE_SYMBOLS.find((e) => e.symbol === sym);
+      const entry = ENTRY_BY_SYMBOL.get(sym);
       if (!entry) continue;
       const existing = bySym.get(sym);
       if (existing) {

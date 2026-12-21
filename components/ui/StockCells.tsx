@@ -1,61 +1,49 @@
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-
 import { cn, formatPct } from "@/lib/utils";
 
-// Shared cell primitives for stock lists. StockTable, StockGrid, and any
-// other tabular surface should import from here so the visual language of
-// "% change", "score", and "signal" is identical everywhere.
+// The only way a change, score or signal is drawn anywhere in the app.
 
 export const SIGNAL_STYLES: Record<string, string> = {
-  POSITIVE: "bg-accent/15 text-accent ring-1 ring-accent/40",
-  NEUTRAL: "bg-muted/15 text-muted ring-1 ring-muted/30",
-  CAUTION: "bg-danger/15 text-danger ring-1 ring-danger/40",
+  POSITIVE: "text-accent",
+  NEUTRAL: "text-muted",
+  CAUTION: "text-warning",
 };
+const SIGNAL_TEXT: Record<string, string> = { POSITIVE: "Positive", NEUTRAL: "Neutral", CAUTION: "Caution" };
 
-export function PctBadge({ pct, size = "sm" }: { pct: number | null | undefined; size?: "xs" | "sm" }) {
-  if (pct == null || !Number.isFinite(pct)) return <span className="text-muted">—</span>;
-  const up = pct >= 0;
-  const iconSize = size === "xs" ? "h-2.5 w-2.5" : "h-3 w-3";
-  const padding = size === "xs" ? "px-1.5 py-0.5 text-[11px]" : "px-1.5 py-0.5 text-xs";
+export function Delta({ value, className }: { value: number | null | undefined; className?: string }) {
+  if (value == null || !Number.isFinite(value)) return <span className="text-muted">—</span>;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-md font-semibold tabular-nums ring-1",
-        padding,
-        up ? "bg-accent/10 text-accent ring-accent/25" : "bg-danger/10 text-danger ring-danger/25",
-      )}
-    >
-      {up ? <ArrowUpRight className={iconSize} /> : <ArrowDownRight className={iconSize} />}
-      {formatPct(pct)}
+    <span className={cn("tabular-nums", value > 0 ? "text-accent" : value < 0 ? "text-danger" : "text-muted", className)}>
+      {formatPct(value)}
     </span>
   );
 }
 
+/** Growth from a base near zero runs to thousands of percent and tells nobody anything. */
+const MAX_GROWTH = 1000;
+export const growthText = (pct: number) => (pct > MAX_GROWTH ? "Over 1,000%" : formatPct(pct));
+
+export function Growth({ value }: { value: number | null | undefined }) {
+  if (value == null || value <= MAX_GROWTH) return <Delta value={value} />;
+  return <span className="t-mid" title="Last year's figure was close to zero, so the percentage means little">{growthText(value)}</span>;
+}
+
+export function PctBadge({ pct, size = "sm" }: { pct: number | null | undefined; size?: "xs" | "sm" }) {
+  return <Delta value={pct} className={size === "xs" ? "text-xs" : undefined} />;
+}
+
 export function ScorePill({ score }: { score: number | null | undefined }) {
   if (score == null || !Number.isFinite(score)) return <span className="text-muted">—</span>;
-  const tone =
-    score >= 70
-      ? "from-accent/30 to-accent/10 text-accent ring-accent/30"
-      : score >= 50
-        ? "from-brand/30 to-brand/10 text-brand ring-brand/30"
-        : "from-danger/30 to-danger/10 text-danger ring-danger/30";
   return (
-    <span
-      className={cn(
-        "inline-flex min-w-[44px] items-center justify-center rounded-md bg-gradient-to-b px-2 py-0.5 text-xs font-bold tabular-nums ring-1",
-        tone,
-      )}
-    >
+    <span className="inline-flex items-center gap-2 tabular-nums">
+      <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-border">
+        <span className="block h-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+      </span>
       {score}
     </span>
   );
 }
 
 export function SignalChip({ signal }: { signal: string | null | undefined }) {
-  if (!signal) return <span className="text-xs text-muted">—</span>;
-  return (
-    <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide", SIGNAL_STYLES[signal])}>
-      {signal}
-    </span>
-  );
+  if (!signal) return <span className="text-muted">—</span>;
+  return <span className={SIGNAL_STYLES[signal]}>{SIGNAL_TEXT[signal] ?? signal}</span>;
 }

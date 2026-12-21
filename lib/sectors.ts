@@ -24,7 +24,8 @@ export const getSectorPerformance = cache(async (): Promise<SectorPerformance[]>
     const rows = universe.filter((r) => r.entry.sector === sector);
     if (rows.length === 0) continue;
 
-    const withQuote = rows.filter((r) => r.quote);
+    // Skip unadjusted splits and bonuses, which look like 50% falls.
+    const withQuote = rows.filter((r) => r.quote && Math.abs(r.quote.changePct) <= 25);
     const sumChg = withQuote.reduce((s, r) => s + (r.quote?.changePct ?? 0), 0);
     const avgChangePct = withQuote.length ? sumChg / withQuote.length : 0;
 

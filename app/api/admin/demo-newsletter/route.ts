@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     getTopMovers(5).catch(() => ({ gainers: [], losers: [], updatedAt: Date.now() })),
   ]);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
   const dateStr = new Date().toLocaleDateString("en-IN", {
     weekday: "long", day: "numeric", month: "short", year: "numeric",
     timeZone: "Asia/Kolkata",

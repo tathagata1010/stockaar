@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Flame, MessageSquare, ArrowUp, ExternalLink, Sparkles, TrendingUp, Clock, Newspaper } from "lucide-react";
+import { Flame, MessageSquare, ArrowUp, ExternalLink, TrendingUp, Clock, Newspaper } from "lucide-react";
 import { getRedditBuzz, type BuzzItem } from "@/lib/reddit-buzz";
 import { smartReaderHref } from "@/lib/news/href";
 import { StockLogo } from "@/components/StockLogo";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 export const metadata = {
-  title: "Trending Stocks — Most Searched on NSE Today",
+  title: "Trending Indian Stocks: Most Talked About on Reddit and in the News",
   description: "Most searched and discussed Indian stocks right now, ranked by retail interest and momentum.",
   alternates: { canonical: "/trending" },
 };
@@ -53,23 +53,10 @@ export default function TrendingPage(props: { searchParams: Promise<{ q?: string
 
 function Hero() {
   return (
-    <section className="surface relative overflow-hidden p-8">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-brand/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
-      <div className="relative max-w-3xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand ring-1 ring-brand/30">
-          <Flame className="h-3 w-3" /> Market Buzz · Trending <LiveDot className="ml-1" />
-        </span>
-        <h1 className="num-display mt-4 text-2xl font-bold leading-tight sm:text-3xl md:text-4xl lg:text-5xl">
-          What India is <span className="bg-gradient-to-r from-brand via-accent to-brand-2 bg-clip-text text-transparent">talking about</span> today.
-        </h1>
-        <p className="mt-3 max-w-2xl t-caption t-muted sm:text-sm">
-          Tickers ranked by chatter across <span className="text-fg/90">r/IndianStockMarket</span>, r/IndiaInvestments,
-          r/DalalStreetTalks, r/StockMarketIndia and live financial news headlines. Scored by upvotes, comments, news pickup
-          and recency — refreshed every 15 minutes.
-        </p>
-      </div>
-    </section>
+    <div className="page-head">
+      <h1 className="t-hero">Talked about</h1>
+      <p className="mt-1 text-sm t-mid">Stocks coming up most in Indian investing forums on Reddit and in the news. Attention is not a reason to buy.</p>
+    </div>
   );
 }
 
@@ -97,11 +84,11 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
 
       <div className="flex flex-wrap items-center justify-between gap-3 t-caption t-muted">
         <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          <Sparkles className="h-3.5 w-3.5 text-brand" />
+          
           Scanned <span className="font-semibold text-fg">{sampleSize}</span> Reddit posts ·{" "}
           <span className="font-semibold text-fg">{newsSample}</span> news headlines · showing{" "}
           <span className="font-semibold text-fg">{filtered.length}</span>
-          {query && <> of <span className="font-semibold text-fg">{items.length}</span></>} trending tickers
+          {query && <> of <span className="font-semibold text-fg">{items.length}</span></>} stocks
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" /> Updated {timeAgo(builtAt)}
@@ -111,14 +98,12 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
       {filtered.length === 0 ? (
         <EmptySearchResult query={query} noun="trending tickers" suggestions={["RELIANCE", "TCS", "INFY"]} />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((it, i) => (
-            <BuzzCard key={it.entry.symbol} item={it} rank={items.indexOf(it) + 1} className={`fade-up-${(i % 5) + 1}`} />
-          ))}
-        </div>
+        <ol className="border-t border-border">
+          {filtered.map((it) => <BuzzRow key={it.entry.symbol} item={it} rank={items.indexOf(it) + 1} />)}
+        </ol>
       )}
 
-      <p className="pt-4 text-center t-caption t-muted">
+      <p className="pt-4 t-caption">
         Aggregated from public Reddit data. For informational purposes only. Not investment advice.
       </p>
     </>
@@ -135,166 +120,33 @@ function filterBuzz(items: BuzzItem[], query: string): BuzzItem[] {
   );
 }
 
-function BuzzCard({ item, rank, className }: { item: BuzzItem; rank: number; className?: string }) {
-  const { entry, mentions, upvotes, score, topPost, posts, news, newsCount } = item;
-  const tier = rank <= 3 ? "hot" : rank <= 10 ? "warm" : "cool";
-  const hasReddit = posts.length > 0;
-  const hasNews = news.length > 0;
+function BuzzRow({ item, rank }: { item: BuzzItem; rank: number }) {
+  const { entry, mentions, upvotes, posts, news, newsCount } = item;
+  const counts = [
+    mentions > 0 && `${mentions} ${mentions === 1 ? "post" : "posts"}, ${compact(upvotes)} upvotes`,
+    newsCount > 0 && `${newsCount} ${newsCount === 1 ? "headline" : "headlines"}`,
+  ].filter(Boolean).join(" · ");
+  const link = "block truncate py-0.5 text-sm t-mid hover:text-fg hover:underline";
 
   return (
-    <div className={`surface group relative flex flex-col overflow-hidden ${className ?? ""}`}>
-      <span
-        className={`pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b ${
-          tier === "hot" ? "from-danger via-brand to-accent" : tier === "warm" ? "from-brand via-accent to-brand-2" : "from-hairline via-hairline-strong to-hairline"
-        } opacity-70 transition-opacity group-hover:opacity-100`}
-      />
-      <div className="shine" />
-
-      <div className="relative flex items-start gap-3 p-5 pb-3">
-        <Link href={`/stock/${entry.symbol}`} className="shrink-0">
-          <StockLogo symbol={entry.symbol} name={entry.name} sector={entry.sector} size="md" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <Link href={`/stock/${entry.symbol}`} className="text-base font-bold tracking-tight hover:text-brand">
-              {entry.symbol}
-            </Link>
-            <span className="rounded-full bg-bg-2 px-1.5 py-0.5 text-[9px] uppercase tracking-wider t-muted ring-1 ring-hairline">
-              {entry.exchange}
-            </span>
-          </div>
-          <div className="truncate text-xs t-muted">{entry.name}</div>
-        </div>
-        <div
-          className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold t-num ring-1 ${
-            tier === "hot"
-              ? "bg-danger/10 text-danger ring-danger/30"
-              : tier === "warm"
-                ? "bg-brand/10 text-brand ring-brand/30"
-                : "bg-bg-2 t-muted ring-hairline"
-          }`}
-        >
-          <Flame className="h-3 w-3" /> #{rank}
+    <li className="grid gap-x-8 gap-y-2 border-b border-hairline py-4 md:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="flex items-start gap-3">
+        <span className="w-6 pt-1 text-right text-sm tabular-nums t-muted">{rank}</span>
+        <StockLogo symbol={entry.symbol} sector={entry.sector} size="sm" />
+        <div className="min-w-0">
+          <Link href={`/stock/${entry.symbol}`} className="block truncate font-medium hover:underline">{entry.name}</Link>
+          <p className="t-caption">{counts}</p>
         </div>
       </div>
-
-      <div className="relative grid grid-cols-3 gap-2 px-5 pb-3 text-center">
-        <Stat icon={<MessageSquare className="h-3 w-3" />} label="Posts" value={String(mentions)} />
-        <Stat icon={<Newspaper className="h-3 w-3" />} label="News" value={String(newsCount)} />
-        <Stat icon={<TrendingUp className="h-3 w-3" />} label="Score" value={compact(score)} />
-      </div>
-
-      <div className="relative flex flex-wrap items-center gap-1.5 px-5 pb-2 text-[10px]">
-        {hasReddit && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 font-semibold text-brand ring-1 ring-brand/30">
-            <ArrowUp className="h-2.5 w-2.5" /> {compact(upvotes)} Reddit
-          </span>
-        )}
-        {hasNews && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-accent/10 px-1.5 py-0.5 font-semibold text-accent ring-1 ring-accent/30">
-            <Newspaper className="h-2.5 w-2.5" /> {newsCount} headline{newsCount === 1 ? "" : "s"}
-          </span>
-        )}
-      </div>
-
-      {hasReddit && (
-        <div className="relative border-t border-hairline/60 px-5 py-3">
-          <div className="mb-2 t-label">Top chatter</div>
-          <a
-            href={topPost.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block rounded-lg border border-hairline/60 bg-bg-2/40 p-3 transition-colors duration-fast ease-out hover:border-brand/40 hover:bg-bg-2/80"
-          >
-            <div className="flex items-center gap-2 text-[10px] t-muted">
-              <span className="inline-flex items-center rounded-md bg-card px-1.5 py-0.5 font-semibold text-fg/80 ring-1 ring-hairline">
-                r/{topPost.subreddit}
-              </span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 t-num">
-                <ArrowUp className="h-2.5 w-2.5" /> {compact(topPost.ups)}
-              </span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 t-num">
-                <MessageSquare className="h-2.5 w-2.5" /> {compact(topPost.comments)}
-              </span>
-              <span className="ml-auto">{timeAgo(topPost.createdAt)}</span>
-            </div>
-            <div className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-fg/95">
-              {topPost.title}
-            </div>
-          </a>
-
-          {posts.length > 1 && (
-            <details className="group/det mt-2">
-              <summary className="cursor-pointer list-none text-[11px] t-muted hover:text-brand">
-                <span className="inline-flex items-center gap-1">
-                  + {posts.length - 1} more {posts.length - 1 === 1 ? "thread" : "threads"}
-                </span>
-              </summary>
-              <ul className="mt-2 space-y-1.5">
-                {posts.slice(1).map((p) => (
-                  <li key={p.id}>
-                    <a
-                      href={p.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors duration-fast ease-out hover:bg-bg-2/60"
-                    >
-                      <ArrowUp className="mt-0.5 h-2.5 w-2.5 shrink-0 t-muted" />
-                      <span className="t-num t-muted">{compact(p.ups)}</span>
-                      <span className="line-clamp-1 text-fg/85">{p.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      )}
-
-      {hasNews && (
-        <div className="relative border-t border-hairline/60 px-5 py-3">
-          <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
-            <Newspaper className="h-3 w-3" /> Latest headlines
-          </div>
-          <ul className="space-y-1.5">
-            {news.slice(0, 3).map((n) => (
-              <li key={n.url}>
-                <Link
-                  href={smartReaderHref(n.url, { publisherDomain: n.publisherDomain, title: n.title }).href}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors duration-fast ease-out hover:bg-bg-2/60"
-                >
-                  <span className="line-clamp-2 flex-1 leading-snug text-fg/85">{n.title}</span>
-                  <span className="shrink-0 whitespace-nowrap text-[10px] t-muted">{timeAgo(n.publishedAt)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="relative mt-auto flex items-center justify-between gap-2 border-t border-hairline/60 bg-bg-2/30 px-5 py-3">
-        <Link
-          href={`/stock/${entry.symbol}`}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand transition-colors duration-fast ease-out hover:gap-1.5"
-        >
-          View {entry.symbol} <ExternalLink className="h-3 w-3" />
-        </Link>
-        <span className="t-label">{entry.sector}</span>
-      </div>
-    </div>
-  );
-}
-
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-bg-2/40 px-2 py-1.5 ring-1 ring-hairline/60">
-      <div className="flex items-center justify-center gap-1 text-[9px] uppercase tracking-wider t-muted">
-        {icon} {label}
-      </div>
-      <div className="text-sm font-bold t-num">{value}</div>
-    </div>
+      <ul className="min-w-0 pl-9 md:pl-0">
+        {posts.slice(0, 2).map((p) => (
+          <li key={p.id}><a href={p.url} target="_blank" rel="noopener noreferrer" className={link}>{p.title} <span className="t-muted">Reddit, {timeAgo(p.createdAt)}</span></a></li>
+        ))}
+        {news.slice(0, 3 - Math.min(2, posts.length)).map((n) => (
+          <li key={n.url}><Link href={smartReaderHref(n.url, { publisherDomain: n.publisherDomain, title: n.title }).href} className={link}>{n.title} <span className="t-muted">{timeAgo(n.publishedAt)}</span></Link></li>
+        ))}
+      </ul>
+    </li>
   );
 }
 

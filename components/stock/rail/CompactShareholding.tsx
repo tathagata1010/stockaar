@@ -28,10 +28,10 @@ export async function CompactShareholding({ symbol }: { symbol: string }) {
           <Users className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+          <div className="text-[11px] font-semibold text-muted">
             Shareholding
           </div>
-          <div className="text-[10px] text-muted">Latest quarter</div>
+          <div className="text-[11px] text-muted">Latest quarter</div>
         </div>
       </div>
 
@@ -52,11 +52,11 @@ export async function CompactShareholding({ symbol }: { symbol: string }) {
               : delta < -0.05 ? <ArrowDownRight className="h-3 w-3 text-danger" />
               : <Minus className="h-3 w-3 text-muted" />;
           return (
-            <li key={s.key} className="flex items-center gap-2 text-[11px]">
+            <li key={s.key} className="flex items-center gap-2 text-xs">
               <span className={cn("h-2 w-2 rounded-sm", s.color)} />
               <span className="w-14 text-muted">{s.label}</span>
               <span className="flex-1 text-right font-semibold tabular-nums">{s.value.toFixed(1)}%</span>
-              <span className="flex w-12 items-center justify-end gap-0.5 text-[10px] tabular-nums text-muted">
+              <span className="flex w-12 items-center justify-end gap-0.5 text-[11px] tabular-nums text-muted">
                 {dirIcon}
                 {delta != null && Math.abs(delta) >= 0.05 ? `${delta > 0 ? "+" : ""}${delta.toFixed(1)}` : "—"}
               </span>
@@ -65,7 +65,7 @@ export async function CompactShareholding({ symbol }: { symbol: string }) {
         })}
       </ul>
 
-      <div className="mt-2 text-right text-[10px] font-medium text-brand">View all →</div>
+      <div className="mt-2 text-right text-[11px] font-medium text-brand">View all →</div>
     </a>
   );
 }

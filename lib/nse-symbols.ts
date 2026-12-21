@@ -788,12 +788,35 @@ export const SECTOR_BY_SYMBOL: Record<string, Sector> = (() => {
   return m;
 })();
 
+/** What people type when it is neither the ticker nor the listed name. */
+const ALSO_KNOWN: Record<string, string> = {
+  ETERNAL: "ZOMATO BLINKIT", LT: "L&T", HINDUNILVR: "HUL", SBIN: "SBI", RELIANCE: "RIL JIO", TMPV: "TATA MOTORS", TMCV: "TATA MOTORS", "M&M": "MAHINDRA",
+  GROWW: "GROWW", OLAELEC: "OLA", LTM: "LTIMINDTREE MINDTREE", POLICYBZR: "POLICYBAZAAR", NYKAA: "NYKAA", DMART: "D-MART", PAYTM: "PAYTM", HAL: "HAL",
+  HONASA: "MAMAEARTH", IDEA: "VI VODAFONE", INDIGO: "INDIGO", NAUKRI: "NAUKRI JEEVANSATHI", PWL: "PHYSICS WALLAH", INDHOTEL: "TAJ", EIHOTEL: "OBEROI",
+};
+
+/** 0 is the best match. An exact ticker always wins, so "BEL" is Bharat Electronics and not Belrise. */
+function matchRank(e: SymbolEntry, q: string): number | null {
+  const name = e.name.toUpperCase();
+  if (e.symbol === q) return 0;
+  if (name === q) return 1;
+  const known = ` ${ALSO_KNOWN[e.symbol] ?? ""} `;
+  if (known.includes(` ${q} `)) return 2;
+  if (e.symbol.startsWith(q)) return 3;
+  if (name.startsWith(q)) return 4;
+  if (name.includes(` ${q}`)) return 5;
+  if (q.length > 2 && known.includes(` ${q}`)) return 6;
+  return name.includes(q) ? 7 : null;
+}
+
 export function searchSymbols(query: string, limit = 10): SymbolEntry[] {
-  const q = query.trim().toUpperCase();
+  const q = query.trim().toUpperCase().replace(/\s+/g, " ");
   if (!q) return [];
-  return NSE_SYMBOLS.filter(
-    (s) => s.symbol.startsWith(q) || s.name.toUpperCase().includes(q),
-  ).slice(0, limit);
+  return NSE_SYMBOLS.flatMap((e) => { const rank = matchRank(e, q); return rank === null ? [] : [{ e, rank }]; })
+    // Sorting keeps the original order among equals.
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, limit)
+    .map((m) => m.e);
 }
 
 export function allIndustries(): string[] {

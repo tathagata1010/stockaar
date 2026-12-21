@@ -13,6 +13,9 @@ export type AnalystCounts = {
 
 export type RecommendationTrendEntry = AnalystCounts & { period: string };
 
+/** Reported sales and net profit for one period, in the reporting currency. */
+export type ReportedPeriod = { end: string; sales: number; profit: number };
+
 export type Fundamentals = {
   symbol: string;
   exchange: "NSE" | "BSE";
@@ -52,6 +55,12 @@ export type Fundamentals = {
   fullTimeEmployees?: number;
   country?: string;
   city?: string;
+  /** Last four quarters, oldest first. `end` is the closing date. */
+  quarters?: ReportedPeriod[];
+  /** Last four financial years, oldest first. `end` is the year. */
+  years?: ReportedPeriod[];
+  /** Currency of the figures above and of the TTM totals. A few companies report in dollars. */
+  currency?: string;
   updatedAt: number;
 };
 
@@ -70,7 +79,7 @@ function isNotFound(v: CachedFundamentals | null | undefined): v is NotFoundMark
 }
 
 function fundamentalsKey(symbol: string, exchange: string) {
-  return `fundamentals:${exchange}:${symbol}:v7`;
+  return `fundamentals:${exchange}:${symbol}:v8`;
 }
 
 export const getFundamentals = cache(async (
@@ -160,7 +169,8 @@ export async function getFundamentalsMany(
             .set(
               m.key,
               { notFound: true, updatedAt: Date.now() } satisfies NotFoundMarker,
-              { ex: NEGATIVE_CACHE_TTL_SECONDS },
+              // Short here: under load a miss is often throttling, not an unknown symbol.
+              { ex: 60 * 60 },
             )
             .catch(() => {});
         }
@@ -214,6 +224,9 @@ function mergeFundamentals(
     targetLowPrice: pick("targetLowPrice"),
     numberOfAnalystOpinions: pick("numberOfAnalystOpinions"),
     longBusinessSummary: pick("longBusinessSummary"),
+    quarters: pick("quarters"),
+    years: pick("years"),
+    currency: pick("currency"),
     industry: pick("industry"),
     sector: pick("sector"),
     website: pick("website"),
@@ -268,6 +281,8 @@ async function fetchYahooQuoteSummary(
     "calendarEvents",
     "price",
     "assetProfile",
+    "earnings",
+    "incomeStatementHistoryQuarterly",
   ].join(",");
 
   const url = `https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol + suffix)}?modules=${encodeURIComponent(modules)}`;
@@ -304,6 +319,17 @@ async function fetchYahooQuoteSummary(
       const r = v(x);
       return typeof r === "number" && Number.isFinite(r) ? r : undefined;
     };
+    const period = (end: string, sales: unknown, profit: unknown): ReportedPeriod[] => {
+      const s = vn(sales), p = vn(profit);
+      return end && s !== undefined && p !== undefined && s !== 0 ? [{ end, sales: s, profit: p }] : [];
+    };
+    const statements = (result.incomeStatementHistoryQuarterly?.incomeStatementHistory ?? []) as any[];
+    const quarters = statements
+      .flatMap((q) => period(q.endDate?.fmt ?? "", q.totalRevenue, q.netIncome))
+      .sort((a, b) => a.end.localeCompare(b.end));
+    const years = ((result.earnings?.financialsChart?.yearly ?? []) as any[])
+      .flatMap((y) => period(String(y.date ?? ""), y.revenue, y.earnings))
+      .sort((a, b) => a.end.localeCompare(b.end));
     const earningsDateRaw = ce.earnings?.earningsDate?.[0];
     const earningsDate = v(earningsDateRaw);
     const trendHistory: RecommendationTrendEntry[] = rtTrend
@@ -362,6 +388,9 @@ async function fetchYahooQuoteSummary(
       fullTimeEmployees: vn(ap.fullTimeEmployees),
       country: typeof ap.country === "string" ? ap.country : undefined,
       city: typeof ap.city === "string" ? ap.city : undefined,
+      quarters: quarters.length ? quarters : undefined,
+      years: years.length ? years : undefined,
+      currency: typeof fd.financialCurrency === "string" ? fd.financialCurrency : undefined,
     };
   } catch (e) {
     console.warn("[yahoo-fundamentals] error", e);

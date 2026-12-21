@@ -1,9 +1,13 @@
 import { cache } from "react";
-import { redis } from "./redis";
+import { loadSnapshot, saveSnapshot } from "./snapshot-store";
 import { getQuotes, type Quote } from "./upstox";
 import { getFundamentalsMany, type Fundamentals } from "./fundamentals";
 import { NSE_SYMBOLS, type SymbolEntry } from "./nse-symbols";
 import { buildScorecard, deriveSignal, type Scorecard, type Signal } from "./scorecard";
+import { companyMetrics, magicRanks, type CompanyMetrics } from "./company-metrics";
+import { getOutlooks } from "./outlook";
+import type { Outlook } from "./outlook-view";
+import { getStatements, type Statements } from "./statements";
 
 export type UniverseRow = {
   entry: SymbolEntry;
@@ -12,9 +16,13 @@ export type UniverseRow = {
   scorecard: Scorecard | null;
   signal: Signal | null;
   rangePosition: number | null;
+  /** From four years of statements. Absent until they have been loaded. */
+  metrics?: CompanyMetrics | null;
+  /** What management said it expects, for companies we have read. */
+  outlook?: Outlook | null;
 };
 
-const UNIVERSE_KEY = "universe:v5";
+const UNIVERSE_KEY = "universe:v6";
 // Long soft TTL + generous jitter → very few background rebuilds/day.
 // Fundamentals barely change intraday; quote freshness is handled by the quote
 // cache separately (so a row's price column refreshes via getQuotes on read).
@@ -37,9 +45,10 @@ const COLD_REBUILD_WAIT_MS = 12_000;
 
 type Envelope = { builtAt: number; rows: UniverseRow[] };
 
-let inflight: Promise<UniverseRow[]> | null = null;
+// Shared across route bundles so a cold start runs one rebuild, not one per page.
+const shared = globalThis as typeof globalThis & { __stockaarUniverse?: Promise<UniverseRow[]> | null };
 
-function buildRowFromParts(
+export function buildRowFromParts(
   entry: SymbolEntry,
   quote: Quote | null,
   fundamentals: Fundamentals | null,
@@ -77,22 +86,48 @@ async function rebuild(): Promise<UniverseRow[]> {
 
   const rows: UniverseRow[] = NSE_SYMBOLS.map((entry) => {
     const key = `${entry.exchange}:${entry.symbol}`;
-    return buildRowFromParts(entry, quoteBy.get(key) ?? null, fundsBy.get(key) ?? null);
+    const full = fundsBy.get(key);
+    // Long text is read from getFundamentals on the stock page; here it would triple the cached size.
+    const f = full ? { ...full, longBusinessSummary: undefined, recommendationTrendHistory: undefined } : null;
+    return buildRowFromParts(entry, quoteBy.get(key) ?? null, f);
   });
 
-  const envelope: Envelope = { builtAt: Date.now(), rows };
-  await redis.set(UNIVERSE_KEY, envelope, { ex: HARD_TTL_SEC }).catch(() => {});
+  // Out of time with symbols left? Mark it stale so the next read resumes; finished symbols are cached.
+  const complete = fundsBy.size >= NSE_SYMBOLS.length;
+  const envelope: Envelope = { builtAt: complete ? Date.now() : Date.now() - SOFT_TTL_MS - SOFT_TTL_JITTER_MS, rows };
+  // An outage leaves rows without prices. Keep whatever was saved before it.
+  if (rows.some((r) => r.quote)) await saveSnapshot(UNIVERSE_KEY, envelope, HARD_TTL_SEC);
   return rows;
 }
 
 function startRebuild(): Promise<UniverseRow[]> {
-  if (inflight) return inflight;
-  inflight = rebuild().finally(() => { inflight = null; });
-  return inflight;
+  return (shared.__stockaarUniverse ??= rebuild().finally(() => { shared.__stockaarUniverse = null; }));
 }
 
-export const getUniverse = cache(async (): Promise<UniverseRow[]> => {
-  const cached = await redis.get<Envelope | UniverseRow[]>(UNIVERSE_KEY).catch(() => null);
+type Joined = { rows: UniverseRow[]; statements: Statements | null; outlooks: Record<string, Outlook>; out: UniverseRow[] };
+let joined: Joined | null = null;
+
+/** Adds statements and outlooks. The same array comes back until one of the sources changes. */
+async function join(rows: UniverseRow[]): Promise<UniverseRow[]> {
+  const [statements, outlooks] = await Promise.all([getStatements().catch(() => null), getOutlooks().catch(() => ({}) as Record<string, Outlook>)]);
+  if (joined?.rows === rows && joined.statements === statements && joined.outlooks === outlooks) return joined.out;
+  const ranks = statements ? magicRanks(rows.map((r) => ({ symbol: r.entry.symbol, sector: r.entry.sector, marketCap: r.fundamentals?.marketCap, last: statements[r.entry.symbol]?.at(-1) }))) : null;
+  const out = rows.map((r) => {
+    const years = statements?.[r.entry.symbol];
+    return {
+      ...r,
+      metrics: years ? { ...companyMetrics(years, r.fundamentals, r.entry.sector), magic: ranks?.get(r.entry.symbol) ?? null } : null,
+      outlook: outlooks[r.entry.symbol] ?? null,
+    };
+  });
+  joined = { rows, statements, outlooks, out };
+  return out;
+}
+
+export const getUniverse = cache(async (): Promise<UniverseRow[]> => join(await loadRows()));
+
+async function loadRows(): Promise<UniverseRow[]> {
+  const cached = await loadSnapshot<Envelope | UniverseRow[]>(UNIVERSE_KEY);
 
   const envelope: Envelope | null =
     Array.isArray(cached) ? { builtAt: 0, rows: cached }
@@ -100,13 +135,6 @@ export const getUniverse = cache(async (): Promise<UniverseRow[]> => {
     : null;
 
   if (envelope && envelope.rows.length) {
-    // Self-heal: if a previous build produced zero quotes (e.g. parser bug, token expiry),
-    // treat the envelope as cold so the user doesn't stare at empty cards for 24h.
-    const hasQuotes = envelope.rows.some((r) => r?.quote?.lastPrice);
-    if (!hasQuotes) {
-      await redis.del(UNIVERSE_KEY).catch(() => {});
-      return waitForBuildOrEmpty();
-    }
     const age = Date.now() - envelope.builtAt;
     // Jitter the soft-TTL so many concurrent SSR calls don't all trigger a
     // rebuild at the same second (thundering herd on Yahoo + Redis).
@@ -118,7 +146,7 @@ export const getUniverse = cache(async (): Promise<UniverseRow[]> => {
   }
 
   return waitForBuildOrEmpty();
-});
+}
 
 async function waitForBuildOrEmpty(): Promise<UniverseRow[]> {
   const build = startRebuild();

@@ -48,7 +48,7 @@ export function NewsletterForm() {
         </div>
         <div>
           <div className="text-sm font-semibold text-fg">{message}</div>
-          <div className="mt-1 text-[11px] text-muted">First brief arrives next weekday at 9:00 AM IST.</div>
+          <div className="mt-1 text-xs text-muted">First brief arrives next weekday at 9:00 AM IST.</div>
         </div>
       </div>
     );
@@ -84,9 +84,9 @@ export function NewsletterForm() {
         </button>
       </form>
       {status === "error" && (
-        <p className="mt-2 text-[11px] font-medium text-danger">{message}</p>
+        <p className="mt-2 text-xs font-medium text-danger">{message}</p>
       )}
-      <p className="mt-3 text-[11px] text-muted">Free forever · No spam · Unsubscribe in one click</p>
+      <p className="mt-3 text-xs text-muted">Free. Unsubscribe in one click.</p>
     </>
   );
 }

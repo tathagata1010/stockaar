@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, sent: 0, note: "no subscribers" });
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
   const dateStr = new Date().toLocaleDateString("en-IN", {
     weekday: "long", day: "numeric", month: "short", year: "numeric",
     timeZone: "Asia/Kolkata",
