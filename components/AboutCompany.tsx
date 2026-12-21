@@ -5,8 +5,8 @@ import { ExpandableText } from "@/components/ui/ExpandableText";
 
 function fmtEmployees(n?: number): string {
   if (n === undefined || !Number.isFinite(n)) return "—";
-  if (n >= 1e5) return `${(n / 1e5).toFixed(1)}L`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+  if (n >= 1e5) return `${(n / 1e5).toFixed(1)} lakh`;
+  if (n >= 1000) return n.toLocaleString("en-IN");
   return n.toString();
 }
 
@@ -54,7 +54,7 @@ export function AboutCompany({
 
   return (
     <div className="surface rounded-2xl p-6 shadow-soft">
-      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+      <div className="flex items-center gap-2 text-xs text-muted">
         <Building2 className="h-3.5 w-3.5" />
         About {name}
       </div>
@@ -129,12 +129,12 @@ function Stat({
 }) {
   return (
     <div className="rounded-xl border border-border/60 bg-bg/40 p-3">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+      <div className="flex items-center gap-1.5 text-[11px] text-muted">
         {icon}
         {label}
       </div>
       <div className="mt-1.5 text-sm font-semibold text-fg">{value}</div>
-      {sub && <div className="mt-0.5 text-[11px] text-muted">{sub}</div>}
+      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );
 }

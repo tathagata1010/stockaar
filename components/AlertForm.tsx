@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Sparkles } from "lucide-react";
+import { Bell } from "lucide-react";
 import type { SymbolEntry } from "@/lib/nse-symbols";
 import { SymbolPicker } from "@/components/SymbolPicker";
 import { Select } from "@/components/ui/Select";
@@ -13,6 +13,7 @@ type TriggerState = {
   move: { enabled: boolean; pctAbs: string };
   volume: { enabled: boolean; multiple: string };
   news: { enabled: boolean };
+  filing: { enabled: boolean };
 };
 
 const INITIAL: TriggerState = {
@@ -20,6 +21,7 @@ const INITIAL: TriggerState = {
   move: { enabled: false, pctAbs: "5" },
   volume: { enabled: false, multiple: "2" },
   news: { enabled: true },
+  filing: { enabled: true },
 };
 
 export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; defaultSymbol?: string }) {
@@ -31,7 +33,7 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
   const [t, setT] = useState<TriggerState>(INITIAL);
   const [error, setError] = useState<string | null>(null);
 
-  const anyEnabled = t.price.enabled || t.move.enabled || t.volume.enabled || t.news.enabled;
+  const anyEnabled = t.price.enabled || t.move.enabled || t.volume.enabled || t.news.enabled || t.filing.enabled;
 
   function onPick(entry: SymbolEntry) {
     setSymbol(entry.symbol);
@@ -62,6 +64,7 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
       triggers.volume = { multiple };
     }
     if (t.news.enabled) triggers.news = { enabled: true };
+    if (t.filing.enabled) triggers.filing = { enabled: true };
 
     start(async () => {
       const res = await fetch("/api/alerts", {
@@ -84,7 +87,7 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
         <Bell className="h-4 w-4 text-brand" />
         Set a Smart Alert
         <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-accent/10 px-2 py-0.5 t-label text-accent">
-          <Sparkles className="h-3 w-3" /> AI brief
+          AI brief
         </span>
       </div>
 
@@ -182,6 +185,14 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
           onToggle={(v) => setT({ ...t, news: { enabled: v } })}
           title="Material news"
           desc="AI filters fluff and only emails when a headline is likely to move the stock."
+          disabled={disabled || pending}
+        />
+
+        <TriggerRow
+          checked={t.filing.enabled}
+          onToggle={(v) => setT({ ...t, filing: { enabled: v } })}
+          title="Corporate filings"
+          desc="AI-summarized email the moment NSE publishes a board outcome, order win, result, or other material filing."
           disabled={disabled || pending}
         />
       </div>

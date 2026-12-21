@@ -108,7 +108,7 @@ export function Select<T extends string>({
                 >
                   <div className="min-w-0">
                     <div className="truncate">{o.label}</div>
-                    {o.hint && <div className="truncate text-[11px] text-muted">{o.hint}</div>}
+                    {o.hint && <div className="truncate text-xs text-muted">{o.hint}</div>}
                   </div>
                   {isSel && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
                 </button>

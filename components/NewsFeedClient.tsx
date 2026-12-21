@@ -81,8 +81,6 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
 
   return (
     <div className="space-y-6">
-      <DiscoverHeader />
-
       <div className="flex flex-wrap items-center gap-2">
         {CATEGORIES.map(({ key, label, icon: Icon }) => {
           const active = cat === key;
@@ -93,7 +91,7 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
               onClick={() => setCat(key)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-fast ease-out ${
                 active
-                  ? "border-brand/50 bg-brand/15 text-brand shadow-[0_0_0_1px_rgba(0,0,0,0)]"
+                  ? "border-brand bg-brand text-brand-fg"
                   : "border-hairline bg-card/60 t-muted hover:border-brand/30 hover:text-fg"
               }`}
             >
@@ -122,7 +120,7 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
         <div className="space-y-8">
           {breaking && (
             <section>
-              <SectionHeader label="Breaking" accent tone="brand" />
+              <SectionHeader label="Top story" accent tone="brand" />
               <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <BreakingHero item={breaking} />
                 {sub.length > 0 && (
@@ -138,7 +136,7 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
 
           {connect.length > 0 && (
             <section>
-              <SectionHeader label="Connect the Dots" tone="accent" />
+              <SectionHeader label="Also today" tone="accent" />
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {connect.map((n) => (
                   <li key={n.url}>
@@ -176,38 +174,6 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
         </div>
       )}
 
-      <div className="mt-6 flex items-center justify-center gap-2 t-caption t-muted">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand/60 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-        </span>
-        Curating Indian finance news for you · 24 × 7
-      </div>
-    </div>
-  );
-}
-
-function DiscoverHeader() {
-  return (
-    <div className="relative overflow-hidden rounded-lg border border-hairline bg-gradient-to-br from-brand/10 via-card to-card p-4 shadow-e1">
-      <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand/20 text-brand">
-          <Radio className="h-4.5 w-4.5" />
-        </span>
-        <div>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            Discover
-            <span className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 t-label text-brand">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand/70 opacity-75" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-              </span>
-              Live
-            </span>
-          </div>
-          <div className="mt-0.5 t-caption t-muted">Indian markets news, curated for retail investors</div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -223,25 +189,12 @@ function SectionHeader({
   tone?: "muted" | "brand" | "accent";
   accent?: boolean;
 }) {
-  const toneClass =
-    tone === "brand"
-      ? "text-brand"
-      : tone === "accent"
-      ? "text-accent"
-      : "text-fg/90";
   return (
     <div className="flex items-center gap-2">
-      {accent && (
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand/60 opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
-        </span>
-      )}
-      <h2 className={`text-sm font-semibold ${toneClass}`}>{label}</h2>
+      <h2 className="t-h2">{label}</h2>
       {typeof count === "number" && (
         <span className="rounded-md bg-card px-1.5 py-0.5 t-label ring-1 ring-hairline">{count}</span>
       )}
-      <span className="ml-2 h-px flex-1 bg-gradient-to-r from-hairline via-hairline/40 to-transparent" />
     </div>
   );
 }
@@ -267,7 +220,6 @@ function BreakingHero({ item }: { item: NewsFeedItem }) {
       href={link.href}
       className="group/hero surface relative flex flex-col overflow-hidden transition-colors duration-fast ease-out hover:border-brand/40"
     >
-      <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-brand via-accent to-brand-2 opacity-80" />
       <div className="relative aspect-[16/8] w-full overflow-hidden">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -278,12 +230,8 @@ function BreakingHero({ item }: { item: NewsFeedItem }) {
             loading="lazy"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand/25 via-accent/15 to-brand-2/25" />
+          <div className="h-full w-full bg-bg-2" />
         )}
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand/95 px-2.5 py-1 t-label text-white shadow-e2">
-          <Zap className="h-3 w-3" />
-          Breaking
-        </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <NewsMeta item={item} />
@@ -317,7 +265,7 @@ function SubBreakingCard({ item }: { item: NewsFeedItem }) {
             loading="lazy"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand/20 via-accent/15 to-brand-2/20" />
+          <div className="h-full w-full bg-bg-2" />
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
@@ -337,7 +285,6 @@ function ConnectCard({ item }: { item: NewsFeedItem }) {
       href={link.href}
       className="group/card surface relative flex overflow-hidden transition-colors duration-fast ease-out hover:border-brand/40"
     >
-      <span className="shine" />
       <div className="relative aspect-square w-28 shrink-0 overflow-hidden sm:w-32">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -348,7 +295,7 @@ function ConnectCard({ item }: { item: NewsFeedItem }) {
             loading="lazy"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand/20 via-accent/15 to-brand-2/20" />
+          <div className="h-full w-full bg-bg-2" />
         )}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
@@ -368,7 +315,6 @@ function NewsCard({ item }: { item: NewsFeedItem }) {
       href={link.href}
       className="group/card surface relative flex items-start gap-3 overflow-hidden p-3.5 transition-colors duration-fast ease-out hover:border-brand/40"
     >
-      <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-brand via-accent to-brand-2 opacity-0 transition-opacity group-hover/card:opacity-100" />
 
       {item.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -383,7 +329,7 @@ function NewsCard({ item }: { item: NewsFeedItem }) {
           <StockLogo symbol={item.symbol} sector={item.sector} size="sm" />
         </span>
       ) : (
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-brand/20 via-accent/15 to-brand-2/20 ring-1 ring-hairline">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-bg-2 ring-1 ring-hairline">
           <Newspaper className="h-4 w-4 text-brand" />
         </span>
       )}

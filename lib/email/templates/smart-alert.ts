@@ -1,5 +1,6 @@
 import type { TriggerKind, Triggers } from "@/lib/alerts/schema";
 import type { NewsItem } from "@/lib/news";
+import type { Filing } from "@/lib/filings";
 
 export type SmartAlertEmailInput = {
   symbol: string;
@@ -15,6 +16,7 @@ export type SmartAlertEmailInput = {
   };
   brief: string;
   news?: NewsItem;
+  filing?: Filing;
   llmAvailable: boolean;
 };
 
@@ -28,6 +30,7 @@ const KIND_BADGE: Record<TriggerKind, { label: string; emoji: string; color: str
   move: { label: "Big move", emoji: "📈", color: "#0ea5e9" },
   volume: { label: "Volume spike", emoji: "🔊", color: "#7c3aed" },
   news: { label: "Material news", emoji: "📰", color: "#0d9488" },
+  filing: { label: "Corporate filing", emoji: "📄", color: "#ea580c" },
 };
 
 export function smartAlertEmailSubject(i: SmartAlertEmailInput): string {
@@ -49,6 +52,8 @@ export function smartAlertEmailSubject(i: SmartAlertEmailInput): string {
       }
       case "news":
         return `${i.symbol} — material news`;
+      case "filing":
+        return `${i.symbol} — corporate filing`;
       default:
         return `${i.symbol} — alert`;
     }
@@ -57,7 +62,7 @@ export function smartAlertEmailSubject(i: SmartAlertEmailInput): string {
 }
 
 export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
   const changeColor = i.snapshot.changePct >= 0 ? "#16a34a" : "#dc2626";
 
   const badges = i.firedKinds
@@ -72,6 +77,7 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
     if (k === "move" && i.triggers.move) return `±${i.triggers.move.pctAbs}% move`;
     if (k === "volume" && i.triggers.volume) return `${i.triggers.volume.multiple}× volume`;
     if (k === "news") return "material news";
+    if (k === "filing") return "corporate filings";
     return "";
   }).filter(Boolean).join(" · ");
 
@@ -85,7 +91,12 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
       <div style="margin-top:6px;font-size:14px;font-weight:600;color:#0e1525">${escapeHtml(i.news.title)}</div>
       <div style="margin-top:4px;font-size:12px;color:#5a6478">${escapeHtml(i.news.publisher)} · <a href="${escapeHtml(i.news.url)}" style="color:#4f46e5;text-decoration:none">Read source ↗</a></div>
     </div>` : "";
-
+  const filingBlock = i.filing ? `
+    <div style="margin-top:18px;border-top:1px solid #e2e7f0;padding-top:18px">
+      <div style="font-size:11px;color:#5a6478;text-transform:uppercase;font-weight:700;letter-spacing:0.05em">${escapeHtml(i.filing.subject)}</div>
+      <div style="margin-top:6px;font-size:14px;font-weight:600;color:#0e1525">${escapeHtml(i.filing.body || i.filing.subject)}</div>
+      ${i.filing.pdfUrl ? `<div style="margin-top:4px;font-size:12px;color:#5a6478"><a href="${escapeHtml(i.filing.pdfUrl)}" style="color:#4f46e5;text-decoration:none">View filing \u2197</a></div>` : ""}
+    </div>` : "";
   const llmFooter = i.llmAvailable ? "" : `
     <div style="margin-top:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 12px;font-size:11px;color:#9a3412">
       AI brief unavailable today — basic snapshot only.
@@ -120,6 +131,8 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
     </div>
 
     ${newsBlock}
+
+    ${filingBlock}
 
     <a href="${siteUrl}/stock/${encodeURIComponent(i.symbol)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;margin-top:8px">View ${escapeHtml(i.symbol)} →</a>
 

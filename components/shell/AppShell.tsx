@@ -52,7 +52,7 @@ export function AppShell({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto pr-1">
+        <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto pr-1">
           {rail}
         </aside>
         <div className="min-w-0">{children}</div>

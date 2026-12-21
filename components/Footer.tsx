@@ -1,116 +1,49 @@
 import Link from "next/link";
-import { APP_NAME } from "@/lib/constants";
-import { Sparkles, ShieldCheck } from "lucide-react";
+import { DISCOVER, TOOLS, type NavItem } from "@/components/nav-items";
+import { Wordmark } from "./Wordmark";
 
-const PRODUCT = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/hot-stocks", label: "Hot Stocks" },
-  { href: "/screener", label: "Screener" },
-  { href: "/news", label: "News" },
-];
-
-const COVERAGE = [
-  { href: "/sectors", label: "Sectors" },
-  { href: "/anomalies", label: "Anomalies" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/alerts", label: "Alerts" },
-];
-
-const COMPANY = [
+const COMPANY: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/learn", label: "Learn" },
   { href: "/contact", label: "Contact" },
-];
-
-const TOOLS = [
-  { href: "/tools/portfolio", label: "Portfolio Analyzer" },
-  { href: "/tools/stock-check", label: "Stock Check" },
-  { href: "/tools/rsi", label: "RSI Scanner" },
-  { href: "/calendar", label: "Earnings Calendar" },
-];
-
-const LEGAL = [
-  { href: "/terms", label: "Terms of Service" },
-  { href: "/privacy", label: "Privacy Policy" },
-  { href: "/refund-policy", label: "Refund Policy" },
+  { href: "/stocks", label: "All stocks A to Z" },
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/refund-policy", label: "Refunds" },
   { href: "/disclaimer", label: "Disclaimer" },
 ];
+const MARKETS: NavItem[] = [{ href: "/scans", label: "Scans" }, { href: "/screener", label: "Screener" }, { href: "/news", label: "News" }, ...DISCOVER];
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-hairline-strong">
-      <div className="mx-auto max-w-[1520px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-2 sm:gap-10 md:grid-cols-12">
-          {/* Brand column */}
-          <div className="sm:col-span-2 md:col-span-4">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-gradient text-brand-fg shadow-e1">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <span className="num-display text-lg font-bold">{APP_NAME}</span>
-            </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed t-mid">
-              India&apos;s most intuitive stock intelligence platform. Live prices, AI briefs, scorecards, screener and alerts for NSE &amp; BSE — built for retail investors.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <span className="chip chip--accent">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-                </span>
-                Live · NSE / BSE
-              </span>
-              <span className="chip chip--muted">
-                <ShieldCheck className="h-3 w-3 text-brand" />
-                Razorpay verified
-              </span>
-            </div>
+    <footer className="mt-16 border-t border-border">
+      <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-10 sm:px-6 lg:pb-10">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 lg:col-span-1">
+            <Wordmark />
+            <p className="mt-3 max-w-xs text-sm t-muted">Research tools for people who invest their own money in Indian stocks.</p>
           </div>
-
-          {/* Link columns */}
-          <FooterCol title="Product" items={PRODUCT} />
-          <FooterCol title="Coverage" items={COVERAGE} />
-          <FooterCol title="Company" items={COMPANY} />
-          <FooterCol title="Free Tools" items={TOOLS} />
-          <FooterCol title="Legal" items={LEGAL} />
+          <Column title="Markets" items={MARKETS} />
+          <Column title="Tools" items={TOOLS} />
+          <Column title="Stockaar" items={COMPANY} />
         </div>
-
-        <div className="mt-10 flex flex-col gap-3 border-t border-hairline pt-6 md:flex-row md:items-start md:justify-between">
-          <p className="t-caption">
-            © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
-          </p>
-          <p className="max-w-2xl t-caption leading-relaxed md:text-right">
-            {APP_NAME} provides market data and analytics for informational purposes only. Nothing here is investment advice. Past performance does not guarantee future results.
-          </p>
-        </div>
+        <p className="mt-10 max-w-3xl t-caption">
+          For informational purposes only. Not investment advice. Stockaar is not registered with SEBI. Prices may be delayed by about 15 minutes. Past performance does not guarantee future results. © {new Date().getFullYear()} Stockaar.
+        </p>
       </div>
     </footer>
   );
 }
 
-function FooterCol({
-  title, items,
-}: {
-  title: string;
-  items: { href: string; label: string }[];
-}) {
+function Column({ title, items }: { title: string; items: NavItem[] }) {
   return (
-    <div className="md:col-span-2">
-      <div className="t-label">{title}</div>
-      <ul className="mt-3 space-y-2">
+    <nav aria-label={title}>
+      <h2 className="t-label">{title}</h2>
+      <ul className="mt-2">
         {items.map((i) => (
-          <li key={i.href}>
-            <Link
-              href={i.href}
-              className="text-sm t-mid transition-colors duration-fast ease-out hover:text-brand"
-            >
-              {i.label}
-            </Link>
-          </li>
+          <li key={i.href}><Link href={i.href} prefetch={false} className="block py-1 text-sm t-mid hover:text-fg hover:underline">{i.label}</Link></li>
         ))}
       </ul>
-    </div>
+    </nav>
   );
 }

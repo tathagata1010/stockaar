@@ -122,7 +122,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden rounded border border-border bg-bg/60 px-1.5 py-0.5 font-mono text-[10px] text-muted md:inline-block">
+          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden rounded border border-border bg-bg/60 px-1.5 py-0.5 font-mono text-[11px] text-muted md:inline-block">
             /
           </kbd>
         )}
@@ -154,13 +154,13 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold tabular-nums">{r.kind === "stock" ? r.symbol : r.name}</span>
                           <span className={cn(
-                            "rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide",
+                            "rounded px-1 py-0.5 text-[11px] font-semibold",
                             r.kind === "index" ? "bg-brand/15 text-brand" : "bg-border/40 text-muted",
                           )}>
                             {r.kind === "index" ? "Index" : r.exchange}
                           </span>
                         </div>
-                        <div className="truncate text-[11px] text-muted">
+                        <div className="truncate text-xs text-muted">
                           {r.kind === "stock" ? `${r.name} · ${r.sector}` : "Indian market index"}
                         </div>
                       </div>
@@ -170,7 +170,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
               })}
             </ul>
           )}
-          <div className="border-t border-border px-3 py-1.5 text-[10px] text-muted">
+          <div className="border-t border-border px-3 py-1.5 text-[11px] text-muted">
             <kbd className="font-mono">↑↓</kbd> navigate · <kbd className="font-mono">↵</kbd> open · <kbd className="font-mono">esc</kbd> close
           </div>
         </div>

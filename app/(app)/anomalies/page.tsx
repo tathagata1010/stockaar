@@ -3,7 +3,9 @@ import Link from "next/link";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
 import { getRecentBlockDeals } from "@/lib/inst-flows";
 import type { Deal } from "@/lib/inst-flows";
+import { Preparing } from "@/components/scans/Preparing";
 import { StockGrid } from "@/components/StockGrid";
+import { slimRow } from "@/lib/slim-row";
 import { PageFooter } from "@/components/PageFooter";
 import { InPageSearch } from "@/components/InPageSearch";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
@@ -16,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
 export const metadata = {
-  title: "Market Anomalies — Volume Spikes & 52W Highs",
+  title: "Unusual Activity in NSE Stocks: Volume Spikes and Sharp Moves",
   description: "Unusual moves on NSE and BSE today: volume spikes, gap-ups, gap-downs, 52-week highs and lows. Catch market anomalies in real time.",
   alternates: { canonical: "/anomalies" },
   keywords: ["volume spike stocks", "52 week high NSE", "stock anomalies India", "unusual stock activity"],
@@ -72,7 +74,7 @@ export default function AnomaliesPage(props: { searchParams: Promise<{ q?: strin
 
 function AnomaliesShell() {
   return (
-    <main className="grid gap-6 lg:grid-cols-[320px_1fr]">
+    <main className="space-y-6">
       <div className="h-64 shimmer rounded-2xl" />
       <div className="space-y-6">
         {[1, 2, 3].map((i) => (
@@ -91,6 +93,7 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
   ]);
   const query = (sp.q ?? "").trim();
   const anomalies = detect(universe);
+  if (!universe.length) return <Preparing what="activity" />;
 
   const filteredAnomalies = anomalies.filter((r) => matchAnomaly(r, query));
   const filteredDeals = blockDeals.filter((d) => matchDeal(d, query));
@@ -102,49 +105,32 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
   const earnings = filteredAnomalies.filter((r) => r.kinds.includes("earnings-soon"));
 
   const sections: TS[] = [
-    { id: "gap-up", label: "Gap Up", icon: <ArrowUp className="h-3.5 w-3.5" />, badge: gapUps.length },
-    { id: "gap-down", label: "Gap Down", icon: <ArrowDown className="h-3.5 w-3.5" />, badge: gapDowns.length },
-    { id: "new-high", label: "New 52W Highs", icon: <TrendingUp className="h-3.5 w-3.5" />, badge: newHighs.length },
-    { id: "new-low", label: "New 52W Lows", icon: <TrendingDown className="h-3.5 w-3.5" />, badge: newLows.length },
-    { id: "earnings", label: "Earnings Soon", icon: <Calendar className="h-3.5 w-3.5" />, badge: earnings.length },
-    { id: "block-deals", label: "Block Deals", icon: <Layers className="h-3.5 w-3.5" />, badge: filteredDeals.length },
+    { id: "gap-up", label: "Sharp rises", icon: <ArrowUp className="h-3.5 w-3.5" />, badge: gapUps.length },
+    { id: "gap-down", label: "Sharp falls", icon: <ArrowDown className="h-3.5 w-3.5" />, badge: gapDowns.length },
+    { id: "new-high", label: "One-year highs", icon: <TrendingUp className="h-3.5 w-3.5" />, badge: newHighs.length },
+    { id: "new-low", label: "One-year lows", icon: <TrendingDown className="h-3.5 w-3.5" />, badge: newLows.length },
+    { id: "earnings", label: "Results soon", icon: <Calendar className="h-3.5 w-3.5" />, badge: earnings.length },
+    { id: "block-deals", label: "Block deals", icon: <Layers className="h-3.5 w-3.5" />, badge: filteredDeals.length },
   ];
 
   const hero = (
-    <>
-      <div className="flex items-center gap-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-pop float-slow">
-          <Zap className="h-5 w-5" />
-        </span>
-        <h1 className="text-xl font-bold">Anomalies</h1>
-        <LiveDot label className="ml-auto" />
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="t-hero">Unusual activity</h1>
+        <p className="mt-1 text-sm t-mid">Sharp moves, one-year highs and lows, results due soon and large block deals.</p>
       </div>
-      <p className="mt-3 t-caption t-muted">Unusual moves and upcoming events across {universe.length} NSE/BSE stocks.</p>
-      <div className="mt-4">
-        <InPageSearch placeholder="Filter by symbol, name, sector or client…" />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        <Stat label="Flagged" value={filteredAnomalies.length} />
-        <Stat label="Gap Ups" value={gapUps.length} tone="accent" />
-        <Stat label="Gap Downs" value={gapDowns.length} tone="danger" />
-        <Stat label="Block Deals" value={filteredDeals.length} tone="brand" />
-      </div>
-      {query && (
-        <p className="mt-3 t-caption t-muted">
-          Filtering by <span className="font-semibold text-fg">&ldquo;{query}&rdquo;</span>
-        </p>
-      )}
-    </>
+      <div className="w-full sm:w-72"><InPageSearch placeholder="Filter by name, sector or client" /></div>
+    </div>
   );
 
   return (
     <main>
       <StickyScrollLayout hero={hero} sections={sections}>
-        <Section id="gap-up" title="Gap Up (>3% intraday)" rows={gapUps} empty={query ? `No gap-ups matching “${query}”.` : "No gap-ups today."} />
-        <Section id="gap-down" title="Gap Down (>3% intraday)" rows={gapDowns} empty={query ? `No gap-downs matching “${query}”.` : "No gap-downs today."} />
-        <Section id="new-high" title="New 52-Week Highs" rows={newHighs} empty={query ? `No 52W highs matching “${query}”.` : "No new 52-week highs today."} />
-        <Section id="new-low" title="New 52-Week Lows" rows={newLows} empty={query ? `No 52W lows matching “${query}”.` : "No new 52-week lows today."} />
-        <Section id="earnings" title="Earnings Within 7 Days" rows={earnings} empty={query ? `No upcoming earnings matching “${query}”.` : "No earnings announcements in the next 7 days."} />
+        <Section id="gap-up" title="Up more than 3%" rows={gapUps} empty={query ? `No gap-ups matching “${query}”.` : "No gap-ups today."} />
+        <Section id="gap-down" title="Down more than 3%" rows={gapDowns} empty={query ? `No gap-downs matching “${query}”.` : "No gap-downs today."} />
+        <Section id="new-high" title="At or near a one-year high" rows={newHighs} empty={query ? `No 52W highs matching “${query}”.` : "No new 52-week highs today."} />
+        <Section id="new-low" title="At or near a one-year low" rows={newLows} empty={query ? `No 52W lows matching “${query}”.` : "No new 52-week lows today."} />
+        <Section id="earnings" title="Results within 7 days" rows={earnings} empty={query ? `No upcoming earnings matching “${query}”.` : "No earnings announcements in the next 7 days."} />
         <BlockDealsSection deals={filteredDeals} query={query} />
       </StickyScrollLayout>
       <PageFooter kind="market" />
@@ -157,7 +143,7 @@ function Section({ id, title, rows, empty }: { id: string; title: string; rows: 
     <StickySection id={id}>
       <h2 className="mb-3 text-lg font-semibold">{title} <span className="ml-1 t-caption t-muted t-num">({rows.length})</span></h2>
       <LazyMount minHeight={300}>
-        <StockGrid rows={rows} emptyText={empty} />
+        <StockGrid rows={rows.map(slimRow)} emptyText={empty} />
       </LazyMount>
     </StickySection>
   );
@@ -206,13 +192,13 @@ function BlockDealsSection({ deals, query }: { deals: Deal[]; query: string }) {
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-2">
                         <span className="truncate max-w-[280px] text-xs text-fg">{d.client}</span>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ring-1 ${CAT_TONE[d.category]}`}>
+                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ring-1 ${CAT_TONE[d.category]}`}>
                           {d.category}
                         </span>
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                         d.side === "BUY" ? "bg-accent/15 text-accent" : "bg-danger/15 text-danger"
                       }`}>
                         {d.side}
@@ -232,12 +218,3 @@ function BlockDealsSection({ deals, query }: { deals: Deal[]; query: string }) {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: "accent" | "danger" | "brand" }) {
-  const color = tone === "accent" ? "text-accent" : tone === "danger" ? "text-danger" : tone === "brand" ? "text-brand" : "text-fg";
-  return (
-    <div className="rounded-lg border border-hairline bg-card/60 p-2.5">
-      <div className="t-label">{label}</div>
-      <div className={`mt-0.5 text-lg font-bold t-num ${color}`}>{value}</div>
-    </div>
-  );
-}

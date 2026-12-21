@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
@@ -62,8 +62,6 @@ export function PriceChart({
   }, [points, prevClose, range]);
 
   const stroke = up ? CHART_COLORS.accent : CHART_COLORS.danger;
-  const reactId = useId();
-  const gradId = `grad-${reactId}-${up ? "u" : "d"}`;
   const { colors, tooltipStyle, itemStyle, labelStyle } = useChartTheme();
 
   return (
@@ -103,12 +101,6 @@ export function PriceChart({
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={points} margin={{ top: 10, right: 8, left: 8, bottom: 0 }}>
-              <defs>
-                <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={stroke} stopOpacity={0.35} />
-                  <stop offset="95%" stopColor={stroke} stopOpacity={0} />
-                </linearGradient>
-              </defs>
               <XAxis
                 dataKey="t"
                 type="number"
@@ -141,11 +133,12 @@ export function PriceChart({
                 <ReferenceLine y={prevClose} stroke={colors.axis} strokeDasharray="3 3" />
               )}
               <Area
-                type="monotone"
+                type="linear"
                 dataKey="p"
                 stroke={stroke}
                 strokeWidth={2}
-                fill={`url(#${gradId})`}
+                fill={stroke}
+                fillOpacity={0.08}
                 isAnimationActive={false}
               />
             </AreaChart>

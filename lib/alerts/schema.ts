@@ -19,19 +19,24 @@ export const NewsTriggerSchema = z.object({
   enabled: z.literal(true),
 });
 
+export const FilingTriggerSchema = z.object({
+  enabled: z.literal(true),
+});
+
 export const TriggersSchema = z
   .object({
     price: PriceTriggerSchema.optional(),
     move: MoveTriggerSchema.optional(),
     volume: VolumeTriggerSchema.optional(),
     news: NewsTriggerSchema.optional(),
+    filing: FilingTriggerSchema.optional(),
   })
   .refine((t) => Object.keys(t).length > 0, {
     message: "Enable at least one trigger.",
   });
 
 export type Triggers = z.infer<typeof TriggersSchema>;
-export type TriggerKind = "price" | "move" | "volume" | "news";
+export type TriggerKind = "price" | "move" | "volume" | "news" | "filing";
 
 // What we persist in alert_notifications.payload.
 
@@ -56,6 +61,15 @@ export const NewsNotificationPayload = z.object({
   publisher: z.string(),
   publishedAt: z.number(),
   materiality: z.number().min(0).max(10),
+});
+export const FilingNotificationPayload = z.object({
+  id: z.string(),
+  symbol: z.string(),
+  subject: z.string(),
+  summary: z.string().optional(),
+  pdfUrl: z.string().nullable().optional(),
+  filedAt: z.string(),
+  materiality: z.number().min(0).max(10).nullable().optional(),
 });
 
 // AlertRow shape returned by the API. Includes the legacy price columns so the

@@ -23,7 +23,7 @@ export function StreakBadge() {
 
   return (
     <span
-      className="hidden xl:inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-1 text-[11px] font-semibold text-warning"
+      className="hidden xl:inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-1 text-xs font-semibold text-warning"
       title={`${streak}-day visit streak`}
     >
       <Flame className="h-3 w-3" />

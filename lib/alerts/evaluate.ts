@@ -1,8 +1,10 @@
 import type { NewsItem } from "../news";
+import type { Filing } from "../filings";
 import type { Triggers, TriggerKind } from "./schema";
 import type { MaterialityScore } from "./materiality";
 
 const NEWS_MATERIALITY_THRESHOLD = 7;
+const FILING_MATERIALITY_THRESHOLD = 7;
 
 export type EvalSnapshot = {
   price: number;
@@ -13,8 +15,9 @@ export type EvalSnapshot = {
 
 export type EvalFired = {
   kind: TriggerKind;
-  // for non-news kinds we have inline data; for news we attach the item
+  // for non-news kinds we have inline data; for news/filing we attach the item
   news?: NewsItem;
+  filing?: Filing;
   materiality?: number;
 };
 
@@ -30,6 +33,7 @@ export function evaluate(
   snapshot: EvalSnapshot,
   freshNews: NewsItem[] = [],
   materialityByUrl: Map<string, MaterialityScore> = new Map(),
+  freshFilings: Filing[] = [],
 ): EvalFired[] {
   const fired: EvalFired[] = [];
 
@@ -60,6 +64,14 @@ export function evaluate(
       const score = materialityByUrl.get(item.url);
       if (score && score.score >= NEWS_MATERIALITY_THRESHOLD) {
         fired.push({ kind: "news", news: item, materiality: score.score });
+      }
+    }
+  }
+
+  if (triggers.filing && freshFilings.length > 0) {
+    for (const filing of freshFilings) {
+      if ((filing.materiality ?? 0) >= FILING_MATERIALITY_THRESHOLD) {
+        fired.push({ kind: "filing", filing, materiality: filing.materiality });
       }
     }
   }

@@ -1,11 +1,15 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const AUTHED_PREFIXES = [
+// Personal surfaces: signed-out visitors go to login. Everything else under
+// app/(app) is public so visitors and search engines can read it. /read stays
+// gated because it renders third-party article text.
+const AUTHED_PREFIXES = ["/watchlist", "/alerts", "/account", "/read", "/research"];
+
+// Public pages that still personalise for signed-in users. Their session cookie
+// is refreshed only when one exists, so anonymous traffic never waits on Supabase.
+const SESSION_AWARE_PREFIXES = [
   "/dashboard",
-  "/watchlist",
-  "/alerts",
-  "/account",
   "/screener",
   "/hot-stocks",
   "/anomalies",
@@ -14,6 +18,16 @@ const AUTHED_PREFIXES = [
   "/guidance",
   "/news",
   "/stock",
+  "/stocks",
+  "/compare",
+  "/scans",
+  "/map",
+  "/themes",
+  "/concalls",
+  "/market",
+  "/week",
+  "/results",
+  "/announcements",
   "/indices",
   "/sectors",
   "/tools",
@@ -42,7 +56,11 @@ export async function updateSession(request: NextRequest) {
   // Skip Supabase entirely on read-only API routes, marketing, static assets.
   // Cuts ~3s off most requests in dev because supabase.auth.getUser() makes
   // a network call we don't need for these paths.
-  if (!isAuthed && !matches(pathname, AUTH_REFRESH_PREFIXES)) {
+  const hasSessionCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  const needsRefresh =
+    matches(pathname, AUTH_REFRESH_PREFIXES) ||
+    (hasSessionCookie && matches(pathname, SESSION_AWARE_PREFIXES));
+  if (!isAuthed && !needsRefresh) {
     return response;
   }
 
@@ -81,8 +99,10 @@ export async function updateSession(request: NextRequest) {
   if (isAuthed && !user) {
     if (process.env.NODE_ENV === "development") return mutableResponse;
     const url = request.nextUrl.clone();
+    const next = pathname + request.nextUrl.search;
     url.pathname = "/auth/login";
-    url.searchParams.set("next", pathname);
+    url.search = "";
+    url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
 

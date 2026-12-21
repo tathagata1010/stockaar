@@ -39,15 +39,33 @@
 - On upstream failure → log, return null, UI shows "data unavailable".
 - Symbols are uppercase (`RELIANCE`, not `reliance`).
 
+## One place for each rule
+- A scan: `lib/scans.ts`. If it uses only prices, put its test in `lib/price-rules.ts` and it gets a track record by itself.
+- A screener filter: `lib/screen.ts`. The page, the typed search, the connector and the saved scans all read it.
+- Which company a headline is about: `lib/mentions.ts`.
+- A theme or business group: one entry in `lib/themes.ts`. The page, filter, typed search, connector and sitemap follow.
+- A figure people can use in their own rule: one entry in `FIELDS` in `lib/formula.ts`.
+- What management said: never store words a model wrote. `lib/guidance/transcripts.ts` lets it pick sentence numbers only, and copies the quote from the filing.
+- After each results season, run `npm run concalls` to summarise every company's newest call. It can be stopped and restarted, and keeps a line only when its figures appear in the sentences it cites. The hourly guidance job summarises calls filed after that.
+- The tab icon is drawn from the क of the wordmark. Edit `app/icon.svg` or the two SVGs in `public/`, then run `npm run icons`.
+- After changing the typed search, run `npm run check:ask`. It asks every model the same ten questions.
+- Big data sets built by a job: `lib/snapshot-store.ts`. Change the key's version when the shape changes.
+- A new page: add it to `components/nav-items.ts` and `app/sitemap.ts`.
+- Logos: run `npm run logos` after adding companies.
+- Run `npm test` before pushing. GitHub runs the same checks.
+
 ## Formatting / i18n
-- Currency: `formatINR(amount)` from `lib/utils.ts`. Never raw `₹${n}`.
+- Currency: `formatINR(amount)` from `lib/utils.ts`. Never raw `₹${n}`. For reported results use `formatMoney(n, currency)`: Infosys and HCL Tech report in dollars.
 - Percent: `formatPct(n)` — handles sign + 2 decimal places.
 - Times in UI: IST. Store UTC in DB.
 - Use `Intl.DateTimeFormat("en-IN")` for dates.
 
 ## Styling
 - Tailwind utility classes. Custom CSS only in `app/globals.css` for resets.
-- Dark theme only for MVP (matches stocksbrew aesthetic).
+- Light is the default theme, and dark must work too. Check both.
+- The design rules sit at the top of `app/globals.css`: flat, plain, no gradients, glow or entrance animation.
+- Green and red mean price direction only. The marigold `--mark` colour is only for the logo, the current page and "this one" on a chart.
+- A list of stocks is always a table. Use `ScanTable`, with `toolbar={false}` for short lists.
 - Use `cn()` from `lib/utils.ts` to merge classes.
 - Color palette in `tailwind.config.ts`: `bg`, `fg`, `muted`, `accent` (green), `danger` (red), `card`, `border`.
 

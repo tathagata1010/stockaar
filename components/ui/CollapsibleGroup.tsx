@@ -32,7 +32,7 @@ export function CollapsibleGroup({
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "mt-3 inline-flex items-center gap-1 rounded-md px-2 py-1",
-          "text-[11px] font-semibold text-brand hover:bg-brand/10",
+          "text-xs font-semibold text-brand hover:bg-brand/10",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
         )}
         aria-expanded={open}

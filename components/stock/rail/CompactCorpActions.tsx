@@ -24,27 +24,27 @@ export async function CompactCorpActions({ symbol, exchange }: { symbol: string;
           <Calendar className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+          <div className="text-[11px] font-semibold text-muted">
             Corporate actions
           </div>
-          <div className="text-[10px] text-muted">Last 12 months</div>
+          <div className="text-[11px] text-muted">Last 12 months</div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl bg-bg/40 px-2.5 py-2 ring-1 ring-border">
-          <div className="text-[9px] uppercase tracking-wide text-muted">Dividends 12M</div>
+          <div className="text-[11px] text-muted">Dividends 12M</div>
           <div className="mt-0.5 text-sm font-bold tabular-nums">
             {yearDivTotal > 0 ? formatINR(yearDivTotal) : "—"}
           </div>
-          <div className="text-[10px] text-muted">{lastYearDivs.length} payouts</div>
+          <div className="text-[11px] text-muted">{lastYearDivs.length} payouts</div>
         </div>
         <div className="rounded-xl bg-bg/40 px-2.5 py-2 ring-1 ring-border">
-          <div className="text-[9px] uppercase tracking-wide text-muted">Splits 5Y</div>
+          <div className="text-[11px] text-muted">Splits 5Y</div>
           <div className="mt-0.5 text-sm font-bold tabular-nums">
             {actions.splits.length || "—"}
           </div>
-          <div className="text-[10px] text-muted">{actions.splits.length ? "events" : "none"}</div>
+          <div className="text-[11px] text-muted">{actions.splits.length ? "events" : "none"}</div>
         </div>
       </div>
 
@@ -54,17 +54,17 @@ export async function CompactCorpActions({ symbol, exchange }: { symbol: string;
             {latest.kind === "dividend" ? <IndianRupee className="h-3 w-3" /> : <Scissors className="h-3 w-3" />}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[11px] font-semibold">
+            <div className="truncate text-xs font-semibold">
               {latest.kind === "dividend"
                 ? `Dividend · ${formatINR(latest.amount)}`
                 : `Split · ${latest.numerator}:${latest.denominator}`}
             </div>
-            <div className="text-[10px] text-muted">{formatRelative(latest.date)}</div>
+            <div className="text-[11px] text-muted">{formatRelative(latest.date)}</div>
           </div>
         </div>
       )}
 
-      <div className="mt-2 text-right text-[10px] font-medium text-brand">View all →</div>
+      <div className="mt-2 text-right text-[11px] font-medium text-brand">View all →</div>
     </a>
   );
 }

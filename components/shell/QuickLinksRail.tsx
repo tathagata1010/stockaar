@@ -54,8 +54,8 @@ export function QuickLinksRail({ children }: { children?: React.ReactNode }) {
                   >
                     <span
                       className={cn(
-                        "flex h-7 w-7 items-center justify-center rounded-lg text-[11px]",
-                        active ? "bg-brand-gradient text-brand-fg shadow-pop" : "bg-bg/60 group-hover:bg-bg",
+                        "flex h-7 w-7 items-center justify-center rounded-lg text-xs",
+                        active ? "bg-brand text-brand-fg shadow-pop" : "bg-bg/60 group-hover:bg-bg",
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" />

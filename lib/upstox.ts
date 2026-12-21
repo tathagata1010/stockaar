@@ -23,6 +23,11 @@ export type Quote = {
 const CACHE_TTL_SECONDS = 180;
 const YAHOO_BATCH_SIZE = 80;
 
+// Symbols no source recognises (delisted or renamed). Without this, one dead ticker
+// re-runs the slow fallback chain on every request.
+const UNKNOWN_TTL_MS = 10 * 60_000;
+const unknownUntil = new Map<string, number>();
+
 function cacheKey(symbol: string, exchange: string) {
   return `quote:${exchange}:${symbol}`;
 }
@@ -65,7 +70,7 @@ export async function getQuotes(
   unique.forEach((it, i) => {
     const q = cached[i];
     if (q) found.set(`${it.exchange}:${it.symbol}`, q);
-    else misses.push(it);
+    else if ((unknownUntil.get(`${it.exchange}:${it.symbol}`) ?? 0) < Date.now()) misses.push(it);
   });
 
   if (misses.length > 0) {
@@ -83,6 +88,13 @@ export async function getQuotes(
     }
 
     const allFresh = [...fresh, ...nseFresh];
+    // Only when other symbols resolved: an outage must not mark everything unknown.
+    if (allFresh.length > 0 && (!opts.deadline || Date.now() < opts.deadline)) {
+      for (const it of misses) {
+        const k = `${it.exchange}:${it.symbol}`;
+        if (!found.has(k)) unknownUntil.set(k, Date.now() + UNKNOWN_TTL_MS);
+      }
+    }
     if (allFresh.length > 0) {
       try {
         const pipe = redis.pipeline();

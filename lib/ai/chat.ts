@@ -13,7 +13,14 @@ import {
 } from "@/lib/ai/models";
 import { logFallback } from "@/lib/telemetry/log";
 
-export type LLMMessage = { role: "system" | "user" | "assistant"; content: string };
+type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+export type LLMMessage = { role: "system" | "user" | "assistant"; content: string | ContentPart[] };
+
+/** Wraps raw base64 as a data URL, reading the format from its first bytes. */
+export function imagePart(base64: string): ContentPart {
+  const type = base64.startsWith("iVBOR") ? "png" : base64.startsWith("UklGR") ? "webp" : "jpeg";
+  return { type: "image_url", image_url: { url: `data:image/${type};base64,${base64}` } };
+}
 
 const REQUEST_TIMEOUT_MS = 25_000;
 const MAX_ATTEMPTS = 3;
@@ -46,6 +53,7 @@ async function callOnce(
         temperature: opts.temperature ?? cfg.temperature,
         top_p: 0.9,
         stream: false,
+        ...cfg.extra,
       }),
       signal: ctrl.signal,
     });

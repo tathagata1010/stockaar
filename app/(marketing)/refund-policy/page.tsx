@@ -1,18 +1,21 @@
 import { RefreshCcw } from "lucide-react";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
+
+export const metadata = {
+  title: "Refund Policy",
+  description: "How cancellations and refunds work on Stockaar.",
+  alternates: { canonical: "/refund-policy" },
+};
+
 
 export default function RefundPolicyPage() {
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <RefreshCcw className="h-3 w-3" />
-          Billing
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          Refund &amp; <span className="text-gradient-animate">Cancellation</span>
+      <section className="page-head">
+        <h1 className="t-hero">
+          Refund &amp; Cancellation
         </h1>
         <p className="mt-3 text-sm text-muted">Last updated: 23 May 2026</p>
       </section>
@@ -61,8 +64,8 @@ export default function RefundPolicyPage() {
           <h2>4. How to request a refund</h2>
           <p>
             Email{" "}
-            <a className="text-brand" href="mailto:billing@stockaar.in">
-              billing@stockaar.in
+            <a className="text-brand" href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
             </a>{" "}
             from the address on your account. Please include the Razorpay
             payment ID (visible in your email receipt) and a short reason.
@@ -94,8 +97,8 @@ export default function RefundPolicyPage() {
 
         <p className="text-xs text-muted">
           Billing questions:{" "}
-          <a className="text-brand" href="mailto:billing@stockaar.in">
-            billing@stockaar.in
+          <a className="text-brand" href={`mailto:${CONTACT_EMAIL}`}>
+            {CONTACT_EMAIL}
           </a>
           .
         </p>

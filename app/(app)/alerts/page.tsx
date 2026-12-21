@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PLANS, type PlanId, isMarketOpen } from "@/lib/constants";
 import { AlertForm } from "@/components/AlertForm";
 import { AlertsList } from "@/components/AlertsList";
-import { Bell, Circle, Sparkles } from "lucide-react";
+import { Bell, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageRail, RailSection } from "@/components/shell/PageRail";
@@ -105,14 +105,14 @@ export default async function AlertsPage() {
 
   return (
     <AppShell rail={rail} railLabel="Alerts filters">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-hairline-strong bg-card/40 p-4 shadow-e4 sm:p-6 md:p-8 lg:p-10">
+      <section className="page-head">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="chip chip--accent mb-3">
-              <Sparkles className="h-3 w-3" /> Smart Alerts — tracking guide, not just a ping
+              Smart Alerts — tracking guide, not just a ping
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
-              Smart <span className="text-gradient-animate">Alerts</span>
+              Smart Alerts
             </h1>
             <p className="mt-2 max-w-2xl t-body t-muted">
               Watch each stock for price targets, big day moves, volume spikes, and material news — every email arrives with a 2–3 sentence AI brief on what just happened and what to watch next.
@@ -132,7 +132,7 @@ export default async function AlertsPage() {
       {recent.length > 0 && (
         <section className="mt-8">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            <Sparkles className="h-4 w-4 text-accent" />
+            
             Latest from your alerts
           </div>
           <div className="space-y-2">

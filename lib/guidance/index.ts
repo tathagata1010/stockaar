@@ -5,6 +5,10 @@ import { createClient as createServiceClient, type SupabaseClient } from "@supab
 import { fetchNseFilings, ddmmyyyy, isLikelyNoise, type NseFiling } from "./nse";
 import { extractGuidance } from "./extract";
 import { fetchPdfText } from "./pdf";
+import { readOutlook } from "./transcripts";
+import { expectationsOf, readConcall } from "./concall";
+import { getConcalls, saveConcall } from "@/lib/concalls";
+import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 
 export type IngestStats = {
   fetched: number;
@@ -70,27 +74,35 @@ export async function ingestRecentFilings(opts: { days?: number; limit?: number;
     if (error) console.warn("[guidance] upsert filings error", error.message);
   }
 
-  // Pull the pending set (newly inserted + any past failures we want to retry).
-  // Cap to the per-run limit; parallel extraction below stays within maxDuration.
-  const { data: pending, error: pendErr } = await admin
+  // Most filings only say when a meeting is. Reading them newest-first buried the
+  // transcripts under thousands of notices, so transcripts are taken first by name.
+  const recent = new Date(now.getTime() - 120 * 86_400_000).toISOString();
+  const pendingRows = () => admin
     .from("filings")
-    .select("id, symbol, headline, text_body, body:text_body, pdf_url, filed_at")
-    .in("status", ["pending", "failed"])
-    .order("filed_at", { ascending: false })
-    .limit(perRunLimit);
+    .select("id, symbol, company_name, headline, text_body, pdf_url, filed_at")
+    .eq("status", "pending")
+    .in("symbol", COVERED)
+    .gte("filed_at", recent)
+    .order("filed_at", { ascending: false });
+  const calls = await pendingRows().ilike("text_body", "%transcript%").limit(Math.ceil(perRunLimit / 2));
+  const others = await pendingRows().in("category", ["investor_presentation", "press_release"]).not("text_body", "ilike", "%transcript%").limit(perRunLimit - (calls.data?.length ?? 0));
+  const pendErr = calls.error ?? others.error;
   if (pendErr) {
     console.warn("[guidance] pending fetch error", pendErr.message);
     stats.ms = Date.now() - t0;
     return stats;
   }
+  const pending = [...(calls.data ?? []), ...(others.data ?? [])];
 
   // Process N filings in parallel. Each filing = 1 PDF fetch + 1 LLM call,
   // so concurrency=6 fits comfortably under the 60s maxDuration even with
   // ~5s/extract while staying polite to NVIDIA's free-tier rate limits.
-  const queue = [...(pending ?? [])];
+  const queue = [...pending];
+  // Stop starting new work before the platform cuts the job off mid-write.
+  const deadline = t0 + 45_000;
   await Promise.all(
     Array.from({ length: concurrency }, async () => {
-      while (queue.length > 0) {
+      while (queue.length > 0 && Date.now() < deadline) {
         const row = queue.shift();
         if (!row) return;
         await processFiling(admin, row, stats);
@@ -102,9 +114,12 @@ export async function ingestRecentFilings(opts: { days?: number; limit?: number;
   return stats;
 }
 
+const COVERED = NSE_SYMBOLS.map((e) => e.symbol);
+
 type PendingRow = {
   id: string;
   symbol: string | null;
+  company_name: string | null;
   headline: string | null;
   text_body: string | null;
   pdf_url: string | null;
@@ -130,7 +145,17 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
     if (pdfText && pdfText.length > blurb.length) body = pdfText;
   }
 
-  const signals = await extractGuidance({ headline, body });
+  // A call is summarised in full and compared with the one before; other long filings
+  // only give their expectations; short ones use the original extractor.
+  let signals: Awaited<ReturnType<typeof extractGuidance>>;
+  if (body.length > 6000 && /transcript/i.test(blurb) && row.symbol && pdfUrl) {
+    const before = (await getConcalls())[row.symbol];
+    const call = await readConcall({ company: row.company_name ?? row.symbol, text: body, kind: "call", at: row.filed_at, url: pdfUrl, previous: before && before.at < row.filed_at ? expectationsOf(before) : [], previousAt: before && before.at < row.filed_at ? before.at : undefined });
+    if (call?.headline.length) await saveConcall(row.symbol, call);
+    signals = call ? expectationsOf(call).map((i) => ({ ...i, metric: i.metric as never, direction: i.direction as never, confidence: i.value_text ? 1 : 0.5 })) : null;
+  } else {
+    signals = body.length > 6000 ? await readOutlook(row.company_name ?? row.symbol ?? "", body) : await extractGuidance({ headline, body });
+  }
   if (signals === null) {
     stats.failed++;
     await admin
@@ -162,6 +187,9 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
     .eq("id", row.id);
 }
 
+/** Notices that a meeting will happen, or where its recording is. Nothing to read in them. */
+const ROUTINE = /schedule of|link of recording|audio recording|intimation of|copy of newspaper/i;
+
 function nseToRow(f: NseFiling) {
   return {
     source: "NSE" as const,
@@ -177,7 +205,7 @@ function nseToRow(f: NseFiling) {
     // phase-3 worker that will fill text_body for filings where the PDF would
     // yield richer guidance than the summary blurb.
     text_body: f.body,
-    status: "pending" as const,
+    status: ROUTINE.test(f.body) ? ("skipped" as const) : ("pending" as const),
   };
 }
 
@@ -214,4 +242,35 @@ export async function getRecentGuidance({
     const filing = Array.isArray(filingRaw) ? filingRaw[0] : filingRaw;
     return { ...(r as Omit<GuidanceFeedRow, "filing">), filing: (filing as GuidanceFeedRow["filing"]) ?? null };
   });
+}
+
+export type FilingDocument = { title: string; url: string; at: string };
+const DOCUMENTS: [RegExp, string][] = [
+  [/transcript/i, "Call transcript"],
+  [/recording/i, "Call recording"],
+  [/investor presentation|presentation/i, "Investor presentation"],
+  [/press release/i, "Press release"],
+];
+
+/** Transcripts, recordings, presentations and press releases for one company, newest first. */
+export async function getDocuments(symbol: string, limit = 10): Promise<FilingDocument[]> {
+  const admin = adminClient();
+  if (!admin) return [];
+  const { data, error } = await admin.from("filings").select("headline, text_body, pdf_url, filed_at").eq("symbol", symbol).not("pdf_url", "is", null).order("filed_at", { ascending: false }).limit(80);
+  if (error) {
+    console.warn("[guidance] documents", error.message);
+    return [];
+  }
+  const seen = new Set<string>();
+  return (data ?? []).flatMap((f): FilingDocument[] => {
+    const text = `${f.headline ?? ""} ${f.text_body ?? ""}`;
+    const body = f.text_body ?? "";
+    // "Schedule of meet" mentions a call but holds nothing to read.
+    if (/schedule of|intimation of/i.test(body) || seen.has(f.pdf_url)) return [];
+    const kind = DOCUMENTS.find(([re]) => re.test(re.source.startsWith("trans") || re.source.startsWith("rec") ? body : text))?.[1];
+    if (!kind) return [];
+    seen.add(f.pdf_url);
+    const about = kind === "Press release" ? body.match(/titled\s+["“]+(.{8,90}?)["”]/i)?.[1] ?? body.match(/titled\s+["“]+(.{8,90})/i)?.[1] : null;
+    return [{ title: about ? `${kind}: ${about}` : kind, url: f.pdf_url, at: f.filed_at }];
+  }).slice(0, limit);
 }

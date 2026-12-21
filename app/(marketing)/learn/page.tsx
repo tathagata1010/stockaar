@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Learn — Indian Stock Market Guides",
+  title: "Learn: Indian Stock Market Guides",
   description: "Plain-English guides for Indian retail investors: opening a demat account, reading balance sheets, P/E ratios, options, mutual funds, and more.",
   alternates: { canonical: "/learn" },
   keywords: ["learn stock market India", "investing for beginners India", "Indian stock market guide", "demat account guide"],
@@ -27,13 +27,9 @@ export default async function LearnIndexPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <BookOpen className="h-3 w-3" />
-          Learn Hub
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          Investing, <span className="text-gradient-animate">explained simply</span>
+      <section className="page-head">
+        <h1 className="t-hero">
+          Investing, explained simply
         </h1>
         <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
           Plain-English guides for Indian retail investors. From opening your first demat account to reading a balance sheet.
@@ -46,13 +42,13 @@ export default async function LearnIndexPage() {
             key={a.slug}
             href={`/learn/${a.slug}`}
             className={cn(
-              "group surface-strong hover-lift fade-up rounded-2xl border border-border p-5 shadow-soft transition",
+              "group surface-strong rounded-2xl border border-border p-5 shadow-soft transition",
               `fade-up-${(i % 4) + 1}`,
             )}
           >
             <div className="flex items-center justify-between">
               <span className={cn("chip", CATEGORY_TINTS[a.category] ?? "chip-brand")}>{a.category}</span>
-              <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
                 <Clock className="h-3 w-3" />
                 {a.readTime}
               </span>

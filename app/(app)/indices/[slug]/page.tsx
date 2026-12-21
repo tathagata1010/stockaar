@@ -10,9 +10,7 @@ import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/c
 import { LazyMount } from "@/components/LazyMount";
 import { NewsSection } from "@/components/NewsSection";
 import {
-  ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown,
-  LineChart, Activity, BarChart3, Newspaper, Sparkles,
-} from "lucide-react";
+  ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown, LineChart, Activity, BarChart3, Newspaper } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
@@ -50,32 +48,15 @@ export default async function IndexDetailPage(props: { params: Promise<{ slug: s
   if (!meta) notFound();
 
   const heroShell = (
-    <>
-      <div className="flex items-center gap-3">
-        <div className={cn(
-          "flex h-12 w-12 items-center justify-center rounded-2xl ring-1 bg-brand/15 text-brand ring-brand/30",
-        )}>
-          <Sparkles className="h-6 w-6" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-xl font-bold tracking-tight">{meta.name}</h1>
-            <span className="chip chip--brand text-[10px]">Index</span>
-          </div>
-          <p className="truncate t-caption t-muted">{indexBlurb(meta.slug)}</p>
-        </div>
+    <div>
+      <h1 className="t-hero">{meta.name}</h1>
+      <p className="mt-1 text-sm t-mid">{indexBlurb(meta.slug)}</p>
+      <div className="mt-4">
+        <Suspense fallback={<HeroPriceSkeleton />}>
+          <IndexHeroPrice slug={meta.slug} name={meta.name} yahooSymbol={meta.yahooSymbol} />
+        </Suspense>
       </div>
-
-      <div className="divider-soft my-4" />
-
-      <Suspense fallback={<HeroPriceSkeleton />}>
-        <IndexHeroPrice slug={meta.slug} name={meta.name} yahooSymbol={meta.yahooSymbol} />
-      </Suspense>
-
-      <Link href="/dashboard" className="mt-4 inline-block t-caption t-muted hover:text-brand">
-        ← Back to dashboard
-      </Link>
-    </>
+    </div>
   );
 
   const sections: TS[] = [
@@ -89,7 +70,7 @@ export default async function IndexDetailPage(props: { params: Promise<{ slug: s
     <main>
       <StickyScrollLayout hero={heroShell} sections={sections}>
         <StickySection id="overview">
-          <SectionHeader title="Overview" subtitle="Live chart and day statistics" />
+          <SectionHeader title="Overview" subtitle="Chart and the latest session" />
           <PriceChart
             symbol={meta.slug}
             exchange="NSE"
@@ -108,7 +89,7 @@ export default async function IndexDetailPage(props: { params: Promise<{ slug: s
         </StickySection>
 
         <StickySection id="movers">
-          <SectionHeader title="Market movers right now" subtitle="What's driving today's tape" />
+          <SectionHeader title="Biggest movers" subtitle="Across all stocks covered here" />
           <Suspense fallback={<SectionSkeleton h={300} />}>
             <MoversSection />
           </Suspense>
@@ -166,21 +147,11 @@ async function IndexHeroPrice({ slug, name, yahooSymbol }: { slug: string; name:
   const up = q.change >= 0;
   return (
     <div>
-      <div className="num-display text-3xl font-extrabold t-num-lg sm:text-4xl">
-        {q.lastPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-      </div>
-      <div className={cn(
-        "mt-2 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-semibold t-num ring-1",
-        up ? "bg-accent/10 text-accent ring-accent/25" : "bg-danger/10 text-danger ring-danger/25",
-      )}>
-        {up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-        {q.change > 0 ? "+" : ""}{q.change.toFixed(2)} ({formatPct(q.changePct)})
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-        <MiniStat label="Day Low" value={fmt(q.dayLow)} />
-        <MiniStat label="Day High" value={fmt(q.dayHigh)} />
-        <MiniStat label="Prev Close" value={fmt(q.previousClose)} />
-        <MiniStat label="52W High" value={fmt(q.fiftyTwoWeekHigh)} />
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <span className="text-3xl font-semibold tabular-nums">{fmt(q.lastPrice)}</span>
+        <span className={cn("font-medium tabular-nums", up ? "text-accent" : "text-danger")}>
+          {q.change > 0 ? "+" : ""}{q.change.toFixed(2)} ({formatPct(q.changePct)})
+        </span>
       </div>
     </div>
   );

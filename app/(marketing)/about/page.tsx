@@ -2,16 +2,7 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import {
-  Sparkles,
-  Target,
-  User,
-  IndianRupee,
-  Database,
-  Layers3,
-  Cable,
-  Timer,
-  ArrowRight,
-} from "lucide-react";
+  FileText, Target, User, IndianRupee, Database, Layers3, Cable, Timer, ArrowRight } from "lucide-react";
 
 export const revalidate = 3600;
 
@@ -26,13 +17,9 @@ export default function AboutPage() {
 
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <Sparkles className="h-3 w-3" />
-          About us
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          About <span className="text-gradient-animate">{APP_NAME}</span>
+      <section className="page-head">
+        <h1 className="t-hero">
+          About {APP_NAME}
         </h1>
         <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
           We&apos;re building India&apos;s most intuitive stock intelligence
@@ -43,7 +30,7 @@ export default function AboutPage() {
 
       <section className="grid gap-5 md:grid-cols-3">
         <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient text-brand-fg shadow-pop">
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
             <Target className="h-5 w-5" />
           </div>
           <h2 className="num-display text-lg font-bold">Mission</h2>
@@ -54,7 +41,7 @@ export default function AboutPage() {
         </div>
 
         <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient text-brand-fg shadow-pop">
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
             <User className="h-5 w-5" />
           </div>
           <h2 className="num-display text-lg font-bold">Who built it</h2>
@@ -66,7 +53,7 @@ export default function AboutPage() {
         </div>
 
         <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient text-brand-fg shadow-pop">
+          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
             <IndianRupee className="h-5 w-5" />
           </div>
           <h2 className="num-display text-lg font-bold">How we make money</h2>
@@ -105,8 +92,8 @@ export default function AboutPage() {
       </section>
 
       <section className="surface-strong relative overflow-hidden p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-gradient text-brand-fg shadow-pop">
-          <Sparkles className="h-5 w-5" />
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-pop">
+          
         </div>
         <h2 className="num-display mt-4 text-2xl font-bold">
           Ready to upgrade your portfolio?

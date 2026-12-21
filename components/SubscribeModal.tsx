@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, X, Mail, TrendingUp, Zap } from "lucide-react";
+import { FileText, X, Mail, TrendingUp, Zap } from "lucide-react";
 
 const STORAGE_KEY = "stockaar:subscribe-modal:v1";
 
@@ -93,8 +93,8 @@ export function SubscribeModal() {
         </button>
 
         <div className="relative px-6 pt-7 pb-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand ring-1 ring-brand/30">
-            <Sparkles className="h-3 w-3" /> Free daily brief
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand ring-1 ring-brand/30">
+            Free daily brief
           </span>
           <h2 className="mt-3 text-2xl font-bold leading-tight">
             India's markets, decoded in 3 minutes.
@@ -147,7 +147,7 @@ export function SubscribeModal() {
               <button
                 type="button"
                 onClick={dismiss}
-                className="self-start text-[11px] text-muted underline-offset-2 hover:text-fg hover:underline"
+                className="self-start text-xs text-muted underline-offset-2 hover:text-fg hover:underline"
               >
                 No thanks
               </button>

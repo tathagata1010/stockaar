@@ -29,6 +29,7 @@ export default {
         accent: "rgb(var(--accent) / <alpha-value>)",
         danger: "rgb(var(--danger) / <alpha-value>)",
         warning: "rgb(var(--warning) / <alpha-value>)",
+        mark: "rgb(var(--mark) / <alpha-value>)",
         violet: "rgb(var(--violet) / <alpha-value>)",
       },
       borderRadius: {
@@ -37,11 +38,7 @@ export default {
         lg: "var(--r-lg)",
         xl: "var(--r-xl)",
         "2xl": "var(--r-2xl)",
-      },
-      backgroundImage: {
-        "brand-gradient": "linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--brand-2)) 100%)",
-        "hero-light": "radial-gradient(circle at 0% 0%, rgb(var(--brand) / 0.12), transparent 50%), radial-gradient(circle at 100% 0%, rgb(var(--brand-2) / 0.10), transparent 50%)",
-        "hero-dark": "radial-gradient(circle at 20% 10%, rgb(var(--brand) / 0.20), transparent 60%), radial-gradient(circle at 90% 30%, rgb(var(--brand-2) / 0.14), transparent 60%)",
+        "3xl": "var(--r-2xl)",
       },
       boxShadow: {
         soft: "var(--e-1)",
@@ -54,7 +51,7 @@ export default {
         e4: "var(--e-4)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "var(--font-deva)", "system-ui", "sans-serif"],
       },
       transitionTimingFunction: {
         out: "cubic-bezier(.2, .8, .2, 1)",

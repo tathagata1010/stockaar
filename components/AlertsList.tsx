@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bell, Pause, Play, Trash2, Target, TrendingUp, Volume2, Newspaper, Circle } from "lucide-react";
+import { Bell, Pause, Play, Trash2, Target, TrendingUp, Volume2, Newspaper, FileText, Circle } from "lucide-react";
 import { formatINR, cn } from "@/lib/utils";
 import type { Triggers, TriggerKind } from "@/lib/alerts/schema";
 
@@ -23,6 +23,7 @@ const KIND_META: Record<TriggerKind, { icon: typeof Target; tone: string }> = {
   move: { icon: TrendingUp, tone: "bg-sky-500/10 text-sky-500" },
   volume: { icon: Volume2, tone: "bg-violet-500/10 text-violet-500" },
   news: { icon: Newspaper, tone: "bg-teal-500/10 text-teal-500" },
+  filing: { icon: FileText, tone: "bg-orange-500/10 text-orange-500" },
 };
 
 function triggerLabel(kind: TriggerKind, t: Triggers): string {
@@ -30,6 +31,7 @@ function triggerLabel(kind: TriggerKind, t: Triggers): string {
   if (kind === "move" && t.move) return `±${t.move.pctAbs}%`;
   if (kind === "volume" && t.volume) return `${t.volume.multiple}× vol`;
   if (kind === "news") return "Material news";
+  if (kind === "filing") return "Corporate filings";
   return "";
 }
 
@@ -128,7 +130,7 @@ export function AlertsList({ alerts }: { alerts: Alert[] }) {
                       <span
                         key={k}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                          "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
                           KIND_META[k].tone,
                         )}
                       >

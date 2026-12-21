@@ -57,7 +57,7 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
     publisher: {
       "@type": "Organization",
       name: "stocकaar",
-      logo: { "@type": "ImageObject", url: `${site}/icon.svg` },
+      logo: { "@type": "ImageObject", url: `${site}/icon-512.png` },
     },
     mainEntityOfPage: `${site}/learn/${article.slug}`,
     articleSection: article.category,
@@ -75,7 +75,7 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
       </Link>
 
       <header className="mt-6">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="chip chip-brand">{article.category}</span>
           <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{article.readTime}</span>
           {article.publishedAt && (
@@ -93,7 +93,7 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
 
       <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card/60 p-5">
         <div>
-          <div className="text-[10px] uppercase text-muted">Up next</div>
+          <div className="text-[11px] text-muted">Up next</div>
           <div className="mt-1 text-sm font-semibold">Explore more guides in the Learn Hub</div>
         </div>
         <Link href="/learn" className="btn-brand">All articles →</Link>

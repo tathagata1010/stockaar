@@ -2,10 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
 import { getIpos } from "@/lib/ipo-calendar";
+import { Preparing } from "@/components/scans/Preparing";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
-import { cn } from "@/lib/utils";
+import { Delta } from "@/components/ui/StockCells";
+import { formatINR } from "@/lib/utils";
 import { Calendar, Rocket, Clock } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 600;
 
 export const metadata = {
-  title: "Earnings Calendar — Upcoming Indian Results",
+  title: "Earnings Calendar: Upcoming Indian Results and IPOs",
   description: "Upcoming earnings, dividends, splits, and corporate actions for NSE and BSE listed companies.",
   alternates: { canonical: "/calendar" },
   keywords: ["earnings calendar India", "results calendar NSE", "dividend dates India"],
@@ -74,45 +76,40 @@ export default function CalendarPage() {
   ];
 
   const hero = (
-    <>
-      <div className="flex items-center gap-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-pop float-slow">
-          <Calendar className="h-5 w-5" />
-        </span>
-        <h1 className="text-xl font-bold">Calendar</h1>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="t-hero">Results and IPOs</h1>
+        <p className="mt-1 text-sm t-mid">Companies about to report, and new issues coming to market.</p>
       </div>
-      <p className="mt-3 t-caption t-muted">Upcoming earnings & IPOs across NSE/BSE — live from NSE.</p>
-      <div className="mt-4">
-        <Suspense fallback={<HeroStatsSkeleton />}>
-          <HeroStats />
-        </Suspense>
-      </div>
-    </>
+      <Suspense fallback={<HeroStatsSkeleton />}>
+        <HeroStats />
+      </Suspense>
+    </div>
   );
 
   return (
     <AppShell>
       <StickyScrollLayout hero={hero} sections={sections}>
         <StickySection id="this-week">
-          <SectionHeading title="Earnings — This Week" />
+          <SectionHeading title="Results this week" />
           <Suspense fallback={<SectionSkeleton h={220} />}>
             <EarningsBucket which="this-week" empty="No earnings reports this week." />
           </Suspense>
         </StickySection>
         <StickySection id="next-week">
-          <SectionHeading title="Earnings — Next Week" />
+          <SectionHeading title="Results next week" />
           <Suspense fallback={<SectionSkeleton h={220} />}>
             <EarningsBucket which="next-week" empty="No earnings reports next week." />
           </Suspense>
         </StickySection>
         <StickySection id="later">
-          <SectionHeading title="Earnings — Later" />
+          <SectionHeading title="Results later" />
           <Suspense fallback={<SectionSkeleton h={220} />}>
             <EarningsBucket which="later" empty="No upcoming earnings further out." />
           </Suspense>
         </StickySection>
         <StickySection id="ipos">
-          <Suspense fallback={<><h2 className="mb-3 text-lg font-semibold">Upcoming IPOs</h2><SectionSkeleton h={260} /></>}>
+          <Suspense fallback={<><h2 className="mb-3 t-h2">Upcoming IPOs</h2><SectionSkeleton h={260} /></>}>
             <IpoSection />
           </Suspense>
         </StickySection>
@@ -127,27 +124,20 @@ async function HeroStats() {
   const openIpos = ipos.filter((i) => i.status !== "Closed");
   const { thisWeek, nextWeek, later } = bucket(earnings);
   return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
-      <Stat label="Earnings this week" value={thisWeek.length} tone="brand" />
-      <Stat label="Next week" value={nextWeek.length} />
-      <Stat label="Later" value={later.length} />
-      <Stat label="IPOs" value={openIpos.length} tone="accent" />
-    </div>
+    <p className="text-sm t-mid">
+      {thisWeek.length} {thisWeek.length === 1 ? "company reports" : "companies report"} this week, {nextWeek.length} next week, {later.length} later. {openIpos.length} {openIpos.length === 1 ? "IPO" : "IPOs"} listed.
+    </p>
   );
 }
 
 function HeroStatsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
-      <Stat label="Earnings this week" value={0} tone="brand" />
-      <Stat label="Next week" value={0} />
-      <Stat label="Later" value={0} />
-      <Stat label="IPOs" value={0} tone="accent" />
-    </div>
+    <div className="h-5 w-72 rounded shimmer" />
   );
 }
 
 async function EarningsBucket({ which, empty }: { which: Window; empty: string }) {
+  if (!(await getUniverse()).length) return which === "this-week" ? <Preparing what="results dates" /> : null;
   const earnings = await getEarnings();
   const buckets = bucket(earnings);
   const rows = which === "this-week" ? buckets.thisWeek : which === "next-week" ? buckets.nextWeek : buckets.later;
@@ -155,7 +145,7 @@ async function EarningsBucket({ which, empty }: { which: Window; empty: string }
 }
 
 function SectionHeading({ title }: { title: string }) {
-  return <h2 className="mb-3 text-lg font-semibold">{title}</h2>;
+  return <h2 className="mb-3 t-h2">{title}</h2>;
 }
 
 function EarningsList({ rows, empty }: { rows: EarningsRow[]; empty: string }) {
@@ -163,34 +153,32 @@ function EarningsList({ rows, empty }: { rows: EarningsRow[]; empty: string }) {
     return <p className="surface rounded-lg p-6 t-body t-muted">{empty}</p>;
   }
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {rows.map((r) => {
-        const d = daysUntil(r.earningsDate);
-        const dayChip = d <= 0 ? "Today" : d === 1 ? "Tomorrow" : `in ${d}d`;
-        const tone = d <= 2 ? "chip--warning" : d <= 7 ? "chip--brand" : "chip--accent";
-        return (
-          <Link
-            key={r.entry.symbol}
-            href={`/stock/${r.entry.symbol}`}
-            className="surface p-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <StockLogo symbol={r.entry.symbol} sector={r.entry.sector} size="sm" />
-                <div className="min-w-0">
-                  <div className="font-semibold">{r.entry.symbol}</div>
-                  <div className="text-xs t-muted line-clamp-1">{r.entry.name}</div>
-                </div>
-              </div>
-              <span className={cn("chip shrink-0", tone)}>{dayChip}</span>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-hairline/60 pt-2 t-caption t-muted">
-              <span className="uppercase tracking-wide">Reports</span>
-              <span className="num-display t-num text-fg">{fmtDate(r.earningsDate)}</span>
-            </div>
-          </Link>
-        );
-      })}
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className="data-table">
+        <thead><tr><th scope="col">Company</th><th scope="col">Expected date</th><th scope="col">When</th><th scope="col">Price</th><th scope="col">Day</th></tr></thead>
+        <tbody>
+          {rows.map((r) => {
+            const d = daysUntil(r.earningsDate);
+            return (
+              <tr key={r.entry.symbol}>
+                <td>
+                  <Link prefetch={false} href={`/stock/${r.entry.symbol}`} className="flex w-44 items-center gap-2.5 hover:underline sm:w-72">
+                    <StockLogo symbol={r.entry.symbol} size="xs" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{r.entry.name}</span>
+                      <span className="block truncate t-caption">{r.entry.symbol}</span>
+                    </span>
+                  </Link>
+                </td>
+                <td>{fmtDate(r.earningsDate)}</td>
+                <td className={d <= 2 ? "font-medium" : "t-muted"}>{d <= 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`}</td>
+                <td>{r.quote ? formatINR(r.quote.lastPrice) : "—"}</td>
+                <td><Delta value={r.quote?.changePct} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -206,79 +194,39 @@ async function IpoSectionInner() {
     .sort((a, b) => new Date(a.openDate).getTime() - new Date(b.openDate).getTime());
   return (
     <>
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+      <h2 className="mb-3 flex items-center gap-2 t-h2">
         Upcoming IPOs
         <span className="t-caption t-muted t-num">({ipos.length})</span>
         {source !== "nse" && (
-          <span className="rounded-full bg-bg-2 px-2 py-0.5 text-[10px] uppercase tracking-wider t-muted ring-1 ring-hairline">
-            {source === "snapshot" ? "cached" : "fallback"}
+          <span className="rounded-full bg-bg-2 px-2 py-0.5 text-[11px] t-muted ring-1 ring-hairline">
+            {source === "snapshot" ? "saved copy" : "may be out of date"}
           </span>
         )}
       </h2>
       {ipos.length === 0 ? (
         <p className="surface rounded-lg p-6 t-body t-muted">No IPOs upcoming.</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {ipos.map((ipo) => {
-            const open = ipo.status === "Open";
-            return (
-              <div
-                key={`${ipo.name}-${ipo.openDate}`}
-                className="surface relative overflow-hidden p-5"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-gradient text-brand-fg shadow-e2">
-                        <Rocket className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="font-bold tracking-tight">{ipo.name}</div>
-                        <div className="t-caption t-muted">{ipo.sector}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <span className={cn("chip", open ? "chip--accent" : "chip--brand")}>{ipo.status}</span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                  <Cell
-                    label="Price band"
-                    value={ipo.priceBandMin > 0 ? `₹${ipo.priceBandMin}–${ipo.priceBandMax}` : "TBA"}
-                  />
-                  <Cell label="Lot size" value={ipo.lotSize ? String(ipo.lotSize) : "TBA"} />
-                  <Cell label="Open" value={fmtDateStr(ipo.openDate)} />
-                  <Cell label="Close" value={fmtDateStr(ipo.closeDate)} />
-                </div>
-                <div className="mt-3 t-caption t-muted">
-                  Issue size · <span className="font-semibold text-fg">{ipo.issueSize}</span>
-                  {ipo.listingDate && <> · Lists {fmtDateStr(ipo.listingDate)}</>}
-                </div>
-              </div>
-            );
-          })}
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="data-table">
+            <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Price band</th><th scope="col">Lot</th><th scope="col">Issue size</th><th scope="col">Lists</th></tr></thead>
+            <tbody>
+              {ipos.map((ipo) => (
+                <tr key={`${ipo.name}-${ipo.openDate}`}>
+                  <td className="font-medium">{ipo.name}</td>
+                  <td className={ipo.status === "Open" ? "font-medium" : "t-muted"}>{ipo.status}</td>
+                  <td>{fmtDateStr(ipo.openDate)}</td>
+                  <td>{fmtDateStr(ipo.closeDate)}</td>
+                  <td>{ipo.priceBandMin > 0 ? `₹${ipo.priceBandMin} to ₹${ipo.priceBandMax}` : "Not announced"}</td>
+                  <td>{ipo.lotSize || "—"}</td>
+                  <td>{ipo.issueSize || "—"}</td>
+                  <td>{ipo.listingDate ? fmtDateStr(ipo.listingDate) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </>
-  );
-}
-
-function Cell({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-hairline bg-card/60 p-2.5">
-      <div className="t-label">{label}</div>
-      <div className="mt-0.5 font-semibold t-num">{value}</div>
-    </div>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone?: "accent" | "brand" }) {
-  const color = tone === "accent" ? "text-accent" : tone === "brand" ? "text-brand" : "text-fg";
-  return (
-    <div className="rounded-lg border border-hairline bg-card/60 p-2.5">
-      <div className="t-label">{label}</div>
-      <div className={cn("mt-0.5 text-lg font-bold t-num", color)}>{value}</div>
-    </div>
   );
 }
 

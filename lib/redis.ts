@@ -40,7 +40,10 @@ const LRU_STALE_GRACE_MS = 5 * 60_000; // serve stale-on-fail up to 5 min past T
 const LRU_READ_CACHE_SEC = 300;
 
 type LruEntry = { value: unknown; expiresAt: number };
-const lru = new Map<string, LruEntry>();
+// On globalThis because Next can load this module once per route bundle; separate
+// maps would make every page rebuild the same data.
+const shared = globalThis as typeof globalThis & { __stockaarLru?: Map<string, LruEntry> };
+const lru = (shared.__stockaarLru ??= new Map<string, LruEntry>());
 
 function lruGet(key: string, allowStale = false): { hit: boolean; value: unknown; stale: boolean } {
   const entry = lru.get(key);
@@ -102,9 +105,18 @@ const noopRedis = {
 // recently satisfied. Only the commands we actually use are intercepted; every
 // other command passes through unmodified.
 // -----------------------------------------------------------------------------
+// After a connection failure, skip the network for a minute. Without this each
+// uncached key waits out its own retries, which added 4 seconds to pages.
+const RETRY_AFTER_MS = 60_000;
+const COUNTER_TTL_SEC = 26 * 60 * 60;
+
 function makeResilientRedis(real: Redis): Redis {
   let warned = false;
+  let downUntil = 0;
+  const isDown = () => Date.now() < downUntil;
   const onErr = (e: unknown, op: string) => {
+    // An UpstashError is an answer (quota, oversized value); anything else means nobody answered.
+    if ((e as Error)?.name !== "UpstashError") downUntil = Date.now() + RETRY_AFTER_MS;
     if (!warned) {
       console.warn(
         `[redis] command failed (${op}) — degrading to LRU/cache-miss:`,
@@ -113,20 +125,29 @@ function makeResilientRedis(real: Redis): Redis {
       warned = true;
     }
   };
+  async function remote<T>(op: string, call: () => Promise<T>, fallback: () => T): Promise<T> {
+    if (isDown()) return fallback();
+    try {
+      return await call();
+    } catch (e) {
+      onErr(e, op);
+      return fallback();
+    }
+  }
+  const stale = <T,>(key: string): T | null => {
+    const hit = lruGet(key, true);
+    return hit.hit ? (hit.value as T | null) : null;
+  };
 
   const wrapped = {
     async get<T = unknown>(key: string): Promise<T | null> {
       const hit = lruGet(key);
       if (hit.hit) return hit.value as T | null;
-      try {
+      return remote("get", async () => {
         const v = await (real.get as (k: string) => Promise<T | null>)(key);
         if (v != null) lruSet(key, v, LRU_READ_CACHE_SEC);
         return v;
-      } catch (e) {
-        onErr(e, "get");
-        const stale = lruGet(key, true);
-        return stale.hit ? (stale.value as T | null) : null;
-      }
+      }, () => stale<T>(key));
     },
 
     async mget<T = unknown>(...keys: string[]): Promise<(T | null)[]> {
@@ -142,66 +163,46 @@ function makeResilientRedis(real: Redis): Redis {
         }
       });
       if (missKeys.length === 0) return out;
-      try {
+      return remote("mget", async () => {
         const fresh = await (real.mget as (...k: string[]) => Promise<(T | null)[]>)(...missKeys);
         fresh.forEach((v, j) => {
           out[missIdx[j]] = v;
           if (v != null) lruSet(missKeys[j], v, LRU_READ_CACHE_SEC);
         });
         return out;
-      } catch (e) {
-        onErr(e, "mget");
-        // Serve whatever LRU has (stale allowed), leave the rest null.
-        missKeys.forEach((k, j) => {
-          const stale = lruGet(k, true);
-          if (stale.hit) out[missIdx[j]] = stale.value as T | null;
-        });
+      }, () => {
+        missKeys.forEach((k, j) => { out[missIdx[j]] = stale<T>(k); });
         return out;
-      }
+      });
     },
 
     async set(key: string, value: unknown, opts?: { ex?: number }): Promise<string | null> {
-      const ttl = opts?.ex ?? 60;
-      lruSet(key, value, ttl);
-      try {
-        return await (real.set as (k: string, v: unknown, o?: { ex?: number }) => Promise<string | null>)(
-          key,
-          value,
-          opts,
-        );
-      } catch (e) {
-        onErr(e, "set");
-        return "OK";
-      }
+      lruSet(key, value, opts?.ex ?? 60);
+      return remote("set", () =>
+        (real.set as (k: string, v: unknown, o?: { ex?: number }) => Promise<string | null>)(key, value, opts),
+      () => "OK");
     },
 
     async del(...keys: string[]): Promise<number> {
       keys.forEach(lruDel);
-      try {
-        return await (real.del as (...k: string[]) => Promise<number>)(...keys);
-      } catch (e) {
-        onErr(e, "del");
-        return 0;
-      }
+      return remote("del", () => (real.del as (...k: string[]) => Promise<number>)(...keys), () => 0);
     },
 
     async incr(key: string): Promise<number> {
-      lruDel(key); // invalidate — counter changed
-      try {
-        return await (real.incr as (k: string) => Promise<number>)(key);
-      } catch (e) {
-        onErr(e, "incr");
-        return 0;
-      }
+      return remote("incr", async () => {
+        const n = await (real.incr as (k: string) => Promise<number>)(key);
+        lruDel(key);
+        return n;
+      }, () => {
+        // Count in this process instead, so daily limits still hold while Redis is away.
+        const n = (stale<number>(key) ?? 0) + 1;
+        lruSet(key, n, COUNTER_TTL_SEC);
+        return n;
+      });
     },
 
     async expire(key: string, seconds: number): Promise<number> {
-      try {
-        return await (real.expire as (k: string, s: number) => Promise<number>)(key, seconds);
-      } catch (e) {
-        onErr(e, "expire");
-        return 0;
-      }
+      return remote("expire", () => (real.expire as (k: string, s: number) => Promise<number>)(key, seconds), () => 0);
     },
 
     pipeline(): ReturnType<Redis["pipeline"]> {
@@ -216,14 +217,7 @@ function makeResilientRedis(real: Redis): Redis {
         return (origSet as (k: string, v: unknown, o?: unknown) => unknown)(k, v, o);
       }) as typeof pipe.set;
       const origExec = pipe.exec.bind(pipe);
-      pipe.exec = (async () => {
-        try {
-          return await origExec();
-        } catch (e) {
-          onErr(e, "pipeline.exec");
-          return [];
-        }
-      }) as typeof pipe.exec;
+      pipe.exec = (async () => remote<unknown[]>("pipeline.exec", () => origExec(), () => [])) as typeof pipe.exec;
       return pipe;
     },
   };
@@ -239,5 +233,5 @@ function makeResilientRedis(real: Redis): Redis {
 
 export const redis: Redis =
   url && token
-    ? makeResilientRedis(new Redis({ url, token, cache: "no-store" }))
+    ? makeResilientRedis(new Redis({ url, token, cache: "no-store", retry: { retries: 1, backoff: () => 200 } }))
     : noopRedis;

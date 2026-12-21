@@ -53,6 +53,10 @@ export function MobileActionBar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol, exchange }),
       });
+      if (res.status === 401) {
+        window.location.href = `/auth/login?next=${encodeURIComponent(window.location.pathname)}`;
+        return;
+      }
       if (res.ok) setAdded(true);
     } finally {
       setBusy(false);
@@ -77,18 +81,18 @@ export function MobileActionBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 lg:hidden",
+        "fixed inset-x-0 bottom-14 z-30 lg:hidden",
         "transition-transform duration-300",
-        visible ? "translate-y-0" : "translate-y-full",
+        visible ? "translate-y-0" : "invisible translate-y-full",
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-2 mb-2 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-pop backdrop-blur">
+      <div className="grid grid-cols-3 border-t border-border bg-bg">
         <button
           onClick={add}
           disabled={busy || added}
           className={cn(
-            "flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[10px] font-semibold transition",
+            "flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition",
             added
               ? "bg-accent/10 text-accent"
               : "bg-brand/10 text-brand hover:bg-brand/20",
@@ -99,14 +103,14 @@ export function MobileActionBar({
         </button>
         <Link
           href={`/alerts?symbol=${symbol}`}
-          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[10px] font-semibold text-fg transition hover:bg-bg/80"
+          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[11px] font-semibold text-fg transition hover:bg-bg/80"
         >
           <Bell className="h-4 w-4" />
           Alert
         </Link>
         <button
           onClick={share}
-          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[10px] font-semibold text-fg transition hover:bg-bg/80"
+          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[11px] font-semibold text-fg transition hover:bg-bg/80"
         >
           {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           {copied ? "Copied" : "Share"}

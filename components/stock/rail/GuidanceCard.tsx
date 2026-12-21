@@ -19,15 +19,15 @@ export async function GuidanceCard({ symbol }: { symbol: string }) {
           <Megaphone className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+          <div className="text-[11px] font-semibold text-muted">
             Management guidance
           </div>
-          <div className="text-[10px] text-muted">Extracted from filings</div>
+          <div className="text-[11px] text-muted">Extracted from filings</div>
         </div>
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-bg/40 px-3 py-4 text-center text-[11px] text-muted">
+        <div className="rounded-xl border border-dashed border-border bg-bg/40 px-3 py-4 text-center text-xs text-muted">
           No recent management guidance filed.
         </div>
       ) : (
@@ -40,7 +40,7 @@ export async function GuidanceCard({ symbol }: { symbol: string }) {
                   <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md", style.tone)}>
                     {style.icon}
                   </span>
-                  <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-fg/80">
+                  <span className="truncate text-xs font-semibold text-fg/80">
                     {r.metric}
                   </span>
                 </div>
@@ -49,7 +49,7 @@ export async function GuidanceCard({ symbol }: { symbol: string }) {
                     {r.value_text}
                   </div>
                 )}
-                <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-muted">
+                <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
                   <span className="truncate">{r.timeframe ?? "—"}</span>
                   <span className="shrink-0">{formatRelative(r.filed_at)}</span>
                 </div>
@@ -58,7 +58,7 @@ export async function GuidanceCard({ symbol }: { symbol: string }) {
                     href={r.filing.pdf_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] text-brand hover:underline"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-brand hover:underline"
                   >
                     <FileText className="h-3 w-3" />
                     Source filing

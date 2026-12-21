@@ -1,53 +1,52 @@
 import Link from "next/link";
-import { Check, Sparkles, Crown, ArrowRight, IndianRupee } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { APP_NAME, PLANS } from "@/lib/constants";
+import { SCANS } from "@/lib/scans";
+import { FILTERS } from "@/lib/screen";
 
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Pricing — Free & Pro Plans",
-  description: `${APP_NAME} pricing: Free plan with 15 stocks & alerts, or Pro at ₹299/month (₹2,999/year) for unlimited tracking, screener, scorecards, hot stocks, and AI briefs.`,
+  title: "Pricing: Free Now, Pro Later",
+  description: `Everything on ${APP_NAME} is free today, and market pages need no login. A Pro plan at ₹299 a month is planned for people who need more alerts and a longer watchlist.`,
   alternates: { canonical: "/pricing" },
   openGraph: {
-    title: `Pricing — ${APP_NAME}`,
-    description: "Free or Pro at ₹299/mo. Unlimited stock tracking, alerts, AI briefs for Indian investors.",
+    title: `${APP_NAME} pricing`,
+    description: "Everything is free today. Pro is planned at ₹299 a month.",
     url: "/pricing",
   },
   keywords: ["stock screener India price", "best stock app India", "NSE app subscription", "Indian stock app pricing"],
 };
 
 const FREE_FEATURES = [
-  "Track 3 stocks",
-  "3 active price alerts",
-  "Market dashboard (Nifty, Sensex, Bank Nifty)",
-  "Top gainers & losers",
-  "Email delivery",
+  `${SCANS.length} scans, with rules and track records`,
+  `Screener with ${FILTERS.length} filters, and typed search`,
+  "Market map, market health, results and announcements",
+  "Checks, charts and figures for 750 companies",
+  "Returns, tax and SIP calculators",
+  "A free account adds a watchlist of 15 stocks, 15 email alerts, AI summaries and the research assistant",
 ];
 
 const PRO_FEATURES = [
-  "Unlimited stocks & alerts",
-  "AI brief on every stock (Claude-powered)",
-  "Scorecard (4-pillar fundamentals)",
-  "Signal tilt & broker consensus",
-  "Screener with 15+ filters",
-  "Hot Stocks & Market Anomalies",
-  "RSI scanner",
-  "Daily 3-min morning newsletter",
-  "Priority email & support",
+  "Everything in Free",
+  "Unlimited watchlist",
+  "Unlimited alerts",
+  "Higher daily limits on AI summaries and the research assistant",
+  "Replies to support email first",
 ];
 
 const FAQ = [
   {
     q: "Can I cancel anytime?",
-    a: "Yes. Cancel from your account page — you keep Pro until the end of your current billing period. No pro-rata refund.",
+    a: "Yes. Cancel from your account page, and you keep Pro until the end of your current billing period. No pro-rata refund.",
   },
   {
     q: "Which payment methods are supported?",
-    a: `All Razorpay rails: UPI, cards (Visa / Mastercard / RuPay), netbanking and wallets. We never see your card number.`,
+    a: `When Pro launches, Razorpay will handle payments: UPI, cards (Visa / Mastercard / RuPay), netbanking and wallets. We never see your card number.`,
   },
   {
     q: "Is the data real-time?",
-    a: "Live during market hours (9:15–15:30 IST) when our primary feed is healthy. Otherwise ~15-minute delayed fallback. Indicator is shown on every page.",
+    a: "No. Prices come from Yahoo Finance and can be delayed by about 15 minutes. Do not use them to time trades.",
   },
   {
     q: "Do you offer refunds?",
@@ -55,7 +54,7 @@ const FAQ = [
   },
   {
     q: "Are you SEBI registered?",
-    a: `${APP_NAME} provides analytics and data for informational purposes only. Nothing on the platform is investment advice. Consult a SEBI-registered advisor before transacting.`,
+    a: `No. ${APP_NAME} provides analytics and data for informational purposes only. Nothing on the platform is investment advice. Consult a SEBI-registered advisor before transacting.`,
   },
   {
     q: "Will my price be locked in?",
@@ -66,17 +65,10 @@ const FAQ = [
 export default function PricingPage() {
   return (
     <main className="space-y-8">
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-border-strong bg-card/40 p-6 shadow-glow md:p-10">
-        <div className="chip chip-brand mb-3">
-          <IndianRupee className="h-3 w-3" />
-          Simple pricing
-        </div>
-        <h1 className="num-display text-4xl font-bold tracking-tight md:text-5xl">
-          One plan. <span className="text-gradient-animate">Zero noise.</span>
-        </h1>
+      <section className="page-head">
+        <h1 className="t-hero">Pricing</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
-          Free forever for casual tracking. Upgrade to Pro for the full
-          intelligence stack — at less than the price of one trade.
+          Everything is free today, and market pages need no login. Pro will come later for people who need more room. Nobody is charged until they choose it.
         </p>
       </section>
 
@@ -89,7 +81,7 @@ export default function PricingPage() {
             <span className="text-base font-normal text-muted">/mo</span>
           </div>
           <p className="mt-2 text-sm text-muted">
-            For casual market watchers getting started.
+            Open now. An account is only needed for personal features.
           </p>
           <Link
             href="/auth/signup"
@@ -110,8 +102,7 @@ export default function PricingPage() {
         {/* Pro card */}
         <div className="surface-strong relative p-6 ring-1 ring-brand/40">
           <div className="chip chip-brand mb-4">
-            <Crown className="h-3 w-3" />
-            Most popular
+            Coming soon
           </div>
           <div className="num-display flex items-baseline gap-1 text-4xl font-bold tabular-nums">
             ₹{PLANS.pro_monthly.priceMonthly}
@@ -123,7 +114,7 @@ export default function PricingPage() {
               ₹{PLANS.pro_annual.priceAnnual?.toLocaleString("en-IN")}
             </span>
             /yr{" "}
-            <span className="chip chip-accent ml-1 align-middle text-[10px]">
+            <span className="chip chip-accent ml-1 align-middle text-[11px]">
               save 17%
             </span>
           </p>
@@ -131,8 +122,7 @@ export default function PricingPage() {
             href="/auth/signup"
             className="btn-brand mt-5 inline-flex w-full items-center justify-center gap-2"
           >
-            <Sparkles className="h-4 w-4" />
-            Upgrade to Pro
+            Not on sale yet. Start free
           </Link>
           <ul className="mt-6 space-y-3">
             {PRO_FEATURES.map((f) => (
@@ -147,7 +137,7 @@ export default function PricingPage() {
 
       <section>
         <h2 className="num-display mb-4 text-2xl font-bold">
-          Frequently asked
+          Questions
         </h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {FAQ.map((item) => (
@@ -163,10 +153,10 @@ export default function PricingPage() {
 
       <section className="surface-strong relative overflow-hidden p-8 text-center">
         <h2 className="num-display text-2xl font-bold">
-          Try Pro free for the first 30 seconds
+          Every feature is free right now
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
-          That&apos;s how long signup takes. Cancel anytime, no questions.
+          Paid plans have not launched yet. Create an account to use everything at no cost.
         </p>
         <Link
           href="/auth/signup"

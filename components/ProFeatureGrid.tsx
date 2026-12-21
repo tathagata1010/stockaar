@@ -1,7 +1,5 @@
 import Link from "next/link";
-import {
-  Bot, Bell, BarChart3, Flame, AlertTriangle, Mail, Target, Search, Sparkles, LineChart,
-} from "lucide-react";
+import { Bot, Bell, BarChart3, Flame, AlertTriangle, Mail, Target, Search, LineChart } from "lucide-react";
 
 export type ProFeature = {
   icon: React.ReactNode;
@@ -83,12 +81,12 @@ export function ProFeatureCard({
           {feature.icon}
         </div>
         {feature.proOnly && locked && (
-          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warning">
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
             Pro
           </span>
         )}
         {feature.proOnly && !locked && (
-          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-bold text-accent">
             Unlocked
           </span>
         )}
@@ -96,8 +94,8 @@ export function ProFeatureCard({
       <div className="mt-3 text-sm font-semibold">{feature.title}</div>
       <p className="mt-1 text-xs leading-relaxed text-muted">{feature.body}</p>
       {locked && feature.proOnly && (
-        <div className="mt-3 flex items-center gap-1 text-[11px] font-semibold text-warning">
-          <Sparkles className="h-3 w-3" /> Upgrade to unlock
+        <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-warning">
+          Upgrade to unlock
         </div>
       )}
     </div>
@@ -133,7 +131,7 @@ export function MissingOutBanner({ count }: { count: number }) {
           <div className="text-sm font-semibold">
             You&apos;re missing {count} Pro feature{count === 1 ? "" : "s"}.
           </div>
-          <div className="text-[11px] text-muted">
+          <div className="text-xs text-muted">
             AI brief, scorecard, screener, anomalies, hot stocks, unlimited tracking.
           </div>
         </div>

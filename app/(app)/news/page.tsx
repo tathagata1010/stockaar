@@ -6,7 +6,7 @@ import { PageFooter } from "@/components/PageFooter";
 export const revalidate = 900;
 
 export const metadata = {
-  title: "Indian Market News — Latest NSE & BSE Headlines",
+  title: "Indian Market News: Latest NSE and BSE Headlines",
   description: "Latest news from Indian stock markets — NSE, BSE, earnings, IPOs, RBI policy, and global cues that move Indian stocks.",
   alternates: { canonical: "/news" },
   keywords: ["Indian stock market news", "NSE news", "BSE news today", "share market news India"],
@@ -31,13 +31,17 @@ export default async function NewsPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 sm:py-6">
+    <div>
+      <div className="page-head">
+        <h1 className="t-hero">News</h1>
+        <p className="mt-1 text-sm t-mid">Headlines that matter to Indian markets, newest first.</p>
+      </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <main className="min-w-0">
           <NewsFeedClient items={items} />
           <PageFooter kind="news" />
         </main>
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
+        <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
           <NewsSideRail items={news} />
         </aside>
       </div>

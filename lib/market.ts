@@ -119,7 +119,8 @@ export async function getTopMovers(limit = 5): Promise<Movers> {
     NSE_SYMBOLS.map((s) => ({ symbol: s.symbol, exchange: s.exchange })),
   ).catch(() => [] as Quote[]);
 
-  const valid = quotes.filter((q) => Number.isFinite(q.changePct));
+  // Beyond 25% in a day is almost always an unadjusted split or bonus, not a move.
+  const valid = quotes.filter((q) => Number.isFinite(q.changePct) && Math.abs(q.changePct) <= 25);
   const sorted = [...valid].sort((a, b) => b.changePct - a.changePct);
   const movers: Movers = {
     gainers: sorted.slice(0, limit),

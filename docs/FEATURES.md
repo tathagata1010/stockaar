@@ -1,114 +1,56 @@
-# Feature Catalog — Stocksbrew India
+# Feature Catalog
 
-Full Stocksbrew (US) feature parity, adapted for NSE/BSE. Free vs Pro split for monetization.
+What exists, where it lives, and who can see it. Market pages are open to everyone. Personal pages need a login.
 
-## Free tier
-- 3 stocks in watchlist
-- 3 active price alerts
-- Market dashboard (indices, top gainers/losers — limited to top 5)
-- Stock detail page (basic: price, chart, day stats, 52W range)
-- Stock search
+## Find stocks
 
-## Pro tier (₹299/mo or ₹2,999/yr)
-- Unlimited watchlist & alerts
-- Stock Calls (Buy/Hold/Sell algorithmic signals with reasoning)
-- Full Scorecard on every stock (Valuation, Growth, Quality, Momentum)
-- Key Statistics panel (market cap, P/E, EPS, ROE, debt ratios)
-- Why Care Today widget (earnings dates, momentum signals, range position)
-- Analyst Ratings (from Yahoo recommendation trend)
-- Financials (revenue, profit, growth)
-- Ownership / holders (where data available)
-- Stock Screener (filter by P/E, market cap, sector, dividend yield, etc.)
-- Hot Stocks page (curated picks based on momentum + volume)
-- Market Anomalies (volume spikes, gap-ups, 52W breakouts)
-- Daily Newsletter (3-min morning digest)
-- AI Brief — Claude-generated per-stock summary
-- Sector heatmap on dashboard
+| Page | What it does | Main code |
+| --- | --- | --- |
+| `/scans`, `/scans/[id]` | 44 ready-made lists, each with its rule. Price scans also show a track record and who is new this week | `lib/scans.ts`, `lib/price-rules.ts`, `lib/track-record.ts` |
+| `/scans/match` | Every scan one stock passes, and stocks ranked by matches | `lib/scans.ts` |
+| `/screener` | 46 filters, themes, management outlook, typed search in English, Hindi or Hinglish, saved scans | `lib/screen.ts`, `lib/ask-scan.ts` |
+| `/screener?rule=` | Write a rule by hand, or paste one from Screener.in | `lib/formula.ts` |
+| `/themes`, `/themes/[id]` | 33 themes and 7 business groups, from defence to Tata, against the Nifty | `lib/themes.ts`, `lib/theme-data.ts` |
+| `/map` | Every large company as a box, coloured by return or strength | `lib/treemap.ts` |
+| `/hot-stocks`, `/anomalies`, `/trending` | Movers, unusual activity, stocks people are discussing | `lib/market.ts`, `lib/reddit-buzz.ts` |
+| `/stocks`, `/compare/[pair]` | A to Z list, two companies side by side | `lib/compare.ts` |
 
-## Free for all (marketing surface)
-- Landing page
-- Pricing
-- ~50 educational guides on Indian investing (markdown)
-- Sample Stock Calls (1 per week, public)
-- About / legal / contact
+## Understand the market
 
-## Stock Detail page sections (full)
-1. **Header**: symbol, name, exchange, live price (auto-refreshing), day change, "Add to watchlist" / "Set alert" buttons
-2. **Chart**: interactive area chart with 7 time ranges (1D, 5D, 1M, 3M, 6M, 1Y, 5Y)
-3. **Scorecard** (Pro): 4 pillar scores out of 100 — Valuation, Growth, Quality, Momentum + composite
-4. **Why Care Today** (Pro): bullet list of 3–5 signals (earnings date, range position, momentum, volume spike)
-5. **52-Week Range bar**: visual position of current price
-6. **Performance Returns**: 1W, 1M, 3M, 6M, 1Y returns
-7. **Day Statistics**: open, high, low, prev close, volume
-8. **Key Statistics** (Pro): market cap, P/E (trailing + forward), EPS, dividend yield, beta, 52W high/low
-9. **Financials** (Pro): TTM revenue, operating income, net income, YoY growth
-10. **Analyst Ratings** (Pro): consensus + counts (Strong Buy / Buy / Hold / Sell / Strong Sell)
-11. **News** (Pro, future): per-stock news feed
+| Page | What it does | Main code |
+| --- | --- | --- |
+| `/dashboard` | Indices, scans and movers today | `lib/market.ts` |
+| `/market` | Breadth over the past year: how many stocks are behind the index | `lib/technical-universe.ts` |
+| `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |
+| `/sectors`, `/indices/[slug]` | Industry and index pages | `lib/market.ts` |
+| `/results` | Latest quarter against a year ago, for every company | `lib/fundamentals.ts` |
+| `/announcements` | NSE filings sorted by kind, without routine notices | `lib/announcements.ts` |
+| `/concalls` | Every latest earnings call in three lines, with tone, result grade, targets raised or cut, and search across what was said | `lib/concalls.ts`, `lib/guidance/concall.ts` |
+| `/guidance` | Whose management is upbeat or careful, with exact quotes | `lib/outlook.ts`, `lib/guidance/transcripts.ts` |
+| `/calendar`, `/news` | Result dates and IPOs, headlines | `lib/news.ts` |
 
-## Dashboard sections
-1. Indices (Nifty 50, Sensex, Bank Nifty) — large cards
-2. Market open/closed indicator
-3. Top Gainers (Pro: top 10, Free: top 5)
-4. Top Losers (Pro: top 10, Free: top 5)
-5. Hot Stocks (Pro): trending by volume + momentum
-6. Sector Heatmap (Pro): grid showing sector-wise performance
-7. Recently traded (logged-in user's recent views)
+## One stock: `/stock/[symbol]`
 
-## Stock Calls page (Pro)
-- Tabbed view: All / Buy / Hold / Sell
-- Each call shows: stock, signal, target price, reasoning (3 bullets), generated date, historical accuracy (if tracked)
-- Algorithm: combine Scorecard composite + momentum + valuation thresholds
-- "Latest call" badge on stocks where signal changed recently
+Chart, strength and trend, what is going well and what is worth a closer look, quick checks, the latest earnings call (three lines, what happened, what they expect against the call before, growth drivers, admitted problems, questions they did not answer, each line opening to the exact words), results by quarter and year, nine-question health score (Piotroski), full statements and ratios by year, the growth its price assumes, P/E at each year end against today, what management expects with the filings to read, how it compares with a typical company in its sector, announcements, news, AI summary (login), returns against the Nifty, scores, fundamentals, owners, dividends and splits, analysts, about.
 
-## Screener (Pro)
-- Filters: sector, market cap range, P/E range, dividend yield range, 52W range position, change today range
-- Results table with sortable columns
-- "Save screen" feature (per-user saved filters)
+## Tools
 
-## Hot Stocks (Pro)
-- Trending today: top % movers + volume > avg
-- Trending this week
-- Recent IPOs (when we have that data)
-- 52-week high breakouts
-- 52-week low rebounds
+`/tools/returns`, `/tools/priced-in` (reverse DCF), `/tools/sip-calculator`, `/tools/capital-gains-tax-calculator`, `/tools/doctor`, `/tools/portfolio`, `/tools/stock-check`, `/tools/rsi`.
 
-## Market Anomalies (Pro)
-- Volume > 2× 20-day avg
-- Gap up / gap down > 3%
-- New 52W high / low today
-- Stuck in tight range (low volatility)
-- Earnings within 7 days
+`/connect` explains the MCP server at `/api/mcp`, which lets Claude, ChatGPT and other assistants use the scans. It is read-only and returns our own ratings and lists, not a price feed.
 
-## Newsletter (Pro)
-- Sent every weekday 8 AM IST via Resend
-- Content: yesterday's close summary, top mover, anomaly highlights, 1 educational tidbit, 1 watchlist stock movement (personalized)
-- "3 minutes every morning" framing
+## Login needed
 
-## AI Brief (Pro)
-- Per-stock natural language summary
-- Generated via Claude Haiku (cost-efficient)
-- Refreshed weekly per stock or on-demand (rate-limited per user)
-- Cached 24h
-- Format: "What this company does", "Recent performance highlights", "Things to watch"
+`/watchlist` (15 stocks), `/alerts` (15), `/account`, `/read`, `/research`, AI summaries.
 
-## Education (Free, marketing)
-- ~50 markdown articles
-- Topics: how to read a P/E ratio, sector basics, F&O explained, tax on capital gains in India, diversification, ETFs vs MFs, etc.
-- SEO-optimized (each article = landing page for retail Google searches)
+## Plans
 
-## Alerts (Free 3, Pro unlimited)
-- Type: price above target / price below target
-- Delivery: email (Pro: also Telegram in future)
-- Trigger window: market hours only (avoid noise)
-- Cron: every 5 min
+Everything is free while Pro is being prepared. Planned Pro (₹299 a month, ₹2,999 a year): unlimited watchlist and alerts, higher AI limits. Limits live in `PLANS` in `lib/constants.ts`.
 
-## Watchlist enhancements (post-MVP)
-- Multiple categories / lists
-- Drag to reorder
-- Add notes per stock (Pro)
-- Share watchlist (read-only link)
+## Not covered, because it needs paid data
 
-## Disclaimers (required, displayed everywhere)
-- Footer: "For informational purposes only. Not investment advice."
-- Stock Calls page: bold red banner explaining algorithmic nature, no guarantee, past performance, etc.
-- Newsletter footer: same disclaimer + unsubscribe link
+Live concalls, monthly mutual fund holdings, ten-year statements (the free feed has four years), intraday data without delay, and BSE-only companies.
+
+## Required everywhere
+
+Every market page shows *"For informational purposes only. Not investment advice."* through `<PageFooter />` or `<Disclaimer />`.

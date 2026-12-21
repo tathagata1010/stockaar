@@ -1,20 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { signIn, signInWithGoogle, type AuthState } from "../actions";
 
 export default function LoginPage() {
   const [state, formAction] = useActionState<AuthState, FormData>(signIn, null);
+  const [next, setNext] = useState("");
+  useEffect(() => setNext(new URLSearchParams(window.location.search).get("next") ?? ""), []);
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-6">
       <Link href="/" className="mb-8 text-sm text-muted hover:text-fg">← Back</Link>
       <h1 className="text-3xl font-bold">Welcome back</h1>
-      <p className="mt-2 text-muted">Log in to your Stocksbrew account.</p>
+      <p className="mt-2 text-muted">Log in to your Stockaar account.</p>
 
       <form action={signInWithGoogle} className="mt-8">
+        <input type="hidden" name="next" value={next} />
         <button
           type="submit"
           suppressHydrationWarning
@@ -25,11 +28,12 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted">
+      <div className="my-6 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-border" /> or email <span className="h-px flex-1 bg-border" />
       </div>
 
       <form action={formAction} className="space-y-4">
+        <input type="hidden" name="next" value={next} />
         <div>
           <label htmlFor="email" className="block text-sm font-medium">Email</label>
           <input

@@ -58,13 +58,13 @@ export function HeroRangeMini({
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-muted">
+      <div className="mb-1 flex items-center justify-between text-[11px] text-muted">
         <span>Day Range</span>
         <span className="tabular-nums">{clamped.toFixed(0)}%</span>
       </div>
       <div className="relative h-2 w-full overflow-hidden rounded-full bg-bg/60 ring-1 ring-border">
         <div
-          className="absolute inset-y-0 left-0 right-0 bg-gradient-to-r from-danger/40 via-warning/40 to-accent/40"
+          className="absolute inset-y-0 left-0 right-0 bg-border"
         />
         <div
           className={cn(
@@ -74,7 +74,7 @@ export function HeroRangeMini({
           style={{ left: `${clamped}%` }}
         />
       </div>
-      <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-muted">
+      <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums text-muted">
         <span>{formatINR(dayLow)}</span>
         <span>{formatINR(dayHigh)}</span>
       </div>

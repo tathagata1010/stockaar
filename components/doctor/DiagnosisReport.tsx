@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
 import { cn, formatINR, formatPct, formatCompactINR } from "@/lib/utils";
 import { StockLogo } from "@/components/StockLogo";
 import type { Sector } from "@/lib/nse-symbols";
@@ -29,24 +29,23 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
         </div>
       )}
       <section className="surface relative overflow-hidden rounded-2xl p-6 shadow-soft">
-        <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand via-brand-2 to-accent" />
         <div className="grid gap-6 sm:grid-cols-[180px_1fr] sm:items-center">
           <HealthScoreGauge score={diagnosis.health_score} />
           <div>
-            <div className="chip chip-brand mb-2 text-[11px]">
-              <Sparkles className="h-3 w-3" />
+            <div className="chip chip-brand mb-2 text-xs">
+              
               Doctor's note
             </div>
             <p className="text-base italic leading-relaxed text-fg/95 sm:text-lg">
               &ldquo;{diagnosis.doctors_note}&rdquo;
             </p>
             {source === "fallback" && (
-              <p className="mt-3 text-[11px] text-warning">
+              <p className="mt-3 text-xs text-warning">
                 AI doctor unavailable — showing rule-based scan only.
               </p>
             )}
             {source === "cache" && (
-              <p className="mt-3 text-[11px] text-muted">Cached diagnosis (same portfolio, &lt; 6h old).</p>
+              <p className="mt-3 text-xs text-muted">Cached diagnosis (same portfolio, &lt; 6h old).</p>
             )}
           </div>
         </div>
@@ -104,7 +103,7 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/60">
                   <div
-                    className={cn("h-full rounded-full", s.pct > 40 ? "bg-warning" : "bg-brand-gradient")}
+                    className={cn("h-full rounded-full", s.pct > 40 ? "bg-warning" : "bg-brand")}
                     style={{ width: `${Math.min(s.pct, 100)}%` }}
                   />
                 </div>
@@ -117,7 +116,7 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
       <section className="surface overflow-hidden rounded-2xl shadow-soft">
         <div className="overflow-x-auto">
           <div className="min-w-[820px]">
-            <div className="grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-b border-border bg-card/60 px-4 py-3 text-[10px] uppercase tracking-[0.12em] text-muted">
+            <div className="grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-b border-border bg-card/60 px-4 py-3 text-[11px] text-muted">
               <div>Symbol</div>
               <div className="text-right">Qty</div>
               <div className="text-right">Avg</div>
@@ -138,12 +137,12 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
                       <StockLogo symbol={r.symbol} sector={r.sector as Sector} size="sm" animated={false} />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-semibold leading-tight">{r.symbol}</div>
-                        <div className="truncate text-[11px] text-muted leading-tight">{r.sector}</div>
+                        <div className="truncate text-xs text-muted leading-tight">{r.sector}</div>
                       </div>
                     </div>
                     <div className="text-right tabular-nums">{r.qty}</div>
                     <div className="text-right tabular-nums text-muted">{formatINR(r.avg)}</div>
-                    <div className="col-span-4 text-right text-[11px] italic text-muted">
+                    <div className="col-span-4 text-right text-xs italic text-muted">
                       Price unavailable — excluded from totals
                     </div>
                   </div>
@@ -158,7 +157,7 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
                     <StockLogo symbol={r.symbol} sector={r.sector as Sector} size="sm" animated={false} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold leading-tight">{r.symbol}</div>
-                      <div className="truncate text-[11px] text-muted leading-tight">{r.sector}</div>
+                      <div className="truncate text-xs text-muted leading-tight">{r.sector}</div>
                     </div>
                   </div>
                   <div className="text-right tabular-nums">{r.qty}</div>
@@ -174,7 +173,7 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
                       {up ? "+" : ""}
                       {formatCompactINR(r.pl)}
                     </div>
-                    <div className={cn("text-[11px] tabular-nums leading-tight", up ? "text-accent/80" : "text-danger/80")}>
+                    <div className={cn("text-xs tabular-nums leading-tight", up ? "text-accent/80" : "text-danger/80")}>
                       {up ? "▲" : "▼"} {formatPct(r.plPct)}
                     </div>
                   </div>
@@ -199,11 +198,11 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
           {diagnosis.quality_issues.map((q, i) => (
             <li key={i} className="rounded-lg border border-border bg-card/60 p-3">
               <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className="font-mono uppercase">{q.symbol}</span>
+                <span className="font-mono">{q.symbol}</span>
                 <span className="text-muted">·</span>
                 <span>{q.issue}</span>
               </div>
-              <p className="mt-1 text-[11px] text-muted">{q.evidence}</p>
+              <p className="mt-1 text-xs text-muted">{q.evidence}</p>
             </li>
           ))}
         </ul>
@@ -217,10 +216,10 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
           {diagnosis.rebalance_suggestions.map((r, i) => (
             <li key={i} className="rounded-lg border border-brand/30 bg-brand/5 p-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-brand">
-                {r.symbol && <span className="font-mono uppercase">{r.symbol}</span>}
+                {r.symbol && <span className="font-mono">{r.symbol}</span>}
                 <span>{r.action}</span>
               </div>
-              <p className="mt-1 text-[11px] text-fg/80">{r.rationale}</p>
+              <p className="mt-1 text-xs text-fg/80">{r.rationale}</p>
             </li>
           ))}
         </ul>
@@ -246,7 +245,7 @@ function SummaryCard({
   return (
     <div className="surface-strong rounded-2xl p-5 shadow-soft">
       <div className="flex items-center justify-between">
-        <div className="text-[10px] uppercase text-muted">{label}</div>
+        <div className="text-[11px] text-muted">{label}</div>
         {icon && (
           <span
             className={cn(

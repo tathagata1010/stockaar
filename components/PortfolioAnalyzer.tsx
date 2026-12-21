@@ -121,7 +121,7 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
             </section>
 
             {analysis.warnings.length > 0 && (
-              <section className="rounded-lg border border-warning/40 bg-gradient-to-br from-warning/10 to-warning/5 p-4 sm:p-5">
+              <section className="rounded-lg border border-warning/40 bg-border p-4 sm:p-5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-warning">
                   <AlertTriangle className="h-4 w-4" />
                   Concentration warnings
@@ -214,7 +214,7 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
                       <div
                         className={cn(
                           "h-full rounded-full",
-                          s.pct > 40 ? "bg-warning" : "bg-brand-gradient",
+                          s.pct > 40 ? "bg-warning" : "bg-brand",
                         )}
                         style={{ width: `${Math.min(s.pct, 100)}%` }}
                       />
@@ -226,7 +226,7 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
 
             <Link
               href="/tools/doctor"
-              className="surface group relative flex items-center gap-4 overflow-hidden border border-brand/40 bg-gradient-to-br from-brand/10 to-brand-2/5 p-5 transition-colors duration-fast ease-out hover:border-brand"
+              className="surface group relative flex items-center gap-4 overflow-hidden border border-brand/40 bg-bg-2 p-5 transition-colors duration-fast ease-out hover:border-brand"
             >
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand/15 text-brand ring-1 ring-brand/30">
                 <Stethoscope className="h-6 w-6" />

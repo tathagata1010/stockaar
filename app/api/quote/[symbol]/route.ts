@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { symbolParam } from "@/lib/utils";
 import { getQuote } from "@/lib/upstox";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, props: { params: Promise<{ symbol: string }> }) {
   const params = await props.params;
-  const symbol = params.symbol.toUpperCase();
+  const symbol = symbolParam(params.symbol);
   const url = new URL(req.url);
   const exchange = (url.searchParams.get("exchange") === "BSE" ? "BSE" : "NSE") as "NSE" | "BSE";
 

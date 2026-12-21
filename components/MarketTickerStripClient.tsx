@@ -91,7 +91,7 @@ export function MarketTickerStripClient({ initial }: { initial: TickerItem[] }) 
               </>
             );
             const className =
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-hairline/60 bg-surface-1/60 px-2 py-1 text-[11px] transition-colors duration-fast ease-out hover:border-brand/40 hover:bg-surface-1";
+              "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-hairline/60 bg-surface-1/60 px-2 py-1 text-xs transition-colors duration-fast ease-out hover:border-brand/40 hover:bg-surface-1";
             return s.href ? (
               <a key={`${s.symbol}-${i}`} href={s.href} className={className}>
                 {inner}

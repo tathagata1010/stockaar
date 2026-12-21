@@ -27,7 +27,7 @@ export function FreshBadge({ symbol, exchange, price, className }: { symbol: str
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded px-1 py-px text-[9px] font-bold uppercase tabular-nums ring-1",
+        "inline-flex items-center gap-0.5 rounded px-1 py-px text-[11px] font-bold tabular-nums ring-1",
         up ? "bg-accent/15 text-accent ring-accent/30" : "bg-danger/15 text-danger ring-danger/30",
         className,
       )}

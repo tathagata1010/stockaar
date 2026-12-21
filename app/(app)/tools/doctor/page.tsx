@@ -1,12 +1,12 @@
 import { PortfolioDoctor } from "@/components/doctor/PortfolioDoctor";
 import { PageFooter } from "@/components/PageFooter";
-import { Stethoscope, Sparkles } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Portfolio Doctor — AI second opinion on your holdings",
+  title: "Portfolio Doctor: Find Weak Spots in Your Holdings",
   description:
     "Drop a screenshot from Zerodha, Groww, Upstox or Angel One — get a brutally honest, AI-powered diagnosis of your portfolio's risks and concentration in 12 seconds.",
   alternates: { canonical: "/tools/doctor" },
@@ -15,24 +15,15 @@ export const metadata = {
 export default function DoctorPage() {
   return (
     <AppShell>
-      <section className="mesh-hero relative overflow-hidden rounded-3xl border border-hairline-strong bg-card/40 p-4 shadow-e4 sm:p-6 md:p-8 lg:p-10">
+      <section className="page-head">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="chip chip--brand mb-3">
-              <Sparkles className="h-3 w-3" />
-              New · Star feature
-            </div>
-            <h1 className="num-display text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-              Portfolio <span className="text-gradient-animate">Doctor</span>
+            <h1 className="t-hero">
+              Portfolio Doctor
             </h1>
-            <p className="mt-3 max-w-2xl t-caption t-muted sm:text-sm md:text-base">
-              Drop a screenshot from your broker app — Zerodha, Groww, Upstox, Angel One — and get an
-              honest, AI-powered second opinion on your holdings in seconds. Concentration risks, sector
-              tilt, diversification gaps, all in plain English.
+            <p className="mt-1 text-sm t-mid">
+              Upload a screenshot or CSV of your holdings. It looks for heavy concentration, sector tilt and weak spots, and explains them in plain English.
             </p>
-          </div>
-          <div className="hidden h-16 w-16 items-center justify-center rounded-md bg-brand/10 text-brand ring-1 ring-brand/30 sm:flex">
-            <Stethoscope className="h-8 w-8" />
           </div>
         </div>
       </section>

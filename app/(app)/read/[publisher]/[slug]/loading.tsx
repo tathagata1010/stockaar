@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function ReaderLoading() {
   return (
     <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 sm:py-6">
-      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-[11px] text-muted">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted">
         <Link href="/news" className="inline-flex items-center gap-1 hover:text-fg">
           <ArrowLeft className="h-3 w-3" /> News
         </Link>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { collectAnnouncements } from "@/lib/announcements";
 import { crawlOnce } from "@/lib/news/crawler";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const t0 = Date.now();
-  const result = await crawlOnce();
-  return NextResponse.json({ ...result, ms: Date.now() - t0 });
+  const [result, announcements] = await Promise.all([crawlOnce(), collectAnnouncements().catch(() => null)]);
+  return NextResponse.json({ ...result, announcements: announcements?.items.length ?? null, ms: Date.now() - t0 });
 }

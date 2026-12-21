@@ -27,7 +27,7 @@ export function AnalystRatings({
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <h4 className="text-sm font-semibold text-fg">Broker reports</h4>
-              <span className="rounded-full bg-muted/10 px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-border">
+              <span className="rounded-full bg-muted/10 px-2 py-0.5 text-xs font-medium text-muted ring-1 ring-border">
                 {reports.length}
               </span>
               <div className="hidden flex-1 items-center gap-3 text-xs text-muted sm:flex">
@@ -70,7 +70,7 @@ export function AnalystRatings({
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[10px] text-muted">Source: Trendlyne broker reports</p>
+          <p className="mt-3 text-[11px] text-muted">Source: Trendlyne broker reports</p>
         </details>
       )}
     </section>

@@ -12,7 +12,7 @@ export default function SignupPage() {
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-6">
       <Link href="/" className="mb-8 text-sm text-muted hover:text-fg">← Back</Link>
       <h1 className="text-3xl font-bold">Create your account</h1>
-      <p className="mt-2 text-muted">Track 3 stocks free. No card required.</p>
+      <p className="mt-2 text-muted">Track 15 stocks free. No card required.</p>
 
       <form action={signInWithGoogle} className="mt-8">
         <button
@@ -23,9 +23,14 @@ export default function SignupPage() {
           <GoogleMark />
           Continue with Google
         </button>
+        <p className="mt-2 text-center text-xs text-muted">
+          By continuing you confirm you are 18 or older and accept the{" "}
+          <Link href="/terms" className="underline">Terms</Link> and{" "}
+          <Link href="/privacy" className="underline">Privacy Policy</Link>.
+        </p>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted">
+      <div className="my-6 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-border" /> or email <span className="h-px flex-1 bg-border" />
       </div>
 
@@ -47,6 +52,15 @@ export default function SignupPage() {
           />
           <p className="mt-1 text-xs text-muted">At least 8 characters.</p>
         </div>
+
+        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+          <input type="checkbox" name="consent" required className="mt-0.5" />
+          <span>
+            I am 18 or older, I accept the{" "}
+            <Link href="/terms" className="underline">Terms</Link>, and I consent to my data being used as
+            described in the <Link href="/privacy" className="underline">Privacy Policy</Link>.
+          </span>
+        </label>
 
         {state?.error && (
           <div className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">

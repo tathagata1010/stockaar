@@ -155,7 +155,7 @@ FUNDAMENTALS
 - Revenue Growth (YoY): ${fmtPct(f?.revenueGrowth)}, Earnings Growth: ${fmtPct(f?.earningsGrowth)}
 - Dividend Yield: ${fmtPct(f?.dividendYield)}
 
-STOCKSBREW SCORECARD (0-100)
+STOCKAAR SCORECARD (0-100)
 - Composite: ${sc?.composite ?? "n/a"} -> Signal: ${signal ?? "n/a"}
 - Valuation: ${sc?.pillars.valuation.score ?? "n/a"} | Growth: ${sc?.pillars.growth.score ?? "n/a"} | Quality: ${sc?.pillars.quality.score ?? "n/a"} | Momentum: ${sc?.pillars.momentum.score ?? "n/a"}
 

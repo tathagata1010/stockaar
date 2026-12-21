@@ -38,8 +38,9 @@ export function FreshnessStamp({
   return (
     <span
       title={title}
+      suppressHydrationWarning
       className={cn(
-        "font-mono text-[10px] tabular-nums text-muted",
+        "text-xs tabular-nums text-muted",
         className,
       )}
     >

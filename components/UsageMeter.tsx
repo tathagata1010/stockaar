@@ -28,17 +28,17 @@ export function UsageMeter({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+        <div className="flex items-center gap-2 text-xs font-semibold text-muted">
           {icon}
           {label}
         </div>
         {atLimit && (
-          <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-danger">
+          <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[11px] font-bold text-danger">
             Limit reached
           </span>
         )}
         {!atLimit && nearLimit && (
-          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-warning">
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
             Almost full
           </span>
         )}
@@ -53,10 +53,10 @@ export function UsageMeter({
         <div
           className={cn(
             "h-full rounded-full transition-all",
-            unlimited && "bg-gradient-to-r from-brand via-brand-2 to-accent",
+            unlimited && "bg-brand",
             !unlimited && atLimit && "bg-danger",
             !unlimited && !atLimit && nearLimit && "bg-warning",
-            !unlimited && !nearLimit && "bg-gradient-to-r from-brand to-brand-2",
+            !unlimited && !nearLimit && "bg-brand",
           )}
           style={{ width: `${pct}%` }}
         />

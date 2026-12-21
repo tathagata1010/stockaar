@@ -6,11 +6,11 @@ import { useChartTheme } from "@/lib/hooks/useChartTheme";
 type Counts = { strongBuy: number; buy: number; hold: number; sell: number; strongSell: number };
 
 const SLICE_KEYS = [
-  { key: "strongBuy",  label: "Very Positive", tone: "brand2"  },
-  { key: "buy",        label: "Positive",      tone: "accent"  },
-  { key: "hold",       label: "Neutral",       tone: "muted"   },
-  { key: "sell",       label: "Cautious",      tone: "warning" },
-  { key: "strongSell", label: "Very Cautious", tone: "danger"  },
+  { key: "strongBuy",  label: "Very Positive", tone: "accent", opacity: 1 },
+  { key: "buy",        label: "Positive",      tone: "accent", opacity: 0.5 },
+  { key: "hold",       label: "Neutral",       tone: "muted", opacity: 0.6 },
+  { key: "sell",       label: "Cautious",      tone: "danger", opacity: 0.5 },
+  { key: "strongSell", label: "Very Cautious", tone: "danger", opacity: 1 },
 ] as const;
 
 function consensusLabel(mean?: number): string {
@@ -64,7 +64,7 @@ export function AnalystRatingsDonut({
               stroke="none"
               isAnimationActive={false}
             >
-              {slices.map((s) => <Cell key={s.key} fill={s.color} />)}
+              {slices.map((s) => <Cell key={s.key} fill={s.color} fillOpacity={s.opacity} />)}
             </Pie>
             <Tooltip
               contentStyle={tooltipStyle}
@@ -74,9 +74,9 @@ export function AnalystRatingsDonut({
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[10px] uppercase tracking-wide text-muted">Consensus</span>
+          <span className="text-[11px] text-muted">Consensus</span>
           <span className="text-base font-semibold" style={{ color: tone }}>{label}</span>
-          <span className="mt-0.5 text-[10px] text-muted">
+          <span className="mt-0.5 text-[11px] text-muted">
             {recommendation ? recommendation.toFixed(2) : "—"} · {total} analysts
           </span>
         </div>
@@ -88,7 +88,7 @@ export function AnalystRatingsDonut({
           const pct = (c / total) * 100;
           return (
             <li key={d.key} className="flex items-center gap-3">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color, opacity: d.opacity }} />
               <span className="flex-1 truncate text-muted">{d.label}</span>
               <span className="text-xs tabular-nums text-muted">{pct.toFixed(0)}%</span>
               <span className="w-8 text-right font-medium tabular-nums">{c}</span>

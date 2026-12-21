@@ -5,6 +5,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Dynamic route params can arrive percent-encoded, so M&M shows up as M%26M. */
+export function symbolParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw).toUpperCase();
+  } catch {
+    return raw.toUpperCase();
+  }
+}
+
 export function formatINR(n: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -22,9 +31,18 @@ export function formatPct(n: number): string {
 export function formatCompactINR(n: number): string {
   if (!isFinite(n)) return "—";
   const abs = Math.abs(n);
-  if (abs >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+  if (abs >= 1e12) return `₹${(n / 1e12).toFixed(2)} lakh Cr`;
+  if (abs >= 1e7) return `₹${(n / 1e7).toLocaleString("en-IN", { maximumFractionDigits: abs >= 1e9 ? 0 : 2 })} Cr`;
   if (abs >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
   return formatINR(n);
+}
+
+/** Company figures in their reporting currency. Most are rupees; a few exporters report dollars. */
+export function formatMoney(n: number, currency = "INR"): string {
+  if (currency === "INR") return formatCompactINR(n);
+  const abs = Math.abs(n);
+  const [v, unit] = abs >= 1e9 ? [n / 1e9, " bn"] : [n / 1e6, " m"];
+  return `${currency === "USD" ? "US$" : `${currency} `}${v.toFixed(v >= 100 ? 0 : 1)}${unit}`;
 }
 
 export function formatNumber(n: number, digits = 2): string {

@@ -149,6 +149,7 @@ export async function fetchScreenerShareholding(
   try {
     const res = await fetch(`https://www.screener.in/company/${encodeURIComponent(symbol)}/`, {
       headers: { "User-Agent": NSE_UA, Accept: "text/html,*/*" },
+      signal: AbortSignal.timeout(4000),
       next: { revalidate: 0 },
     });
     if (!res.ok) {

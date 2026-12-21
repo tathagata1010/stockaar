@@ -30,6 +30,7 @@ export const STOCK_DOMAINS: Record<string, string> = {
   "M&M": "mahindra.com",
   JSWSTEEL: "jsw.in",
   TATAMOTORS: "tatamotors.com",
+  TMPV: "tatamotors.com",
   TATASTEEL: "tatasteel.com",
   COALINDIA: "coalindia.in",
   NESTLEIND: "nestle.in",

@@ -3,6 +3,8 @@ import { createClient as createServiceClient, type SupabaseClient } from "@supab
 import { getQuotes } from "@/lib/upstox";
 import { get20dAvgVolume } from "@/lib/history-volume";
 import { getStockNews, type NewsItem } from "@/lib/news";
+import { fetchTodayFilings, groupFilingsBySymbol, type Filing } from "@/lib/filings";
+import { evaluateFiling } from "@/lib/alerts/filing-summary";
 import { isMarketOpen } from "@/lib/constants";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
 import { smartAlertEmailHtml, smartAlertEmailSubject } from "@/lib/email/templates/smart-alert";
@@ -18,6 +20,7 @@ export const maxDuration = 60;
 const COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6h per alert
 const FRESH_NEWS_WINDOW_MS = 24 * 60 * 60 * 1000;
 const NEWS_MATERIALITY_THRESHOLD = 7;
+const FILING_MATERIALITY_THRESHOLD = 7;
 
 function isAuthorized(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -83,6 +86,12 @@ export async function GET(req: Request) {
   const quotes = await getQuotes(quoteItems).catch(() => []);
   const quoteMap = new Map(quotes.map((q) => [`${q.exchange}:${q.symbol}`, q]));
 
+  // Fetch today's NSE filings once for the whole run — only if some alert needs them.
+  const needsFilingGlobal = alerts.some((a) => a.parsedTriggers.filing);
+  const filingsBySymbolMap = needsFilingGlobal
+    ? groupFilingsBySymbol(await fetchTodayFilings().catch(() => []))
+    : new Map<string, Filing[]>();
+
   const triggered: { alertId: string; kinds: TriggerKind[]; emailed: boolean }[] = [];
 
   for (const [bucketKey, bucket] of buckets) {
@@ -112,6 +121,24 @@ export async function GET(req: Request) {
       }
     }
 
+    const needsFiling = bucket.alerts.some((a) => a.parsedTriggers.filing);
+    let freshFilings: Filing[] = [];
+    if (needsFiling) {
+      const raw = filingsBySymbolMap.get(quote.symbol) ?? [];
+      // Cap the LLM fan-out per symbol per run — a flood of same-day filings is rare.
+      const evaluated: (Filing | null)[] = await Promise.all(
+        raw.slice(0, 8).map(async (f): Promise<Filing | null> => {
+          const evalRes = await evaluateFiling(f).catch(() => null);
+          return evalRes ? { ...f, summary: evalRes.summary, materiality: evalRes.score } : null;
+        }),
+      );
+      // Only keep filings that cleared the materiality bar — evaluate() also
+      // checks but pre-filtering here keeps noise out of the brief prompt too.
+      freshFilings = evaluated.filter(
+        (f): f is Filing => !!f && (f.materiality ?? 0) >= FILING_MATERIALITY_THRESHOLD,
+      );
+    }
+
     const snapshot = {
       price: quote.lastPrice,
       changePct: quote.changePct,
@@ -126,6 +153,7 @@ export async function GET(req: Request) {
         snapshot,
         freshNews,
         materialityByUrl,
+        freshFilings,
         marketOpen,
         llmAvailable,
         triggered,
@@ -148,11 +176,12 @@ async function processAlert(args: {
   snapshot: { price: number; changePct: number; volume?: number; avg20dVolume?: number };
   freshNews: NewsItem[];
   materialityByUrl: Map<string, MaterialityScore>;
+  freshFilings: Filing[];
   marketOpen: boolean;
   llmAvailable: boolean;
   triggered: { alertId: string; kinds: TriggerKind[]; emailed: boolean }[];
 }) {
-  const { admin, alert, snapshot, freshNews, materialityByUrl, marketOpen, llmAvailable, triggered } = args;
+  const { admin, alert, snapshot, freshNews, materialityByUrl, freshFilings, marketOpen, llmAvailable, triggered } = args;
 
   // Outside market hours: only news triggers run.
   const effectiveTriggers: Triggers = { ...alert.parsedTriggers };
@@ -163,27 +192,29 @@ async function processAlert(args: {
   }
   if (Object.keys(effectiveTriggers).length === 0) return;
 
-  const fired = evaluate(effectiveTriggers, snapshot, freshNews, materialityByUrl);
+  const fired = evaluate(effectiveTriggers, snapshot, freshNews, materialityByUrl, freshFilings);
   if (fired.length === 0) return;
 
-  // News dedup — drop fired news entries we've already emailed for this alert.
-  const newsHashes = fired
-    .filter((f): f is EvalFired & { news: NewsItem } => f.kind === "news" && !!f.news)
-    .map((f) => urlHash(f.news.url));
+  // Content dedup — drop fired news/filing entries we've already emailed for this alert.
+  const hashesToCheck = fired.map(contentHash).filter((h): h is string => !!h);
   let firedAfterDedup: EvalFired[] = fired;
-  if (newsHashes.length > 0) {
+  if (hashesToCheck.length > 0) {
     const { data: priorNotifs } = await admin
       .from("alert_notifications")
       .select("news_url_hash")
       .eq("alert_id", alert.id)
-      .in("news_url_hash", newsHashes);
+      .in("news_url_hash", hashesToCheck);
     const seen = new Set((priorNotifs ?? []).map((p) => p.news_url_hash as string));
-    firedAfterDedup = fired.filter((f) => f.kind !== "news" || !seen.has(urlHash(f.news!.url)));
+    firedAfterDedup = fired.filter((f) => {
+      const h = contentHash(f);
+      return !h || !seen.has(h);
+    });
   }
   if (firedAfterDedup.length === 0) return;
 
   const firedKinds = Array.from(new Set(firedAfterDedup.map((f) => f.kind)));
   const primaryNews = firedAfterDedup.find((f) => f.kind === "news")?.news;
+  const primaryFiling = firedAfterDedup.find((f) => f.kind === "filing")?.filing;
 
   // 6h cooldown per alert: log the suppressed firings so the user sees them in the activity log.
   const lastNotifiedMs = alert.last_notified_at ? Date.parse(alert.last_notified_at) : 0;
@@ -195,7 +226,7 @@ async function processAlert(args: {
         kind: f.kind,
         suppressed: true,
         payload: buildPayload(f, snapshot, alert.parsedTriggers),
-        news_url_hash: f.news ? urlHash(f.news.url) : null,
+        news_url_hash: contentHash(f),
       })),
     );
     triggered.push({ alertId: alert.id, kinds: firedKinds, emailed: false });
@@ -208,6 +239,7 @@ async function processAlert(args: {
     triggerKinds: firedKinds,
     snapshot,
     news: primaryNews,
+    filing: primaryFiling,
   });
 
   const { data: userRes } = await admin.auth.admin.getUserById(alert.user_id);
@@ -224,6 +256,7 @@ async function processAlert(args: {
       snapshot,
       brief,
       news: primaryNews,
+      filing: primaryFiling,
       llmAvailable,
     };
     const sendRes = await sendEmail({
@@ -240,7 +273,7 @@ async function processAlert(args: {
       kind: f.kind,
       brief: emailed ? brief : null,
       payload: buildPayload(f, snapshot, alert.parsedTriggers),
-      news_url_hash: f.news ? urlHash(f.news.url) : null,
+      news_url_hash: contentHash(f),
       suppressed: !emailed,
     })),
   );
@@ -278,5 +311,24 @@ function buildPayload(f: EvalFired, snapshot: { price: number; changePct: number
       materiality: f.materiality ?? null,
     };
   }
+  if (f.kind === "filing" && f.filing) {
+    return {
+      id: f.filing.id,
+      symbol: f.filing.symbol,
+      subject: f.filing.subject,
+      summary: f.filing.summary ?? null,
+      pdfUrl: f.filing.pdfUrl,
+      filedAt: f.filing.filedAt,
+      materiality: f.materiality ?? null,
+    };
+  }
   return {};
+}
+
+// Content-hash for dedup — same column (news_url_hash) is reused generically
+// for any content-addressable trigger kind (news URL, filing id, …).
+function contentHash(f: EvalFired): string | null {
+  if (f.kind === "news" && f.news) return urlHash(f.news.url);
+  if (f.kind === "filing" && f.filing) return urlHash(f.filing.id);
+  return null;
 }

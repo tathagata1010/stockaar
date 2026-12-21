@@ -1,84 +1,28 @@
 import type { Fundamentals } from "@/lib/fundamentals";
 import type { Quote } from "@/lib/upstox";
-import { formatCompactINR, formatNumber, cn } from "@/lib/utils";
-import { Target, IndianRupee, BarChart3, Percent } from "lucide-react";
+import { formatCompactINR, formatINR } from "@/lib/utils";
 
-export function HeroMetrics({
-  fundamentals,
-  quote,
-}: {
-  fundamentals: Fundamentals | null;
-  quote: Quote | null;
-}) {
-  const mcap = Number.isFinite(fundamentals?.marketCap) ? fundamentals!.marketCap : null;
-  const pe = Number.isFinite(fundamentals?.trailingPE) ? fundamentals!.trailingPE : null;
-  const divYld = Number.isFinite(fundamentals?.dividendYield) ? fundamentals!.dividendYield : null;
-  const target = Number.isFinite(fundamentals?.targetMeanPrice) ? fundamentals!.targetMeanPrice : null;
-  const lastPrice = Number.isFinite(quote?.lastPrice) ? quote!.lastPrice : null;
-  const targetUpside = target != null && lastPrice != null && lastPrice > 0
-    ? ((target - lastPrice) / lastPrice) * 100
-    : null;
-
+export function HeroMetrics({ fundamentals: f, quote: q, roce }: { fundamentals: Fundamentals | null; quote: Quote | null; roce?: number | null }) {
+  const show = (v: number | null | undefined, format: (n: number) => string) => (typeof v === "number" && Number.isFinite(v) ? format(v) : "—");
+  const whole = (n: number) => formatINR(Math.round(n)).replace(/\.00$/, "");
+  const range = (lo?: number, hi?: number) => (lo && hi ? `${whole(lo)} – ${whole(hi)}` : "—");
+  const items = [
+    ["Day range", range(q?.dayLow, q?.dayHigh)],
+    ["One-year range", range(q?.yearLow ?? f?.yearLow, q?.yearHigh ?? f?.yearHigh)],
+    ["Market cap", show(f?.marketCap, formatCompactINR)],
+    ["P/E", show(f?.trailingPE, (n) => n.toFixed(1))],
+    ["Dividend yield", show(f?.dividendYield, (n) => `${(n * 100).toFixed(2)}%`)],
+    ["ROE", show(f?.returnOnEquity, (n) => `${(n * 100).toFixed(1)}%`)],
+    ...(typeof roce === "number" ? [["ROCE", `${roce.toFixed(1)}%`]] : []),
+  ];
   return (
-    <div className="grid grid-cols-2 gap-2 text-[11px]">
-      <Metric
-        icon={<IndianRupee className="h-3 w-3" />}
-        label="Mkt Cap"
-        value={mcap != null ? formatCompactINR(mcap) : "—"}
-      />
-      <Metric
-        icon={<BarChart3 className="h-3 w-3" />}
-        label="P/E"
-        value={pe != null ? formatNumber(pe, 1) : "—"}
-      />
-      <Metric
-        icon={<Percent className="h-3 w-3" />}
-        label="Div Yld"
-        value={divYld != null ? `${(divYld * 100).toFixed(2)}%` : "—"}
-      />
-      <Metric
-        icon={<Target className="h-3 w-3" />}
-        label="Target"
-        value={target != null ? formatCompactINR(target) : "—"}
-        accent={targetUpside != null ? (targetUpside >= 0 ? "accent" : "danger") : undefined}
-        sub={targetUpside != null ? `${targetUpside >= 0 ? "+" : ""}${targetUpside.toFixed(1)}%` : undefined}
-      />
-    </div>
-  );
-}
-
-function Metric({
-  icon,
-  label,
-  value,
-  sub,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: "accent" | "danger";
-}) {
-  return (
-    <div className="rounded-lg bg-bg/40 px-2 py-1.5 ring-1 ring-border">
-      <div className="flex items-center gap-1 text-[9px] uppercase tracking-wide text-muted">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-0.5 flex items-baseline gap-1">
-        <span className="font-semibold tabular-nums text-fg">{value}</span>
-        {sub && (
-          <span className={cn(
-            "text-[10px] font-semibold tabular-nums",
-            accent === "accent" && "text-accent",
-            accent === "danger" && "text-danger",
-            !accent && "text-muted",
-          )}>
-            {sub}
-          </span>
-        )}
-      </div>
-    </div>
+    <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap lg:justify-end">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt className="t-label">{label}</dt>
+          <dd className="mt-0.5 whitespace-nowrap text-sm font-medium tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

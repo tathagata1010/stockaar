@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { INDICES } from "@/lib/market";
 import { getAllArticles } from "@/lib/learn";
-import { siteUrl } from "@/lib/seo";
-
-const SITE_URL = siteUrl();
+import { SCANS } from "@/lib/scans";
+import { THEMES } from "@/lib/themes";
+import { sitemapUrl } from "@/lib/seo";
+import { POPULAR_COMPARISONS, compareSlug } from "@/lib/compare";
 
 const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { path: "/", changeFrequency: "daily", priority: 1.0 },
@@ -18,6 +19,24 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/news", changeFrequency: "hourly", priority: 0.6 },
   { path: "/calendar", changeFrequency: "daily", priority: 0.5 },
   { path: "/trending", changeFrequency: "hourly", priority: 0.6 },
+  { path: "/stocks", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/concalls", changeFrequency: "daily", priority: 0.9 },
+  { path: "/themes", changeFrequency: "daily", priority: 0.9 },
+  { path: "/tools/priced-in", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/map", changeFrequency: "daily", priority: 0.8 },
+  { path: "/market", changeFrequency: "daily", priority: 0.8 },
+  { path: "/week", changeFrequency: "daily", priority: 0.8 },
+  { path: "/results", changeFrequency: "daily", priority: 0.8 },
+  { path: "/announcements", changeFrequency: "hourly", priority: 0.7 },
+  { path: "/connect", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/scans", changeFrequency: "daily", priority: 0.9 },
+  { path: "/scans/match", changeFrequency: "daily", priority: 0.7 },
+  { path: "/tools/returns", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/compare", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/guidance", changeFrequency: "daily", priority: 0.6 },
+  { path: "/tools/sip-calculator", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/tools/capital-gains-tax-calculator", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/tools/doctor", changeFrequency: "monthly", priority: 0.6 },
   { path: "/tools/portfolio", changeFrequency: "monthly", priority: 0.5 },
   { path: "/tools/rsi", changeFrequency: "monthly", priority: 0.5 },
   { path: "/tools/stock-check", changeFrequency: "monthly", priority: 0.5 },
@@ -30,26 +49,34 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((r) => ({
-    url: `${SITE_URL}${r.path}`,
-    lastModified: now,
+    url: sitemapUrl(r.path),
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
 
   const stockEntries: MetadataRoute.Sitemap = NSE_SYMBOLS.map((s) => ({
-    url: `${SITE_URL}/stock/${s.symbol}`,
-    lastModified: now,
+    url: sitemapUrl(`/stock/${s.symbol}`),
     changeFrequency: "hourly",
     priority: 0.7,
   }));
 
   const indexEntries: MetadataRoute.Sitemap = INDICES.map((i) => ({
-    url: `${SITE_URL}/indices/${i.slug}`,
-    lastModified: now,
+    url: sitemapUrl(`/indices/${i.slug}`),
     changeFrequency: "hourly",
+    priority: 0.8,
+  }));
+
+  const compareEntries: MetadataRoute.Sitemap = POPULAR_COMPARISONS.map(([a, b]) => ({
+    url: sitemapUrl(`/compare/${compareSlug(a, b)}`),
+    changeFrequency: "daily",
+    priority: 0.6,
+  }));
+
+  const themeEntries: MetadataRoute.Sitemap = THEMES.map((t) => ({ url: sitemapUrl(`/themes/${t.id}`), changeFrequency: "daily", priority: 0.8 }));
+  const scanEntries: MetadataRoute.Sitemap = SCANS.map((s) => ({
+    url: sitemapUrl(`/scans/${s.id}`),
+    changeFrequency: "daily",
     priority: 0.8,
   }));
 
@@ -57,12 +84,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const articles = await getAllArticles();
     learnEntries = articles.map((a) => ({
-      url: `${SITE_URL}/learn/${a.slug}`,
-      lastModified: a.publishedAt ? new Date(a.publishedAt) : now,
+      url: sitemapUrl(`/learn/${a.slug}`),
+      lastModified: a.publishedAt ? new Date(a.publishedAt) : undefined,
       changeFrequency: "monthly",
       priority: 0.6,
     }));
   } catch {}
 
-  return [...staticEntries, ...indexEntries, ...stockEntries, ...learnEntries];
+  return [...staticEntries, ...indexEntries, ...themeEntries, ...scanEntries, ...stockEntries, ...compareEntries, ...learnEntries];
 }

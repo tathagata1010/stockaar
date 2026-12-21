@@ -1,9 +1,7 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { MarketTickerStripAsync } from "@/components/MarketTickerStrip";
 import { NavProgress } from "@/components/NavProgress";
 import { PageTransition } from "@/components/anim/PageTransition";
 import { Toaster } from "@/components/Toaster";
@@ -12,20 +10,20 @@ import { AgentFab } from "@/components/agent/AgentFab";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.user) redirect("/auth/login");
-  const user = session.user;
+  // Market pages are public; personal routes are gated in lib/supabase/middleware.ts.
+  const email = session?.user?.email ?? null;
+  const showAgent = !!session?.user || process.env.NODE_ENV !== "production";
 
   return (
-    <div className="min-h-screen" style={{ ["--app-sticky-top" as string]: "100px" }}>
+    <div className="min-h-screen pb-16 lg:pb-0" style={{ ["--app-sticky-top" as string]: "56px" }}>
       <Suspense fallback={null}><NavProgress /></Suspense>
-      <MarketTickerStripAsync />
-      <Header email={user.email ?? ""} />
-      <div className="mx-auto max-w-[1520px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <Header email={email} />
+      <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
         <PageTransition>{children}</PageTransition>
       </div>
       <Footer />
       <Toaster />
-      <AgentFab />
+      {showAgent && <AgentFab />}
     </div>
   );
 }

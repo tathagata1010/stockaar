@@ -226,26 +226,45 @@ flowchart LR
         T3["market news — 15m"]
         T4["stock news — 30m"]
         T5["IPO snapshot — 30m"]
-        T6["universe envelope — soft 10m / hard 24h"]
+        T6["universe snapshot — soft 10m / hard 24h"]
+        T8["technicals snapshot — hard 72h"]
+        T9["announcements archive — 14 days"]
         T7["inst-flows agg — 24h, refreshed by cron"]
     end
 ```
 
 **Key invariant:** every external call is wrapped in a Redis-cached helper, and every helper is wrapped in `React.cache()`. This collapses N concurrent RSC reads of the same symbol within one request into a single network call — and amortises the cost across requests via Redis. Cron jobs keep Redis warm so user traffic almost always hits cache.
 
+### Market snapshots
+
+Scans, the screener, the map, market health and the connector never call Yahoo. They read two prepared snapshots, so a thousand visitors cost the same as one:
+
+| Snapshot | Holds | Built by |
+| --- | --- | --- |
+| `universe` | Price and reported figures for 750 companies | `warm-universe` |
+| `technicals` | Two years of prices reduced to returns, averages, strength ratings, market breadth and scan track records | `warm-technicals` |
+
+`lib/snapshot-store.ts` looks in memory first (30 minutes), then Redis (compressed), then local disk. Memory comes first because re-reading megabytes every few minutes would use up a free Redis plan's monthly bandwidth. `lib/scan-data.ts` runs the 33 scans once per snapshot and shares the answer.
+
+Announcements use the same store. NSE's public feed only holds one day, so the 14-day archive exists only if the job keeps running.
+
 ---
 
-## 6. Cron Calendar (vercel.json)
+## 6. Cron Calendar
+
+`vercel.json` is empty, so an outside scheduler calls these. See [LAUNCH.md](LAUNCH.md) for the header they need.
 
 | Cron | Schedule (UTC) | IST window | What it does |
 | --- | --- | --- | --- |
-| `warm-universe` | `*/8 3-11 * * 1-5` | 08:30–17:00 weekdays | Full rebuild of 200 symbols → Redis |
+| `warm-universe` | `*/8 3-11 * * 1-5` | 08:30–17:00 weekdays | Rebuild the universe snapshot |
+| `warm-technicals` | hourly, 4-11 UTC, weekdays | market hours and once after close | Rebuild the technicals snapshot |
+| `crawl-news` | hourly | always | Headlines, and new NSE announcements |
 | `check-alerts` | `*/5 4-10 * * 1-5` | 09:30–16:00 weekdays | Fan-out quote check, fire emails on hit |
 | `daily-brief` | `30 3 * * 1-5` | 09:00 weekdays | Build newsletter HTML, send via Resend |
 | `inst-flows` | `37 13 * * 1-5` | 19:07 weekdays | Pull NSE bulk + block CSV → classify → agg |
 | `reddit-buzz` | `*/14 * * * *` | always | Score Reddit + news mentions per symbol |
 
-Every cron handler verifies `Authorization: Bearer ${CRON_SECRET}` — Vercel injects this automatically.
+Every cron handler verifies `Authorization: Bearer ${CRON_SECRET}`.
 
 ---
 

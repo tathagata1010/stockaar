@@ -177,30 +177,11 @@ export type SymbolEntry = {
 export const NSE_SYMBOLS: SymbolEntry[] = [
 `;
 
-const footer = `
-];
-
-export const ALL_SECTORS: Sector[] = [
-  "IT", "Banks", "NBFC", "Auto", "Pharma", "FMCG", "Energy", "Metals",
-  "Telecom", "Cement", "Power", "Insurance", "Consumer", "Realty",
-  "Capital Goods", "Chemicals", "Infrastructure", "Media", "Logistics",
-  "Textiles", "Agri", "Other",
-];
-
-export function searchSymbols(query: string, limit = 10): SymbolEntry[] {
-  const q = query.trim().toUpperCase();
-  if (!q) return [];
-  return NSE_SYMBOLS.filter(
-    (s) => s.symbol.startsWith(q) || s.name.toUpperCase().includes(q),
-  ).slice(0, limit);
-}
-
-export function allIndustries(): string[] {
-  const set = new Set<string>();
-  for (const s of NSE_SYMBOLS) if (s.industry) set.add(s.industry);
-  return [...set].sort();
-}
-`;
+// Everything after the list (sectors, search) is written by hand, so it is carried over as it stands.
+const current = fs.readFileSync(OUT_PATH, "utf8").replace(/\r\n/g, "\n");
+const tailAt = current.indexOf("export const ALL_SECTORS");
+if (tailAt < 0) throw new Error("ALL_SECTORS not found in the current file; refusing to overwrite it");
+const footer = `\n];\n\n${current.slice(tailAt)}`;
 
 const body = entries.map(renderEntry).join("\n");
 fs.writeFileSync(OUT_PATH, header + body + footer, "utf8");

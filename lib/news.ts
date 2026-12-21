@@ -1,3 +1,4 @@
+import { mentions } from "./mentions";
 import { redis } from "./redis";
 import { YAHOO_UA } from "./yahoo-auth";
 import { yahooFetch } from "./yahoo/client";
@@ -163,27 +164,6 @@ function dedupe(items: NewsItem[]): NewsItem[] {
   return out;
 }
 
-function buildAliases(symbol: string, name: string): string[] {
-  const stop = new Set(["india", "limited", "ltd", "ltd.", "the", "of", "and", "&", "company", "corp", "corporation", "industries", "industry"]);
-  const tokens = name
-    .split(/[\s.&]+/)
-    .map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, ""))
-    .filter((t) => t.length > 2 && !stop.has(t));
-  const aliases = new Set<string>([symbol.toLowerCase(), name.toLowerCase()]);
-  for (const t of tokens) aliases.add(t);
-  return [...aliases];
-}
-
-/** Strict per-stock relevance: title must mention symbol OR a meaningful company-name token. */
-function isAboutStock(title: string, aliases: string[]): boolean {
-  const t = title.toLowerCase();
-  for (const a of aliases) {
-    if (a.length < 3) continue;
-    if (t.includes(a)) return true;
-  }
-  return false;
-}
-
 // ---------- Source: Yahoo Finance search ----------
 // Yahoo is the only remaining external source. Bing and Google News were removed
 // because their RSS wraps every URL in a search redirect — the reader page ends
@@ -225,26 +205,18 @@ export async function getStockNews(
   exchange: "NSE" | "BSE" = "NSE",
   limit = 12,
 ): Promise<NewsItem[]> {
-  const key = `stock-news:${exchange}:${symbol}:v10`;
+  const key = `stock-news:${exchange}:${symbol}:v11`;
   const cached = await redis.get<NewsItem[]>(key).catch(() => null);
   if (cached) return enrich(cached.slice(0, limit));
 
   // Crawler-first: continuous publisher RSS ingest is the primary source.
   const fromCrawler = await fromCrawlerTicker(symbol, Math.max(limit * 2, 24)).catch((): NewsItem[] => []);
 
-  const meta = NSE_SYMBOLS.find((s) => s.symbol === symbol);
-  const companyName = meta?.name ?? symbol;
-  const aliases = buildAliases(symbol, companyName);
-
-  // Yahoo is a supplemental source. It often returns global market noise for
-  // small-caps that have no dedicated Yahoo news feed — never show that noise.
-  // Only include Yahoo items whose title actually mentions the symbol or a
-  // company-name token. Better to show fewer stories than off-topic ones.
   const external = await fromYahoo(symbol, exchange).catch((): NewsItem[] => []);
-  const relevantExternal = external.filter((n) => isAboutStock(n.title, aliases));
-
-  const final: NewsItem[] = [...fromCrawler, ...relevantExternal];
-  const deduped = dedupe(final).sort((a, b) => b.publishedAt - a.publishedAt);
+  // Both sources tag loosely: one shared word put Tata Steel stories on the TCS page.
+  // A headline must name this company. Fewer stories beat off-topic ones.
+  const about = [...fromCrawler, ...external].filter((n) => mentions(symbol, n.title));
+  const deduped = dedupe(about).sort((a, b) => b.publishedAt - a.publishedAt);
 
   await redis.set(key, deduped, { ex: STOCK_TTL }).catch(() => {});
   return enrich(deduped.slice(0, limit));
@@ -252,14 +224,15 @@ export async function getStockNews(
 
 /** General Indian market news (not tied to one stock). For the /news page. */
 export async function getMarketNews(limit = 40): Promise<NewsItem[]> {
-  const key = `market-news:v7`;
+  const key = `market-news:v8`;
   const cached = await redis.get<NewsItem[]>(key).catch(() => null);
   if (cached) return enrich(cached.slice(0, limit));
 
   // Crawler-first: continuous publisher ingest is the primary source.
   const fromCrawler = await fromCrawlerMarket(Math.max(limit * 2, 80)).catch((): NewsItem[] => []);
 
-  const deduped = dedupe(fromCrawler).sort((a, b) => b.publishedAt - a.publishedAt);
+  // US regulatory filings ("Form 4 ... For: 15 December") arrive on the same feeds and mean nothing to an Indian investor.
+  const deduped = dedupe(fromCrawler.filter((n) => !/^Form\s.+\sFor:\s/i.test(n.title))).sort((a, b) => b.publishedAt - a.publishedAt);
 
   await redis.set(key, deduped, { ex: MARKET_TTL }).catch(() => {});
   return enrich(deduped.slice(0, limit));

@@ -1,20 +1,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getRecentGuidance, type GuidanceFeedRow } from "@/lib/guidance";
+import { getOutlooks } from "@/lib/outlook";
+import { OUTLOOKS } from "@/lib/outlook-view";
 import { PageFooter } from "@/components/PageFooter";
 import { InPageSearch } from "@/components/InPageSearch";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
 import { LiveGuidancePing } from "@/components/guidance/LiveGuidancePing";
-import { Sparkles, TrendingUp, TrendingDown, Minus, Shuffle, ExternalLink, Clock, FileText } from "lucide-react";
+import { FileText, TrendingUp, TrendingDown, Minus, Shuffle, ExternalLink, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 120;
 
 export const metadata = {
-  title: "Concall Guidance Tracker — What Indian CEOs Just Said",
+  title: "Management Guidance Tracker: What Indian Companies Expect",
   description:
-    "Forward-looking management guidance from NSE & BSE concall transcripts and investor presentations — extracted verbatim and indexed for retail investors.",
+    "What Indian companies told investors to expect, quoted word for word from their call transcripts and presentations. See whose management is upbeat and whose is cautious.",
   alternates: { canonical: "/guidance" },
   keywords: [
     "concall guidance India",
@@ -51,6 +53,29 @@ type StockGroup = {
   counts: Record<Direction, number>;
 };
 
+/** How many companies sound upbeat or careful, each a link to the list. */
+async function OutlookSummary() {
+  const all = Object.values(await getOutlooks());
+  if (!all.length) return null;
+  return (
+    <section className="mb-10">
+      <p className="text-lg">We read the latest call or presentation of <b>{all.length}</b> companies. This is how their management sounded.</p>
+      <ul className="mt-4 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4">
+        {OUTLOOKS.map((o) => (
+          <li key={o.value}>
+            <Link href={`/screener?outlook=${o.value}`} className="group block">
+              <span className="text-2xl font-semibold tabular-nums">{all.filter((x) => x.view === o.value).length}</span>
+              <span className="block font-medium underline-offset-4 group-hover:underline">{o.label}</span>
+              <span className="block text-sm t-muted">{o.means}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 t-caption">A confident tone is not a result. <Link href="/concalls" className="underline underline-offset-4">See every call in three lines</Link>, or open a stock for the exact words.</p>
+    </section>
+  );
+}
+
 export default async function GuidancePage(props: { searchParams: Promise<{ dir?: string; q?: string }> }) {
   const searchParams = await props.searchParams;
   const dirParam = (searchParams.dir ?? "").toLowerCase();
@@ -58,19 +83,16 @@ export default async function GuidancePage(props: { searchParams: Promise<{ dir?
   const query = (searchParams.q ?? "").trim();
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <main>
       <LiveGuidancePing />
-      <header className="mb-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-[11px] font-semibold text-brand">
-          <Sparkles className="h-3 w-3" />
-          New · Star feature
-        </div>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Guidance Tracker</h1>
-        <p className="mt-2 max-w-2xl t-body t-muted">
-          What Indian listed-company management is <em className="not-italic font-semibold text-fg">actually saying</em> about the future — extracted verbatim from concall transcripts, investor presentations, and corporate filings. One card per stock; all recent signals merged.
-        </p>
+      <header className="page-head">
+        <h1 className="t-hero">Management guidance</h1>
+        <p className="mt-1 text-sm t-mid">What companies told investors to expect, quoted from their own filings and calls.</p>
       </header>
 
+      <Suspense fallback={<div className="mb-10 h-40 rounded-lg shimmer" />}><OutlookSummary /></Suspense>
+
+      <h2 className="mb-3 t-h2">Latest statements</h2>
       <div className="mb-4 max-w-xl">
         <InPageSearch
           placeholder="Filter by company, symbol, metric or quoted phrase…"
@@ -120,7 +142,7 @@ function FilterChip({ href, active, label, tone }: { href: string; active: boole
       className={cn(
         "rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-fast ease-out",
         active
-          ? tone ?? "border-brand/50 bg-brand/15 text-brand shadow-e4"
+          ? tone ?? "border-brand/50 bg-brand/15 text-brand"
           : "border-hairline bg-card/60 t-muted hover:border-brand/40 hover:text-fg",
       )}
     >
@@ -137,7 +159,6 @@ async function Feed({ direction, query }: { direction?: Direction; query: string
   if (rows.length === 0) {
     return (
       <div className="surface relative overflow-hidden p-10 text-center">
-        <div className="bar-accent" data-tone="neutral" />
         <FileText className="mx-auto mb-3 h-8 w-8 t-muted" />
         <p className="text-sm font-medium text-fg">No guidance signals yet</p>
         <p className="mt-1 t-caption t-muted">
@@ -229,7 +250,6 @@ function StockCard({ group, query }: { group: StockGroup; query: string }) {
 
   return (
     <article className="surface group relative overflow-hidden p-5">
-      <div className="bar-accent" data-tone="neutral" />
       <div className="relative flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -241,7 +261,7 @@ function StockCard({ group, query }: { group: StockGroup; query: string }) {
           {group.companyName && (
             <span className="truncate text-xs t-muted">· {highlight(group.companyName, query)}</span>
           )}
-          <span className={cn("ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ring-white/5", meta.tone)}>
+          <span className={cn("ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-white/5", meta.tone)}>
             <Icon className="h-3 w-3" />
             {meta.label}
           </span>
@@ -278,7 +298,7 @@ function SignalLine({ row, query }: { row: GuidanceFeedRow; query: string }) {
         </span>
         <blockquote className="italic text-fg/90">&ldquo;{highlight(row.quote, query)}&rdquo;</blockquote>
       </div>
-      <div className="mt-1 ml-6 flex flex-wrap items-center gap-1.5 text-[11px]">
+      <div className="mt-1 ml-6 flex flex-wrap items-center gap-1.5 text-xs">
         <Chip>{capital(row.metric)}</Chip>
         {row.value_text && <Chip>{row.value_text}</Chip>}
         {row.timeframe && <Chip>{row.timeframe}</Chip>}
@@ -337,7 +357,6 @@ function Skeleton() {
     <ul className="max-h-[78vh] space-y-3 overflow-y-auto pr-1">
       {[...Array(6)].map((_, i) => (
         <li key={i} className="surface relative h-40 animate-pulse overflow-hidden p-5">
-          <div className="bar-accent" data-tone="neutral" style={{ opacity: 0.4 }} />
         </li>
       ))}
     </ul>

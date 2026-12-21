@@ -34,7 +34,7 @@ export function RedFlagCard({ flag }: { flag: RedFlag }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h4 className="text-sm font-semibold text-fg">{flag.title}</h4>
-            <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", meta.chip)}>
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", meta.chip)}>
               {flag.severity}
             </span>
           </div>
@@ -44,7 +44,7 @@ export function RedFlagCard({ flag }: { flag: RedFlag }) {
               {flag.affected_symbols.map((s) => (
                 <span
                   key={s}
-                  className="rounded-full bg-bg-2 px-2 py-0.5 text-[10px] font-mono uppercase ring-1 ring-border"
+                  className="rounded-full bg-bg-2 px-2 py-0.5 text-[11px] font-mono ring-1 ring-border"
                 >
                   {s}
                 </span>

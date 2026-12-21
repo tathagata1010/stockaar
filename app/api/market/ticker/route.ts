@@ -16,7 +16,7 @@ const TICKER_SYMBOLS: { symbol: string; exchange: "NSE" | "BSE" }[] = [
   { symbol: "BAJFINANCE", exchange: "NSE" },
   { symbol: "MARUTI", exchange: "NSE" },
   { symbol: "WIPRO", exchange: "NSE" },
-  { symbol: "TATAMOTORS", exchange: "NSE" },
+  { symbol: "TMPV", exchange: "NSE" },
   { symbol: "ADANIENT", exchange: "NSE" },
 ];
 

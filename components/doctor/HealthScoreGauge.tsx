@@ -48,12 +48,12 @@ export function HealthScoreGauge({ score, size = 160 }: Props) {
             format={(n) => Math.round(n).toString()}
             className={cn("num-display text-4xl font-bold tabular-nums", tone.text)}
           />
-          <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted">/ 100</div>
+          <div className="mt-0.5 text-[11px] text-muted">/ 100</div>
         </div>
       </div>
       <span
         className={cn(
-          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
+          "rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
           tone.text,
           "bg-card/60",
         )}
