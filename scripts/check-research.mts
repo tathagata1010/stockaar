@@ -5,6 +5,12 @@ import { changeAgrees, checkConcall, concallParts, congratulations, expectations
 import { inShort } from "../lib/in-short";
 import { fromCalls } from "../lib/outlook";
 import { resultQuality } from "../lib/result-quality";
+import { debtFact, priceFact, quarterName, resultsFact } from "../lib/ai/facts";
+import { resultsInWords } from "../lib/results-in-words";
+import { peerGroup, tableGroup } from "../lib/peer-group";
+import { paidYield } from "../lib/fundamentals";
+import { atAGlance } from "../lib/at-a-glance";
+import { FEATURES, NEXT, featureOf } from "../lib/journeys";
 import { companyMetrics, healthTests, magicRanks } from "../lib/company-metrics";
 import { FIELDS, MAX_RULE, readRule } from "../lib/formula";
 import { forwardPassages, isQuestion, squash, toSignals } from "../lib/guidance/transcripts";
@@ -193,6 +199,108 @@ assert(short.watch.some((x) => x.text === "Its price assumes 45% growth a year; 
 assert(short.good.length <= 4 && short.watch.length <= 4);
 assert(!inShort({ f: null, m: { profit3: 206, implied: 13 } as never, t: null, outlook: null, sector: "Power" }).good.length, "growth from a tiny base is not called growth");
 assert.deepEqual(inShort({ f: null, m: null, t: null, outlook: null, sector: "Banks" }), { good: [], watch: [] });
+
+// --- facts handed to the AI are worked out first
+const qn = (iso: string) => quarterName(new Date(iso));
+assert.deepEqual([qn("2026-06-30"), qn("2026-09-30"), qn("2026-12-31"), qn("2027-03-31")], ["Q1 FY27", "Q2 FY27", "Q3 FY27", "Q4 FY27"]);
+assert.equal(priceFact({ lastPrice: 301, yearHigh: 410, yearLow: 253 }, null), "The price of ₹301 is in the lower part of its 52-week range: 27% below the high of ₹410 and 19% above the low of ₹253.");
+assert.match(priceFact({ lastPrice: 2540, yearHigh: 3350, yearLow: 1977 }, null)!, /in the middle of its 52-week range: 24% below/);
+assert.equal(debtFact({ debtToEquity: 7 } as never, false), "It owes ₹7 for every ₹100 of shareholders' money, which is low.");
+assert.match(debtFact(null, true)!, /Borrowing is this company's business/);
+assert.equal(resultsFact({ revenueGrowth: -0.05, earningsGrowth: 0.2 } as never), "In the latest quarter: against the same quarter a year earlier, sales fell 5.0% and profit rose 20%.");
+assert.equal(resultsFact(null), null);
+assert.equal(resultsFact({ quarters: [{ end: "2026-09-30", sales: 1, profit: 1 }], revenueGrowth: 0.112, earningsGrowth: 0.15 } as never, Date.parse("2026-12-21")), "The latest results are for the quarter that ended in Sep 2026 (Q2 FY27). Against the same quarter a year earlier, sales rose 11% and profit rose 15%. The next results will be for the quarter ending Dec 2026 (Q3 FY27).");
+
+// --- companies are compared with the same line of business, never an unrelated sector
+{
+  const titan = peerGroup("TITAN")!;
+  assert.equal(titan.level, "industry");
+  assert.ok(titan.members.includes("KALYANKJIL") && !titan.members.includes("INDIGO") && !titan.members.includes("ASIANPAINT"));
+  assert.ok(!peerGroup("INDIGO")!.members.includes("TITAN"));
+  assert.ok(peerGroup("ASIANPAINT")!.members.includes("BERGEPAINT"));
+  assert.ok(peerGroup("HDFCBANK")!.members.includes("ICICIBANK"));
+  // An online tutor has no listed peer among the 750: no group, rather than "Consumer".
+  const pw = tableGroup("PWL");
+  assert.ok(!pw || pw.level !== "sector");
+  assert.ok(!pw || !pw.members.includes("TITAN"));
+}
+
+// --- dividend yield is what was paid in the past year, not a forecast from one payment
+{
+  const now = Date.parse("2026-12-22");
+  const day = 86_400_000;
+  const actions = { dividends: [{ date: now - 40 * day, amount: 10.25 }, { date: now - 100 * day, amount: 5.25 }, { date: now - 140 * day, amount: 5.5 }, { date: now - 300 * day, amount: 5.5 }, { date: now - 410 * day, amount: 10.25 }], splits: [], updatedAt: now };
+  // Price 384.6 (P/E 7.5 times earnings of 51.28): 26.5 paid in the year is 6.9%.
+  assert.equal(paidYield(actions, { trailingPE: 7.5, trailingEps: 51.28 }, now)!.toFixed(3), "0.069");
+  // No history (the request may have failed) or no price: keep Yahoo's figure.
+  assert.equal(paidYield({ ...actions, dividends: [] }, { trailingPE: 7.5, trailingEps: 51.28 }, now), null);
+  assert.equal(paidYield(actions, { trailingPE: undefined, trailingEps: 51.28 }, now), null);
+}
+
+// --- every page leads on to three others, never back to itself
+{
+  const self: Record<string, string> = { scans: "scans", scan: "scans", "scan-match": "scans", screener: "screener", map: "map", compare: "compare", "compare-pair": "compare", concalls: "concalls", results: "results", market: "market", themes: "themes", theme: "themes", doctor: "doctor", returns: "returns", watchlist: "watchlist", alerts: "alerts" };
+  for (const [page, steps] of Object.entries(NEXT)) {
+    assert.equal(steps.length, 3, `${page} has ${steps.length} next steps`);
+    assert.equal(new Set(steps.map((x) => x.to)).size, 3, `${page} repeats a step`);
+    for (const st of steps) {
+      assert.ok(FEATURES.some((f) => f.id === st.to), `${page} points to unknown ${st.to}`);
+      assert.notEqual(st.to, self[page], `${page} sends people back to itself`);
+      assert.ok(st.why.length > 10 && !st.why.endsWith("."), `${page}: ${st.why}`);
+    }
+  }
+  assert.equal(featureOf("/stock/TCS"), "stock");
+  assert.equal(featureOf("/scans/fast-growers"), "scans");
+  assert.equal(featureOf("/tools/doctor"), "doctor");
+  assert.equal(featureOf("/news"), null);
+}
+
+// --- the six answers at the top of a stock page
+{
+  const base = { niftyR3m: 5, outlook: null, call: null, lender: false };
+  const m = { sales3: 12, profit3: 18, cash: 95, implied: 14, icov: 12 } as never;
+  const f = { profitMargin: 0.12, earningsGrowth: 0.2, trailingPE: 30, debtToEquity: 20 } as never;
+  const t = { strength: 80, r3m: 9, stage: "rising" } as never;
+  const a = atAGlance({ ...base, f, m, t, peers: { pe: [20, 25, 40, 50], group: "Paints" } });
+  const by = (q: string) => a.find((x) => x.question === q)!;
+  assert.equal(by("Is the business growing?").answer, "Over three years, sales grew 12% a year and profit grew 18% a year. Last quarter's profit: +20% on a year earlier.");
+  assert.equal(by("Is the business growing?").good, true);
+  assert.equal(by("Is the price high?").answer, "P/E 30 against 33 for a typical company in Paints: cheaper than 2 of 4. The price assumes profit grows 14% a year; it grew 18% over three years.");
+  assert.equal(by("Is the price high?").good, true);
+  assert.equal(by("Does it owe too much?").good, true);
+  assert.equal(a.length, 6);
+  // A tiny base and a loss read sensibly, and a lender has no debt question.
+  const odd = atAGlance({ ...base, f: { profitMargin: -0.05 } as never, m: { sales3: 10, profit3: 206, cash: 90, implied: 13 } as never, t: null, peers: null });
+  assert.match(odd[0].answer, /profit more than doubled each year, from a small base/);
+  assert.equal(odd.find((x) => x.question === "Is the profit real?")!.answer, "Is losing money.");
+  assert.ok(!/assumes/.test(odd.find((x) => x.question === "Is the price high?")!.answer));
+  assert.ok(!atAGlance({ ...base, lender: true, f, m, t, peers: null }).some((x) => x.question === "Does it owe too much?"));
+}
+
+// --- results told in plain words
+{
+  const years = [
+    { y: "2023-03", sales: 1000, profit: 100, ocf: 120, fcf: 80, capex: -40, debt: 200, equity: 1000 },
+    { y: "2024-03", sales: 1200, profit: 110, ocf: 100, fcf: 60, capex: -40, debt: 220, equity: 1100 },
+    { y: "2025-03", sales: 1300, profit: -50, ocf: 90, fcf: 50, capex: -40, debt: 300, equity: 1000 },
+    { y: "2026-03", sales: 1500, profit: 150, ocf: 180, fcf: 130, capex: -50, debt: 1200, equity: 1100 },
+  ];
+  const f = { quarters: [{ end: "2026-09-30", sales: 4e9, profit: 4e8 }], revenueGrowth: 0.12, earningsGrowth: -0.2, currency: "INR" } as never;
+  const lines = resultsInWords({ f, years, lender: false });
+  const by = (t: string) => lines.find((l) => l.topic === t)!;
+  assert.equal(by("This quarter").text, "In the quarter to Sep 2026 (Q2 FY27) it sold ₹400 Cr and kept ₹40 Cr as profit, ₹10 of every ₹100. Against the same quarter a year earlier, sales rose 12% and profit fell 20%.");
+  assert.equal(by("This quarter").good, false);
+  assert.equal(by("The full year").text, "In FY26 it sold ₹1,500 Cr, up 15% on FY25, and made ₹150 Cr of profit, after losing ₹50 Cr the year before.");
+  assert.equal(by("The full year").good, true);
+  assert.match(by("3 years").text, /^Since FY23, sales grew 14% a year and profit grew 14% a year\./);
+  assert.equal(by("Cash").text, "The business brought in ₹180 Cr of cash in FY26, ₹120 for every ₹100 of profit. After ₹50 Cr spent on plants and equipment, ₹130 Cr was left over.");
+  assert.equal(by("Debt").text, "Borrowings rose 300% to ₹1,200 Cr: ₹109 for every ₹100 of shareholders' money.");
+  assert.equal(by("Debt").good, undefined);
+  // A lender is judged on profit alone, and has no cash or debt lines.
+  const bank = resultsInWords({ f: { ...(f as object), earningsGrowth: 0.2 } as never, years, lender: true });
+  assert.equal(bank.find((l) => l.topic === "This quarter")!.text, "In the quarter to Sep 2026 (Q2 FY27) it earned ₹400 Cr and kept ₹40 Cr as profit, ₹10 of every ₹100. Against the same quarter a year earlier, profit rose 20%.");
+  assert.ok(!bank.some((l) => l.topic === "Cash" || l.topic === "Debt"));
+}
 
 // --- every scan sorts by something the table can show
 assert(SCANS.length >= 46 && new Set(SCANS.map((s) => s.id)).size === SCANS.length);

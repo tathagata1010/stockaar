@@ -1,6 +1,7 @@
 import { getTechnicals } from "@/lib/technical-universe";
 import type { Sector } from "@/lib/nse-symbols";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
+import { groupWords, peerGroup } from "@/lib/peer-group";
 
 type Measure = {
   question: string;
@@ -33,19 +34,32 @@ function measures(snap: Awaited<ReturnType<typeof getTechnicals>>): Measure[] {
 const ONE: Partial<Record<Sector, string>> = { Banks: "bank", NBFC: "lender", Insurance: "insurer", Realty: "builder", Infrastructure: "builder", Telecom: "telecom company", "Capital Goods": "equipment maker", Other: "company here" };
 export const typicalOf = (s: Sector) => `typical ${ONE[s] ?? `${/^(IT|FMCG)$/.test(s) ? s : s.toLowerCase()} company`}`;
 
-/** One company beside a typical one from its sector: two bars and a sentence for each question. */
+/** The words under the section title: "Titan Company beside a typical company in Gems, Jewellery and Watches". */
+export function besideWords(symbol: string, sector: Sector): string {
+  const g = peerGroup(symbol, MIN_GROUP);
+  if (!g) return "beside the few companies that do the same thing";
+  return g.level === "sector" ? `beside a ${typicalOf(sector)}` : `beside a typical company in ${g.name}`;
+}
+
+/** A "typical" company needs a few others for the middle one to mean something. */
+const MIN_GROUP = 5;
+
+/** One company beside a typical one from its industry: two bars and a sentence for each question. */
 export async function SectorPosition({ symbol, sector }: { symbol: string; sector: Sector }) {
   const [universe, snap] = await Promise.all([getUniverse(), getTechnicals()]);
-  const peers = universe.filter((r) => r.entry.sector === sector);
+  const group = peerGroup(symbol, MIN_GROUP);
+  if (!group) return null;
+  const members = new Set(group.members);
+  const peers = universe.filter((r) => members.has(r.entry.symbol));
   const own = peers.find((r) => r.entry.symbol === symbol);
-  if (!own || peers.length < 6) return null;
+  if (!own || peers.length < MIN_GROUP) return null;
   const lender = sector === "Banks" || sector === "NBFC" || sector === "Insurance";
 
   const rows = measures(snap).flatMap((m) => {
     const mine = m.get(own);
     if (typeof mine !== "number" || !Number.isFinite(mine) || (lender && m.skipLenders)) return [];
     const all = peers.map(m.get).filter((v): v is number => typeof v === "number" && Number.isFinite(v)).sort((a, b) => b - a);
-    if (all.length < 6) return [];
+    if (all.length < MIN_GROUP) return [];
     const typical = all[Math.floor(all.length / 2)];
     return [{ m, mine, typical, place: standing(mine, all, m.words) }];
   });
@@ -63,14 +77,14 @@ export async function SectorPosition({ symbol, sector }: { symbol: string; secto
               <p className="mt-1 text-sm t-mid">{m.say(mine)}.</p>
               <div className="mt-3 space-y-1.5">
                 <Bar name="This company" value={mine} full={full} text={m.short(mine)} own />
-                <Bar name={typicalOf(sector).replace("t", "T")} value={typical} full={full} text={m.short(typical)} />
+                <Bar name={group.level === "sector" ? typicalOf(sector).replace("t", "T") : "Typical peer"} value={typical} full={full} text={m.short(typical)} />
               </div>
               <p className="mt-2 text-sm font-medium">{place}</p>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 t-caption">&ldquo;Typical&rdquo; is the one in the middle when all {peers.length} companies in this sector are lined up. Growth compares the latest quarter with a year ago, and very long bars are cut short.</p>
+      <p className="mt-2 t-caption">&ldquo;Typical&rdquo; is the one in the middle when {groupWords(group, peers.length)} are lined up{group.level !== "sector" ? ", grouped as NSE classifies them" : ""}. Growth compares the latest quarter with a year ago, and very long bars are cut short.</p>
     </div>
   );
 }

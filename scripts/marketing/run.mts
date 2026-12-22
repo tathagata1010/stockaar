@@ -1,0 +1,278 @@
+// The marketing engine's entry point. Dry run by default: it writes the posts and
+// their pictures to marketing-out/<date>/ and posts nothing.
+//
+//   node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot morning          (dry run)
+//   node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot evening --post   (posts)
+//
+// Slots: morning (market wrap + stock of the day), midday (one feature of the site, with a
+// screen recording), evening (scans, earnings calls, most-discussed stocks), weekly (the
+// week in numbers), whats-new (what changed on the site), monthly (scan track record).
+// Flags: --post, --force (ignore the trading-day check), --no-ai, --no-video, --fresh
+//        (rebuild the bundle), --channels telegram,bluesky, --today YYYY-MM-DD, --out <folder>.
+// Instagram needs public media addresses: set MARKETING_PAGES_DIR (a clone of the
+// gh-pages branch) and MARKETING_MEDIA_BASE_URL, and the run publishes media there first.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(`--${name}`);
+const value = (name: string) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+
+// Imported after the environment is loaded, because some modules read it when they load.
+const { decideSlot, SLOT_POSTS } = await import("../../lib/marketing/calendar");
+const { changesFromGitLog, changesFromProgress } = await import("../../lib/marketing/changelog");
+const { buildDaily, buildMonthly, buildOffering, buildWeekly, buildWhatsNew, remember } = await import("../../lib/marketing/compose");
+const { recordDemo } = await import("../../lib/marketing/demo");
+const { offeringFor } = await import("../../lib/marketing/offerings");
+const { renderCard } = await import("../../lib/marketing/card");
+const { gatherInputs, sessionDates } = await import("../../lib/marketing/gather");
+const { displayLink } = await import("../../lib/marketing/links");
+const { publishPost } = await import("../../lib/marketing/publish");
+const { loadBundle, loadMemory, saveBundle, saveMemory } = await import("../../lib/marketing/store");
+const { DISCLAIMER, istDate, shortDay } = await import("../../lib/marketing/text");
+const { AUTO_CHANNELS, CHANNELS } = await import("../../lib/marketing/types");
+const { siteUrl } = await import("../../lib/seo");
+type Bundle = import("../../lib/marketing/types").Bundle;
+type Slot = import("../../lib/marketing/types").Slot;
+type AutoChannel = import("../../lib/marketing/types").AutoChannel;
+
+const SLOTS: Slot[] = ["morning", "midday", "evening", "weekly", "whats-new", "monthly"];
+const slot = (value("slot") ?? "") as Slot;
+if (!SLOTS.includes(slot)) {
+  console.error(`--slot must be one of: ${SLOTS.join(", ")}`);
+  process.exit(2);
+}
+const post = flag("post");
+const ai = !flag("no-ai");
+const out = path.resolve(value("out") ?? "marketing-out");
+const today = value("today") ?? istDate();
+const only = value("channels")?.split(",").map((s) => s.trim()).filter((c): c is AutoChannel => (AUTO_CHANNELS as readonly string[]).includes(c));
+const log = (msg: string) => console.log(`[marketing] ${msg}`);
+const summary: string[] = [];
+
+async function finishRun(code: number): Promise<never> {
+  if (process.env.GITHUB_STEP_SUMMARY && summary.length) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary.join("\n")}\n`);
+  // Background cache refreshes started by the app's modules would keep Node alive.
+  process.exit(code);
+}
+
+function weekChanges(): string[] {
+  try {
+    const raw = execFileSync("git", ["log", "--since=8 days ago", "--no-merges", "--format=%s%x1f%b%x1e"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const lines = changesFromGitLog(raw);
+    if (lines.length) return lines;
+  } catch {
+    log("git history not available, reading docs/PROGRESS.md");
+  }
+  try {
+    return changesFromProgress(fs.readFileSync("docs/PROGRESS.md", "utf8"));
+  } catch {
+    return [];
+  }
+}
+
+async function bundleFor(): Promise<Bundle | null> {
+  const memory = await loadMemory(out);
+  if (slot === "whats-new") return buildWhatsNew(weekChanges(), today, { ai });
+  if (slot === "midday") return (!flag("fresh") && (await loadBundle("offering", today, out))) || buildOffering(today);
+
+  let session: string | null = null;
+  if (slot === "morning" || slot === "evening") {
+    const sessions = await sessionDates();
+    const decision = decideSlot(slot, today, sessions[0] ?? null);
+    if (!decision.go && !flag("force")) {
+      log(`nothing to post: ${decision.why}`);
+      summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing to post: ${decision.why}.`);
+      return null;
+    }
+    session = decision.go ? decision.session : sessions[0] ?? null;
+    if (session && !flag("fresh")) {
+      const saved = await loadBundle("daily", session, out);
+      if (saved) {
+        log(`using the posts already written for ${session}`);
+        return saved;
+      }
+    }
+  }
+
+  const inputs = await gatherInputs({ warm: true, freshQuotes: slot === "morning" || slot === "evening", log });
+  if (!inputs) {
+    log("market data is not available; nothing written");
+    summary.push(`### Marketing · ${slot} · ${today}`, "", "Market data was not available, so nothing was written.");
+    return null;
+  }
+  if (session) inputs.session = session;
+  fs.mkdirSync(path.join(out, inputs.session), { recursive: true });
+  fs.writeFileSync(path.join(out, inputs.session, `inputs-${slot}.json`), JSON.stringify(inputs, null, 2));
+  return slot === "weekly" ? buildWeekly(inputs) : slot === "monthly" ? buildMonthly(inputs) : buildDaily(inputs, memory, { ai });
+}
+
+const fence = (s: string) => `\`\`\`text\n${s}\n\`\`\``;
+
+/** Keeps the folder small, since a GitHub Actions cache carries it from run to run. */
+function prune() {
+  const cutoff = istDate(Date.now() - 21 * 86_400_000);
+  for (const d of fs.existsSync(out) ? fs.readdirSync(out) : []) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < cutoff) fs.rmSync(path.join(out, d), { recursive: true, force: true });
+  fs.rmSync(path.join(out, "this-run"), { recursive: true, force: true });
+}
+
+/** Copies media into the gh-pages clone, pushes it as a single commit, and waits until each file is served. */
+async function publishMedia(date: string, files: string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  const pages = process.env.MARKETING_PAGES_DIR;
+  const base = process.env.MARKETING_MEDIA_BASE_URL?.replace(/\/+$/, "");
+  if (!pages || !base || !files.length) return urls;
+  const git = (...a: string[]) => execFileSync("git", ["-C", pages, ...a], { stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+  try {
+    const mediaDir = path.join(pages, "media");
+    // Keep two weeks of media: older posts no longer need their files.
+    const cutoff = istDate(Date.now() - 14 * 86_400_000);
+    for (const d of fs.existsSync(mediaDir) ? fs.readdirSync(mediaDir) : []) if (d < cutoff) fs.rmSync(path.join(mediaDir, d), { recursive: true, force: true });
+    fs.mkdirSync(path.join(mediaDir, date), { recursive: true });
+    fs.writeFileSync(path.join(pages, ".nojekyll"), "");
+    for (const f of files) fs.copyFileSync(f, path.join(mediaDir, date, path.basename(f)));
+    git("add", "-A");
+    let hasCommit = true;
+    try { git("rev-parse", "HEAD"); } catch { hasCommit = false; }
+    // One commit, replaced each time, so the branch never grows with old videos.
+    git("commit", "-q", ...(hasCommit ? ["--amend"] : []), "-m", `Marketing media for ${date}`);
+    git("push", "-q", "-f", "origin", "HEAD:gh-pages");
+    for (const f of files) urls.set(path.basename(f), `${base}/${date}/${path.basename(f)}`);
+    // GitHub Pages takes a minute or two to serve new files.
+    for (let i = 0; i < 36; i++) {
+      const codes = await Promise.all([...urls.values()].map((u) => fetch(u, { method: "HEAD" }).then((r) => r.status).catch(() => 0)));
+      if (codes.every((c) => c === 200)) return urls;
+      await new Promise((r) => setTimeout(r, 10_000));
+    }
+    log("media is not being served yet; Instagram will be skipped for this run");
+    return new Map();
+  } catch (e) {
+    log(`media not published: ${(e as Error).message.split("\n")[0]}`);
+    return new Map();
+  }
+}
+
+async function main() {
+  prune();
+  const bundle = await bundleFor();
+  if (!bundle) return finishRun(0);
+  await saveBundle(bundle, out);
+
+  const posts = bundle.posts.filter((p) => SLOT_POSTS[slot].includes(p.id));
+  const dir = path.join(out, bundle.date);
+  const site = displayLink(siteUrl());
+  fs.mkdirSync(path.join(dir, "cards"), { recursive: true });
+  const cards = new Map<string, Buffer>();
+  for (const p of posts) {
+    for (const format of ["landscape", "square", "story"] as const) {
+      try {
+        const png = await renderCard(p.card, format, site);
+        fs.writeFileSync(path.join(dir, "cards", `${p.id}-${format}.png`), png);
+        if (format === "landscape") cards.set(p.id, png);
+      } catch (e) {
+        bundle.notes.push(`picture for ${p.id} (${format}) not drawn: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  // Midday: a screen recording of today's feature on the live site.
+  const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm" }>();
+  if (slot === "midday" && !flag("no-video")) {
+    for (const p of posts) {
+      const o = offeringFor(bundle.date);
+      const existing = ["mp4", "webm"].map((ext) => path.join(dir, `demo-${o.id}.${ext}`)).find((f) => fs.existsSync(f));
+      try {
+        let file = existing;
+        if (!file) {
+          const intro = await renderCard(p.card, "story", site);
+          const outro = await renderCard({ kicker: site, title: "Free, and no login needed", note: `${p.cta} ${site}${p.path === "/" ? "" : p.path}`, table: { head: [""], align: ["left"], rows: [{ cells: [DISCLAIMER] }] } }, "story", site);
+          const v = await recordDemo(o, { baseUrl: siteUrl(), outDir: dir, intro, outro, log });
+          file = v.mp4 ?? v.webm;
+          log(`recorded a ${v.seconds}-second video of "${o.name}"`);
+        }
+        videos.set(p.id, { file, mime: file.endsWith(".mp4") ? "video/mp4" : "video/webm" });
+      } catch (e) {
+        bundle.notes.push(`no video today: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  // The file a person reads: every post, for every channel, ready to copy.
+  const md: string[] = [
+    `# Stockaar posts · ${slot} · ${shortDay(bundle.date)}`,
+    "",
+    `Written ${new Date(bundle.builtAt).toISOString()} · model calls: ${bundle.modelCalls} · ${post ? "posting" : "dry run, nothing posted"}`,
+    ...(bundle.notes.length ? ["", "Notes:", ...bundle.notes.map((n) => `- ${n}`)] : []),
+  ];
+  if (!posts.length) md.push("", "No posts for this slot today.");
+  for (const p of posts) {
+    md.push("", `## ${p.id}: ${p.card.title}`, "", `Page: ${siteUrl()}${p.path}`, `Pictures: cards/${p.id}-landscape.png (posts), cards/${p.id}-square.png (Instagram feed), cards/${p.id}-story.png (stories)`, `Picture description: ${p.alt}`);
+    const v = videos.get(p.id);
+    if (v) md.push(`Video: ${path.basename(v.file)} (YouTube Shorts, Instagram Reels, Telegram)`);
+    for (const c of CHANNELS) {
+      const v = p.channels[c];
+      md.push("", `### ${c}${(AUTO_CHANNELS as readonly string[]).includes(c) ? "" : " (copy by hand)"}`, "");
+      if (v.title) md.push(`Title: ${v.title}`, "");
+      if (v.thread?.length) [v.text, ...v.thread].forEach((t, i, all) => md.push(fence(`${i + 1}/${all.length}\n${t}`)));
+      else md.push(fence(v.text));
+    }
+  }
+  const file = path.join(dir, `${slot}.md`);
+  fs.writeFileSync(file, `${md.join("\n")}\n`);
+  // A copy of just this run's posts and pictures, for the workflow to attach.
+  const run = path.join(out, "this-run");
+  fs.mkdirSync(path.join(run, "cards"), { recursive: true });
+  fs.copyFileSync(file, path.join(run, `${slot}.md`));
+  for (const p of posts) for (const f of [`${p.id}-landscape.png`, `${p.id}-square.png`, `${p.id}-story.png`]) if (fs.existsSync(path.join(dir, "cards", f))) fs.copyFileSync(path.join(dir, "cards", f), path.join(run, "cards", f));
+  for (const v of videos.values()) fs.copyFileSync(v.file, path.join(run, path.basename(v.file)));
+  log(`wrote ${posts.length} post(s) to ${path.relative(process.cwd(), file)}`);
+  summary.push(...md);
+
+  if (!post) return finishRun(0);
+
+  // Instagram downloads media from a public address, so publish it first when that is set up.
+  const publicUrls = await publishMedia(bundle.date, posts.flatMap((p) => {
+    const files = [path.join(dir, "cards", `${p.id}-square.png`)];
+    const v = videos.get(p.id);
+    if (v?.mime === "video/mp4") files.push(v.file);
+    return files.filter((f) => fs.existsSync(f));
+  }));
+
+  let memory = await loadMemory(out);
+  let failed = 0;
+  const rows: string[] = ["", "### Posting results", "", "| Post | Channel | Result |", "| --- | --- | --- |"];
+  for (const p of posts) {
+    const v = videos.get(p.id) ?? null;
+    const r = await publishPost(p, {
+      landscape: cards.get(p.id) ?? null,
+      video: v,
+      publicImageUrl: publicUrls.get(`${p.id}-square.png`) ?? null,
+      publicVideoUrl: v ? publicUrls.get(path.basename(v.file)) ?? null : null,
+    }, memory, { only, save: (m) => saveMemory(m, out) });
+    memory = r.memory;
+    for (const x of r.results) {
+      if (!x.ok && !x.skipped) failed++;
+      const what = x.skipped ? `skipped: ${x.skipped}` : x.ok ? `posted ${x.url ?? ""}` : `failed: ${x.error}`;
+      rows.push(`| ${p.id} | ${x.channel} | ${what.replace(/\|/g, "/")} |`);
+      log(`${p.id} → ${x.channel}: ${what}`);
+    }
+    // Copied by hand or not, today's stock and calls count as used.
+    memory = remember(memory, p);
+  }
+  await saveMemory(memory, out);
+  summary.push(...rows);
+  return finishRun(failed ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error("[marketing] failed:", (e as Error).stack ?? e);
+  summary.push("", `Run failed: ${(e as Error).message}`);
+  return finishRun(1);
+});

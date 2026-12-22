@@ -1,0 +1,151 @@
+name: Marketing
+
+# Writes the day's posts from the site's own data and, once the repository variable
+# MARKETING_POST is "on", posts them to the channels that have keys. Until then every
+# run is a dry run: read the posts in the run's summary or download them as an artifact.
+# Times are UTC; India is 5 h 30 min ahead. GitHub can start scheduled runs late.
+on:
+  schedule:
+    - cron: "17 2 * * 1-5"  # 07:47 IST weekdays: wrap of the last session, stock of the day
+    - cron: "47 6 * * *"    # 12:17 IST every day: one feature of the site, with a screen recording
+    - cron: "7 11 * * 1-5"  # 16:37 IST weekdays: the day's scans, new earnings calls, most-discussed stocks
+    - cron: "23 4 * * 6"    # 09:53 IST Saturday: the week in numbers
+    - cron: "13 5 * * 0"    # 10:43 IST Sunday: what is new on the site
+    - cron: "41 4 1 * *"    # 10:11 IST on the 1st: scan track record
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Which posts
+        type: choice
+        options: [morning, midday, evening, weekly, whats-new, monthly]
+        default: morning
+      post:
+        description: Post for real (otherwise a dry run)
+        type: boolean
+        default: false
+      force:
+        description: Ignore the trading-day check
+        type: boolean
+        default: false
+
+permissions:
+  # write: the run pushes the day's pictures and videos to the gh-pages branch, which
+  # GitHub Pages serves so Instagram can fetch them. Nothing else is written.
+  contents: write
+
+concurrency:
+  group: marketing
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://stockaar.vercel.app' }}
+      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHANNEL_ID: ${{ vars.TELEGRAM_CHANNEL_ID }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+      BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+      MASTODON_INSTANCE: ${{ vars.MASTODON_INSTANCE }}
+      MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+      X_API_KEY: ${{ secrets.X_API_KEY }}
+      X_API_SECRET: ${{ secrets.X_API_SECRET }}
+      X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+      X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+      X_POSTING: ${{ vars.X_POSTING }}
+      LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+      LINKEDIN_AUTHOR_URN: ${{ vars.LINKEDIN_AUTHOR_URN }}
+      INSTAGRAM_USER_ID: ${{ vars.INSTAGRAM_USER_ID }}
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      MARKETING_MEDIA_BASE_URL: ${{ vars.MARKETING_MEDIA_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100 # the weekly "what's new" post reads the past week's commits
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Pick the slot
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_SLOT: ${{ inputs.slot }}
+          MANUAL_POST: ${{ inputs.post }}
+          MANUAL_FORCE: ${{ inputs.force }}
+          POSTING: ${{ vars.MARKETING_POST }}
+        run: |
+          case "$SCHEDULE" in
+            "17 2 * * 1-5") slot=morning ;;
+            "47 6 * * *") slot=midday ;;
+            "7 11 * * 1-5") slot=evening ;;
+            "23 4 * * 6") slot=weekly ;;
+            "13 5 * * 0") slot=whats-new ;;
+            "41 4 1 * *") slot=monthly ;;
+            *) slot="$MANUAL_SLOT" ;;
+          esac
+          flags=""
+          if [ -n "$SCHEDULE" ] && [ "$POSTING" = "on" ]; then flags="--post"; fi
+          if [ -z "$SCHEDULE" ] && [ "$MANUAL_POST" = "true" ]; then flags="--post"; fi
+          if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
+          echo "slot=$slot" >> "$GITHUB_OUTPUT"
+          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "Slot: $slot. Flags: ${flags:-none (dry run)}"
+
+      # Carries the engine's memory (what was posted, which companies were featured)
+      # and the day's written posts from one run to the next, so it works without Redis.
+      - uses: actions/cache/restore@v4
+        with:
+          path: marketing-out
+          key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: marketing-
+
+      # The midday video is a screen recording of the live site, made with Playwright's browser.
+      - name: Install the browser for screen recordings
+        if: steps.pick.outputs.slot == 'midday'
+        run: npx playwright install --with-deps chromium
+
+      # Instagram downloads pictures and videos from a public address: a clone of the
+      # gh-pages branch, served by GitHub Pages once it is switched on.
+      - name: Prepare the media branch
+        if: vars.MARKETING_MEDIA_BASE_URL != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "stockaar-marketing"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$remote" gh-pages >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch gh-pages "$remote" pages
+          else
+            mkdir pages && git -C pages init -q -b gh-pages && git -C pages remote add origin "$remote"
+          fi
+          echo "MARKETING_PAGES_DIR=$PWD/pages" >> "$GITHUB_ENV"
+
+      - name: Write and post
+        run: node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "${{ steps.pick.outputs.slot }}" ${{ steps.pick.outputs.flags }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: marketing-out
+          key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: posts-${{ steps.pick.outputs.slot }}-${{ github.run_id }}
+          path: marketing-out/this-run
+          if-no-files-found: ignore
+          retention-days: 14

@@ -133,7 +133,7 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
         <Section id="earnings" title="Results within 7 days" rows={earnings} empty={query ? `No upcoming earnings matching “${query}”.` : "No earnings announcements in the next 7 days."} />
         <BlockDealsSection deals={filteredDeals} query={query} />
       </StickyScrollLayout>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="anomalies" />
     </main>
   );
 }

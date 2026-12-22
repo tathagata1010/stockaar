@@ -1,6 +1,7 @@
 // Run: npx tsx scripts/check-launch.mts
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { startOfIstDay } from "../lib/constants";
 import { equityGainsTax, sipFutureValue } from "../lib/calculators";
 import { POPULAR_COMPARISONS, compareSlug, parseCompareSlug } from "../lib/compare";
 import { safeNext } from "../lib/safe-next";
@@ -43,4 +44,25 @@ assert(sitemapUrl("/stock/M&M").endsWith("/stock/M%26M"));
 for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 500, `${f} is missing`);
 assert(!/linearGradient/.test(fs.readFileSync("app/icon.svg", "utf8")), "the icon follows the flat style");
 assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "structured data logo must be a PNG");
+// Every scheduled job exists, and every job route is scheduled (.github/workflows/jobs.yml).
+{
+  const flow = fs.readFileSync(".github/workflows/jobs.yml", "utf8");
+  const times = [...flow.matchAll(/^\s+- cron: "([^"]+)"/gm)].map((m) => m[1]);
+  const jobs = new Map([...flow.matchAll(/^\s+"([^"]+)"\) job=([\w-]+) ;;/gm)].map((m) => [m[1], m[2]]));
+  const byHand = flow.match(/options: \[([^\]]+)\]/)![1].split(",").map((s) => s.trim());
+  const routes = fs.readdirSync("app/api/cron").filter((d) => fs.existsSync(`app/api/cron/${d}/route.ts`)).sort();
+  assert.equal(new Set(times).size, times.length, "two jobs share a schedule, so only one would run");
+  assert.deepEqual([...jobs.keys()].sort(), [...times].sort(), "every schedule in jobs.yml needs its own job, and the other way round");
+  assert.deepEqual([...jobs.values()].sort(), routes, "every route in app/api/cron must be scheduled exactly once in jobs.yml");
+  assert.deepEqual([...byHand].sort(), routes, "every job can be started by hand");
+  for (const t of times) assert.equal(t.split(" ").length, 5, t);
+  for (const r of routes) assert.match(fs.readFileSync(`app/api/cron/${r}/route.ts`, "utf8"), /CRON_SECRET/, `${r} must check CRON_SECRET`);
+  // Vercel's Hobby plan rejects a deployment with jobs that run more than once a day.
+  assert.ok(!("crons" in JSON.parse(fs.readFileSync("vercel.json", "utf8"))), "jobs are scheduled in jobs.yml, not vercel.json");
+  // 1:00 and 23:59 in India on 22 December both belong to that day.
+  const day = Date.parse("2026-12-21T18:30:00Z");
+  assert.equal(startOfIstDay(Date.parse("2026-12-21T19:30:00Z")), day);
+  assert.equal(startOfIstDay(Date.parse("2026-12-22T18:29:00Z")), day);
+}
+
 console.log("launch checks passed");

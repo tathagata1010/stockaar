@@ -46,7 +46,7 @@ export default async function ThemePage({ params }: Props) {
           {THEMES.filter((t) => t.id !== theme.id && t.kind === theme.kind).slice(0, 14).map((t) => <Link key={t.id} href={`/themes/${t.id}`} className="t-mid underline-offset-4 hover:text-fg hover:underline">{t.name}</Link>)}
         </p>
       </section>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="theme" />
     </main>
   );
 }

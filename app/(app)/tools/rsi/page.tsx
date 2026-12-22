@@ -26,7 +26,7 @@ export default function RsiPage() {
       <Suspense fallback={<div className="h-96 rounded-lg shimmer" />}>
         <Results />
       </Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="rsi" />
     </main>
   );
 }

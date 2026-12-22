@@ -114,7 +114,7 @@ export default function CalendarPage() {
           </Suspense>
         </StickySection>
       </StickyScrollLayout>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="calendar" />
     </AppShell>
   );
 }

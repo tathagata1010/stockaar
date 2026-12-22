@@ -34,7 +34,7 @@ export default async function PricedInPage({ searchParams }: { searchParams: Pro
         <p className="mt-1 text-sm t-mid">A low bar is easier to clear, but sometimes the bar is low for a good reason.</p>
         <Link href="/screener?impliedMax=8&profit3Min=12&roceMin=15" className="btn-ghost mt-4">See companies growing faster than their price assumes</Link>
       </section>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="priced-in" />
     </main>
   );
 }

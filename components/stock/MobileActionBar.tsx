@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useOnWatchlist } from "@/components/useSession";
 import Link from "next/link";
 import { Bell, Plus, Share2, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,11 +14,14 @@ export function MobileActionBar({
 }: {
   symbol: string;
   exchange: "NSE" | "BSE";
-  alreadyAdded: boolean;
+  /** Leave out to check in the browser, so the page itself can be cached. */
+  alreadyAdded?: boolean;
   name: string;
 }) {
   const [visible, setVisible] = useState(false);
-  const [added, setAdded] = useState(alreadyAdded);
+  const onList = useOnWatchlist(symbol, alreadyAdded);
+  const [added, setAdded] = useState(alreadyAdded ?? false);
+  useEffect(() => { if (onList) setAdded(true); }, [onList]);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);

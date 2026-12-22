@@ -56,7 +56,7 @@ export default async function SectorDetailPage(
         </Suspense>
       </section>
 
-      <PageFooter kind="sector" sector={decoded} />
+      <PageFooter kind="sector" page="sectors" sector={decoded} />
     </main>
   );
 }

@@ -1,0 +1,288 @@
+// Run: npx tsx scripts/check-marketing.mts
+// The marketing engine without any network: posts are written from fixed inputs,
+// checked against every channel's limits and the advice rules, and nothing is posted.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { decideSlot } from "../lib/marketing/calendar";
+import { changesFromGitLog, changesFromProgress } from "../lib/marketing/changelog";
+import { LIMITS, postProblems, writeChannel } from "../lib/marketing/channels";
+import { buildDaily, buildMonthly, buildWeekly, buildWhatsNew, remember } from "../lib/marketing/compose";
+import { figuresFrom } from "../lib/marketing/explain";
+import type { MarketingInputs } from "../lib/marketing/inputs";
+import { displayLink, utmLink } from "../lib/marketing/links";
+import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
+import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader } from "../lib/marketing/posters";
+import { OFFERINGS, offeringFor } from "../lib/marketing/offerings";
+import { buildOffering } from "../lib/marketing/compose";
+import { CARD_FORMATS } from "../lib/marketing/card";
+import { BANNERS } from "../lib/marketing/banner";
+import { storyProblems } from "../lib/marketing/channels";
+import { addDays } from "../lib/marketing/text";
+import { emptyMemory } from "../lib/marketing/store";
+import { callsStory, pickStock, scansStory } from "../lib/marketing/stories";
+import { DISCLAIMER, graphemes, isClean, previousWeekday, problems, xLength } from "../lib/marketing/text";
+import { CHANNELS } from "../lib/marketing/types";
+import { SCANS } from "../lib/scans";
+
+// --- text and the guard
+assert.equal(xLength("https://stockaar.vercel.app/scans?utm_source=x&utm_medium=social"), 23);
+assert.equal(xLength("₹5"), 3, "the rupee sign counts as two on X");
+assert.equal(xLength("“quote” — done"), 14);
+assert.equal(graphemes("नमस्ते"), 3);
+assert.equal(previousWeekday("2026-12-21"), "2026-12-18", "Monday's previous weekday is Friday");
+assert.equal(previousWeekday("2026-12-22"), "2026-12-21");
+for (const bad of ["You should buy this", "Sell before results", "a sure-shot multibagger", "price target of 900", "India's best screener", "real-time prices", "SEBI registered research", "This stock will rise"]) {
+  assert(!isClean(bad), `the guard missed: ${bad}`);
+}
+assert(isClean("We sell more cement in the east", { quote: true }), "a company may talk about selling its products");
+assert(!isClean("We sell more cement in the east"), "but we never write 'sell' ourselves");
+assert(!isClean("Buy the stock before results", { quote: true }));
+assert(isClean("The Nifty 50 fell 0.5% to 25,440 on Tuesday."));
+for (const s of SCANS) assert.deepEqual(problems(`${s.name}: ${s.finds}`, { quote: true }), [], `scan ${s.id} trips the guard`);
+
+// --- the slot calendar
+assert.deepEqual(decideSlot("morning", "2026-12-22", "2026-12-21"), { go: true, session: "2026-12-21" });
+assert.deepEqual(decideSlot("morning", "2026-12-21", "2026-12-18"), { go: true, session: "2026-12-18" }, "Monday morning wraps Friday");
+assert.equal(decideSlot("morning", "2026-12-22", "2026-12-18").go, false, "after a Monday holiday, Friday was wrapped on Monday");
+assert.equal(decideSlot("morning", "2026-12-22", "2026-12-22").go, false, "too late: the market is open");
+assert.deepEqual(decideSlot("evening", "2026-12-22", "2026-12-22"), { go: true, session: "2026-12-22" });
+assert.equal(decideSlot("evening", "2026-12-25", "2026-12-24").go, false, "no evening post on a holiday");
+assert.equal(decideSlot("morning", "2026-12-22", null).go, false);
+
+// --- links
+const tagged = utmLink("/stock/M&M", "telegram", "stock_20261221", "stock");
+assert(tagged.startsWith("https://") && tagged.includes("utm_source=telegram") && tagged.includes("utm_medium=messaging") && tagged.includes("utm_campaign=stock_20261221"));
+assert.equal(displayLink("https://stockaar.vercel.app/concalls?change=cut&utm_source=x&utm_medium=social"), "stockaar.vercel.app/concalls?change=cut");
+
+// --- fixed inputs
+const rec = (beat: number, median = 0.4) => ({ beat, median, n: 1500, low: -8, high: 9 });
+const scan = (id: string, count: number, fresh: number | null, beat: number | null) => {
+  const s = SCANS.find((x) => x.id === id)!;
+  return { id, name: s.name, group: s.group, finds: s.finds, rule: s.rule, count, fresh, names: [{ symbol: "TITAN", name: "Titan Company" }], record: beat === null ? null : rec(beat) };
+};
+const stock = (symbol: string, name: string, dayPct: number, extra: Partial<MarketingInputs["stocks"][number]> = {}) => ({
+  symbol, name, sector: "Consumer", industry: "Jewellery", about: `${name} makes and sells jewellery and watches across India.`,
+  price: 4662.6, dayPct, r1y: 21.3, mcap: 4.14e12, pe: 58.8, sectorPe: 41.2, roe: 45.3, debtToEquity: 0.4, strength: 77,
+  scans: ["Steady uptrend", "Strength leaders"], cautions: [], call: null, ...extra,
+});
+const inputs: MarketingInputs = {
+  builtAt: Date.parse("2026-12-21T11:10:00Z"),
+  session: "2026-12-21",
+  previousSession: "2026-12-18",
+  dataAsOf: "2026-12-21",
+  covered: 750,
+  nifty: { r1w: -1.2, r1m: 0.8, r1y: 6.1 },
+  indices: [
+    { name: "Nifty 50", slug: "nifty-50", price: 25440.15, changePct: 0.62 },
+    { name: "Sensex", slug: "sensex", price: 83250.1, changePct: 0.55 },
+    { name: "Bank Nifty", slug: "bank-nifty", price: 56120.4, changePct: -0.21 },
+  ],
+  breadth: { up: 480, down: 250, flat: 18, highs: 31, lows: 9 },
+  sectors: [{ name: "Metals", changePct: 2.1, n: 22 }, { name: "Pharma", changePct: 0.4, n: 40 }, { name: "Banks", changePct: -0.6, n: 37 }],
+  movers: {
+    up: [{ symbol: "HINDALCO", name: "Hindalco Industries", sector: "Metals", changePct: 5.2, price: 712, mcap: 1.6e12 }],
+    down: [{ symbol: "INDUSINDBK", name: "IndusInd Bank", sector: "Banks", changePct: -3.1, price: 980, mcap: 7.6e11 }],
+  },
+  scans: [scan("fresh-52-week-highs", 41, 12, 56), scan("six-month-breakouts", 18, 9, 54), scan("steady-uptrend", 158, 21, 52), scan("volume-surge", 30, 25, 47), scan("pullback-in-uptrend", 91, 33, 46)],
+  anyRecord: rec(49),
+  recordFrom: "2025-11-20",
+  recordTo: "2026-11-20",
+  calls: [
+    { symbol: "ABFRL", name: "Aditya Birla Fashion and Retail", sector: "Consumer", at: "2026-12-19T09:00:00+00:00", kind: "call", headline: ["Q2 revenue up 2%"],
+      raised: [], cut: [{ text: "TMRW double-digit growth near-term, faster by FY28", words: "At this point of time, it will be probably only double-digit growth.", before: "20% plus revenue growth rate, for the year" }], dodged: [{ question: "What revenue growth do you expect for FY28?", text: "FY28 targets not given" }] },
+    { symbol: "SAMHI", name: "Samhi Hotels", sector: "Consumer", at: "2026-12-18T09:00:00+00:00", kind: "call", headline: ["RevPAR up"],
+      raised: [{ text: "Cumulative cash target lifted", words: "What is your price target for the share, analysts asked, and we said we do not give one.", before: null }], cut: [], dodged: [] },
+    { symbol: "OLDCO", name: "Old Company", sector: "Metals", at: "2026-12-10T09:00:00+00:00", kind: "call", headline: ["Flat quarter"], raised: [{ text: "Volume growth raised to 8%", words: null, before: null }], cut: [], dodged: [] },
+  ],
+  stocks: [stock("TITAN", "Titan Company", 3.4), stock("TRENT", "Trent", -4.2, { call: { at: "2026-12-19T09:00:00+00:00", kind: "call", headline: ["Store additions on track"] } })],
+  week: { asOf: "2026-12-19", nifty: -1.2, rose: 38, above200: { now: 52, before: 55 }, up: [{ symbol: "HINDALCO", name: "Hindalco Industries", r: 8.1 }], down: [{ symbol: "INDUSINDBK", name: "IndusInd Bank", r: -6.3 }], sectors: [{ name: "Metals", r: 3.2 }, { name: "Pharma", r: 0.4 }, { name: "IT", r: -1.1 }, { name: "Banks", r: -2.4 }] },
+  buzz: [
+    { symbol: "TCS", name: "Tata Consultancy Services", posts: 14, headlines: 6, dayPct: 1.2 },
+    { symbol: "ITC", name: "ITC", posts: 9, headlines: 3, dayPct: -0.4 },
+    { symbol: "HDFCBANK", name: "HDFC Bank", posts: 7, headlines: 5, dayPct: null },
+  ],
+};
+
+// --- the daily bundle
+const memory = emptyMemory();
+const daily = await buildDaily(inputs, memory, { ai: false });
+assert.deepEqual(daily.posts.map((p) => p.id), ["wrap", "stock", "scans", "calls", "buzz"], `notes: ${daily.notes.join("; ")}`);
+assert.equal(daily.modelCalls, 0, "--no-ai makes no model calls");
+for (const p of daily.posts) {
+  assert.deepEqual(postProblems(p), [], `${p.id}: ${postProblems(p).join("; ")}`);
+  for (const c of CHANNELS) {
+    const v = p.channels[c];
+    const all = [v.text, ...(v.thread ?? [])];
+    assert(all.join("\n").includes(DISCLAIMER), `${p.id}/${c} has no disclaimer`);
+    if (v.thread) {
+      assert(all[0].includes(DISCLAIMER) && all[all.length - 1].includes(DISCLAIMER), `${p.id}/${c}: the thread opens and closes with the disclaimer`);
+      assert(all.every((t) => (c === "x" ? xLength(t) <= LIMITS.x : true)));
+    }
+  }
+  assert(p.channels.reddit.text.includes("Disclosure: I build Stockaar"), "Reddit posts disclose who wrote them");
+  assert(p.channels.linkedin.text.includes("How this is worked out"), "LinkedIn carries the method");
+  assert(!p.channels.instagram.text.includes("utm_"), "Instagram captions do not carry tracking links");
+  assert(p.alt.length > 20 && p.card.title.length > 3);
+}
+const wrap = daily.posts[0];
+assert(wrap.headline.startsWith("The Nifty 50 rose 0.6% to 25,440 on Monday."), wrap.headline);
+assert(wrap.headline.includes("64% of the 748 stocks we cover rose"), wrap.headline);
+assert.equal(wrap.card.title, "64% of stocks rose");
+
+// The stock of the day skips companies featured recently, and says which call kind it is.
+assert.equal(pickStock(inputs, memory)?.symbol, "TITAN");
+assert.equal(pickStock(inputs, { ...memory, featuredStocks: ["TITAN"] })?.symbol, "TRENT");
+assert(!daily.posts[1].headline.includes("1152"), "no absurd figures");
+
+// A scan record is never shown without the "any stock" figure, and caution scans are left out.
+assert.equal(scansStory({ ...inputs, anyRecord: null }), null);
+const scans = daily.posts[2];
+assert(scans.points.every((p, i) => i === scans.points.length - 1 || p.includes("any stock, 49%")), "every scan line has the baseline");
+assert(scans.card.note?.includes("Any stock: 49%"));
+
+// Calls: a quote that mentions a share price target is never posted, and calls already posted are skipped.
+const calls = daily.posts[3];
+assert(calls.points.some((p) => p.startsWith("Aditya Birla Fashion and Retail cut its outlook")));
+assert(calls.points.every((p) => !/price target/i.test(p)), "the price-target quote was left out");
+assert(calls.points.some((p) => p.startsWith("Samhi Hotels raised its outlook: Cumulative cash target lifted.")), "falls back to the summary line");
+assert(calls.headline.includes("2 companies raised their own outlook and 1 company cut it") || calls.headline.includes("raised"), calls.headline);
+assert.equal(calls.path, "/concalls?change=cut");
+const after = remember(remember(memory, calls), daily.posts[1]);
+assert.deepEqual(Object.keys(after.featuredCalls).sort(), ["ABFRL", "OLDCO", "SAMHI"]);
+assert.deepEqual(after.featuredStocks, ["TITAN"]);
+assert.equal(callsStory(inputs, after), null, "nothing new to post the next day");
+
+// --- weekly, monthly, what's new
+const weekly = buildWeekly(inputs);
+assert.equal(weekly.posts.length, 1);
+assert(weekly.posts[0].headline.startsWith("The Nifty fell 1.2% this week"));
+const monthly = buildMonthly(inputs);
+assert.equal(monthly.posts.length, 1);
+assert(monthly.posts[0].points[0].includes("49%"), "the bar comes first");
+assert.equal(buildMonthly({ ...inputs, anyRecord: null }).posts.length, 0);
+
+const log = [
+  "feat: earnings call summaries\x1f- Three lines per call, each opening to the sentence it came\n  from on the company's transcript\n- Refactor lib/guidance/concall.ts\nCo-Authored-By: someone\x1e",
+  "chore: bump deps\x1f\x1e",
+  "test: more checks\x1f\x1e",
+  "fix: map colours on small screens\x1f\x1e",
+].join("\n");
+const changes = changesFromGitLog(log);
+assert.deepEqual(changes, ["Three lines per call, each opening to the sentence it came from on the company's transcript", "Map colours on small screens"]);
+assert.deepEqual(changesFromProgress("## Week 1\n- [x] old\n## Week 9\n- [x] Weekly page\n- [ ] not done\n- [x] Fix lib/x.ts typo"), ["Weekly page"]);
+const news = await buildWhatsNew(changes, "2026-12-20", { ai: false });
+assert.equal(news.posts.length, 1);
+assert.equal((await buildWhatsNew([], "2026-12-20", { ai: false })).posts.length, 0, "no post in a quiet week");
+
+// --- the explainer's figure check
+assert(figuresFrom("P/E 58.8 against 41.2 for the sector", "P/E: 58.8; typical for its sector: 41.2."));
+assert(!figuresFrom("Profit grew 30% last year", "P/E: 58.8."), "a figure not in the facts sinks the answer");
+assert(figuresFrom("Market value ₹4,14,000 crore", "Market value: ₹414000 crore."));
+
+// --- posters, without sending anything
+const rt = blueskyRichText(`₹5 move. See ${tagged} #NSE`, tagged);
+assert(rt.text.includes("stockaar.vercel.app/stock/M&M") && !rt.text.includes("utm_"));
+const linkFacet = rt.facets[0];
+assert.equal(Buffer.from(rt.text).subarray(linkFacet.index.byteStart, linkFacet.index.byteEnd).toString(), "stockaar.vercel.app/stock/M&M");
+const tagFacet = rt.facets[1];
+assert.equal(Buffer.from(rt.text).subarray(tagFacet.index.byteStart, tagFacet.index.byteEnd).toString(), "#NSE");
+const keys = { key: "k", secret: "s", token: "t", tokenSecret: "ts" };
+const h1 = oauthHeader("POST", "https://api.x.com/2/tweets", keys, "nonce", "1700000000");
+assert(h1.startsWith("OAuth ") && h1.includes('oauth_signature="') && h1.includes('oauth_signature_method="HMAC-SHA1"'));
+assert.equal(h1, oauthHeader("POST", "https://api.x.com/2/tweets", keys, "nonce", "1700000000"));
+assert.notEqual(h1, oauthHeader("POST", "https://api.x.com/2/tweets", { ...keys, secret: "other" }, "nonce", "1700000000"));
+for (const k of ["TELEGRAM_BOT_TOKEN", "DISCORD_WEBHOOK_URL", "BLUESKY_APP_PASSWORD", "MASTODON_ACCESS_TOKEN", "X_API_KEY", "X_POSTING"]) delete process.env[k];
+for (const c of ["telegram", "discord", "bluesky", "mastodon", "x"] as const) assert.equal(typeof configured(c), "string", `${c} counts as set up without keys`);
+Object.assign(process.env, { X_API_KEY: "a", X_API_SECRET: "b", X_ACCESS_TOKEN: "c", X_ACCESS_SECRET: "d" });
+assert.match(String(configured("x")), /X_POSTING/, "X stays off until X_POSTING=on, because it charges per post");
+for (const k of ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"]) delete process.env[k];
+
+// --- channel limits on a deliberately long story
+const long = { ...daily.posts[2], points: Array.from({ length: 12 }, (_, i) => `Point ${i + 1}: ${"a long line of words ".repeat(14)}`) };
+for (const c of CHANNELS) {
+  const v = writeChannel(long, c);
+  assert.deepEqual(postProblems({ ...long, channels: { ...daily.posts[2].channels, [c]: v } }).filter((x) => x.startsWith(`${c}:`)), [], `${c} overflows`);
+}
+
+// --- the card follows the site's flat style
+const card = fs.readFileSync("lib/marketing/card.tsx", "utf8");
+assert(!/linear-gradient|radial-gradient|boxShadow|textShadow|backdropFilter|filter:\s*["'`]|blur\(/.test(card), "cards are flat: no gradients, glow or shine");
+assert.equal(card.match(/MARK\b/g)?.length, 2, "marigold is defined once and used once, in the wordmark");
+
+// --- outreach
+const csv = 'id,name,status,contact,contact_source,notes\n"a","Name, with comma",approved,a@example.com,About page,"line one\nline ""two"""\n';
+const parsed = parseCsv(csv);
+assert.equal(parsed.length, 2);
+assert.equal(parsed[1][1], "Name, with comma");
+assert.equal(parsed[1][5], 'line one\nline "two"');
+const base = readCreators(csv)[0];
+assert.equal(readCreators(writeCreators([base]))[0].notes, base.notes, "CSV round trip");
+const row = (over: Partial<Creator>): Creator => ({ ...base, id: "x", status: "approved", contact: "x@example.com", contact_source: "YouTube About page", last_contacted: "", ...over });
+const none = new Set<string>();
+assert.equal(blockedReason(row({}), none), null);
+assert.match(blockedReason(row({ status: "drafted" }), none)!, /approved/);
+assert.match(blockedReason(row({ contact_source: "" }), none)!, /contact_source/);
+assert.match(blockedReason(row({ contact: "@handle" }), none)!, /email/);
+assert.match(blockedReason(row({ last_contacted: "2026-12-01" }), none)!, /no follow-ups/);
+assert.match(blockedReason(row({}), new Set(["x@example.com"]))!, /do-not-contact/);
+const many = Array.from({ length: 9 }, (_, i) => row({ id: `c${i}`, contact: `c${i}@example.com` }));
+const pick = pickToSend(many, none, { cap: 5, sentToday: 2, hasPitch: () => true });
+assert.equal(pick.send.length, 3, "the daily cap counts what already went out today");
+const crowd = Array.from({ length: 30 }, (_, i) => row({ id: `d${i}`, contact: `d${i}@example.com` }));
+assert.equal(pickToSend(crowd, none, { cap: 500, sentToday: 0, hasPitch: () => true }).send.length, 20, "the cap can never pass 20");
+assert.equal(pickToSend([row({ id: "a" }), row({ id: "b" })], none, { cap: 5, sentToday: 0, hasPitch: () => true }).send.length, 1, "one email per address");
+const pitch = pitchFor(row({ name: "CA Rachana Ranade", kind: "person", platform: "YouTube", focus: "stock market basics" }), { link: "https://stockaar.vercel.app/?utm_source=outreach", scans: SCANS.length, sender: "Stockaar" });
+assert(pitch.body.startsWith("Hi Rachana,") && pitch.body.includes("watching your YouTube videos about stock market basics"), pitch.body.slice(0, 120));
+assert(pitch.body.includes(OPT_OUT) && pitch.body.includes("not investment advice") && isClean(pitch.body) && isClean(pitch.subject));
+assert(readPitchFile("Subject: Hello\n\nBody without the line")!.body.includes(OPT_OUT), "an edited pitch keeps the opt-out line");
+assert.equal(readPitchFile("no subject line"), null);
+// The starting list in the repository holds no contact details: the founder adds them from each creator's own published page.
+const seed = readCreators(fs.readFileSync("marketing/outreach/creators.seed.csv", "utf8"));
+assert(seed.length >= 5);
+assert(seed.every((c) => !c.contact && !c.contact_source && !c.last_contacted && ["new", "skip"].includes(c.status)), "the seed list must not carry contact details");
+const ignored = fs.readFileSync(".gitignore", "utf8");
+for (const f of ["marketing/outreach/creators.csv", "marketing/outreach/pitches/", "marketing-out/"]) assert(ignored.includes(f), `${f} must stay out of git`);
+
+// --- what investors are discussing: counts only, with the warning that talk is not a signal
+const buzz = daily.posts[4];
+assert(buzz.points[0].startsWith("Tata Consultancy Services (TCS): 14 forum posts and 6 headlines."), buzz.points[0]);
+assert(buzz.points.at(-1)!.includes("says nothing about whether a company is a good investment"));
+
+// --- one feature a day: every feature comes round, and each passes the rules on every channel
+assert.equal(new Set(OFFERINGS.map((o) => o.id)).size, OFFERINGS.length);
+const seen = new Set<string>();
+for (let i = 0; i < OFFERINGS.length; i++) {
+  const date = addDays("2026-12-01", i);
+  seen.add(offeringFor(date).id);
+  const b = buildOffering(date);
+  assert.equal(b.posts.length, 1, `${date}: ${b.notes.join("; ")}`);
+  const p = b.posts[0];
+  assert.deepEqual(storyProblems(p), []);
+  assert.deepEqual(postProblems(p), [], `${p.id}: ${postProblems(p).join("; ")}`);
+  assert(p.channels.youtube.title!.endsWith("#Shorts") && p.channels.youtube.title!.length <= 100, p.channels.youtube.title);
+  assert(p.channels.youtube.text.includes(DISCLAIMER));
+}
+assert.equal(seen.size, OFFERINGS.length, "every feature is posted once per cycle");
+for (const o of OFFERINGS) {
+  assert.equal(o.demo[0].do, "goto", `${o.id} starts on a page`);
+  for (const st of o.demo) if (st.do === "goto") assert(st.path.startsWith("/"), `${o.id} records our own site only`);
+  assert(o.path.startsWith("/"));
+}
+
+// --- new networks stay off without their keys, and their request details
+for (const k of ["LINKEDIN_ACCESS_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "YOUTUBE_REFRESH_TOKEN", "MARKETING_MEDIA_BASE_URL"]) delete process.env[k];
+for (const c of ["linkedin", "instagram", "youtube"] as const) assert.equal(typeof configured(c), "string", `${c} counts as set up without keys`);
+Object.assign(process.env, { INSTAGRAM_USER_ID: "1", INSTAGRAM_ACCESS_TOKEN: "t" });
+assert.match(String(configured("instagram")), /MARKETING_MEDIA_BASE_URL/, "Instagram needs public media addresses");
+delete process.env.INSTAGRAM_USER_ID;
+delete process.env.INSTAGRAM_ACCESS_TOKEN;
+assert.equal(escapeLinkedIn("Up 2% (today) #NSE *bold* a_b"), "Up 2% \\(today\\) \\#NSE \\*bold\\* a\\_b");
+assert.equal(linkedInVersion(new Date("2026-12-22T00:00:00Z")), "202609");
+assert.equal(linkedInVersion(new Date("2027-02-10T00:00:00Z")), "202611");
+
+// --- picture sizes: phone-shaped for videos and Instagram, and every banner keeps its safe area inside the picture
+assert.deepEqual(CARD_FORMATS.story, { width: 1080, height: 1920 });
+for (const [k, b] of Object.entries(BANNERS)) assert(b.safe.width <= b.width && b.safe.height <= b.height, k);
+assert(!/linear-gradient|radial-gradient|boxShadow|textShadow/.test(fs.readFileSync("lib/marketing/banner.tsx", "utf8")), "banners are flat");
+
+console.log("marketing checks passed");

@@ -122,7 +122,7 @@ export default async function GuidancePage(props: { searchParams: Promise<{ dir?
           Signals are AI-extracted from publicly filed corporate disclosures. Always verify against the linked source document before making any decision.
         </p>
       </div>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="guidance" />
     </main>
   );
 }

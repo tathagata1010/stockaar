@@ -168,7 +168,7 @@ export default async function AlertsPage() {
         Checks run every 10 minutes. Limit of 1 email per stock per 6 hours.
       </p>
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="alerts" />
     </AppShell>
   );
 }

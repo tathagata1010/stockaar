@@ -62,6 +62,11 @@ function lruGet(key: string, allowStale = false): { hit: boolean; value: unknown
   return { hit: false, value: null, stale: false };
 }
 
+/** Keeps a value in this server's memory only, for data not worth a Redis write. */
+export function rememberLocally(key: string, value: unknown, ttlSec: number): void {
+  lruSet(key, value, ttlSec);
+}
+
 function lruSet(key: string, value: unknown, ttlSec: number) {
   if (lru.size >= LRU_MAX) {
     // Evict the oldest 5% in one pass — cheaper than trimming on every set.
@@ -108,6 +113,12 @@ const noopRedis = {
 // After a connection failure, skip the network for a minute. Without this each
 // uncached key waits out its own retries, which added 4 seconds to pages.
 const RETRY_AFTER_MS = 60_000;
+// When Upstash says the plan's request allowance is used up, every further call is
+// refused too, so stop asking for a while instead of paying a round trip each time.
+const QUOTA_PAUSE_MS = 10 * 60_000;
+// A key that is not there is remembered for this long, so a page asking for the same
+// missing key many times (the Yahoo crumb was asked 14 times per page) asks Upstash once.
+const MISS_CACHE_SEC = 30;
 const COUNTER_TTL_SEC = 26 * 60 * 60;
 
 function makeResilientRedis(real: Redis): Redis {
@@ -117,6 +128,7 @@ function makeResilientRedis(real: Redis): Redis {
   const onErr = (e: unknown, op: string) => {
     // An UpstashError is an answer (quota, oversized value); anything else means nobody answered.
     if ((e as Error)?.name !== "UpstashError") downUntil = Date.now() + RETRY_AFTER_MS;
+    else if (/max requests limit|limit exceeded/i.test((e as Error).message ?? "")) downUntil = Date.now() + QUOTA_PAUSE_MS;
     if (!warned) {
       console.warn(
         `[redis] command failed (${op}) — degrading to LRU/cache-miss:`,
@@ -134,6 +146,7 @@ function makeResilientRedis(real: Redis): Redis {
       return fallback();
     }
   }
+  const inflight = new Map<string, Promise<unknown>>();
   const stale = <T,>(key: string): T | null => {
     const hit = lruGet(key, true);
     return hit.hit ? (hit.value as T | null) : null;
@@ -143,11 +156,16 @@ function makeResilientRedis(real: Redis): Redis {
     async get<T = unknown>(key: string): Promise<T | null> {
       const hit = lruGet(key);
       if (hit.hit) return hit.value as T | null;
-      return remote("get", async () => {
+      // Parallel reads of one key share a single request.
+      const running = inflight.get(key);
+      if (running) return running as Promise<T | null>;
+      const made = remote("get", async () => {
         const v = await (real.get as (k: string) => Promise<T | null>)(key);
-        if (v != null) lruSet(key, v, LRU_READ_CACHE_SEC);
+        lruSet(key, v, v != null ? LRU_READ_CACHE_SEC : MISS_CACHE_SEC);
         return v;
-      }, () => stale<T>(key));
+      }, () => stale<T>(key)).finally(() => inflight.delete(key));
+      inflight.set(key, made);
+      return made;
     },
 
     async mget<T = unknown>(...keys: string[]): Promise<(T | null)[]> {
@@ -167,7 +185,7 @@ function makeResilientRedis(real: Redis): Redis {
         const fresh = await (real.mget as (...k: string[]) => Promise<(T | null)[]>)(...missKeys);
         fresh.forEach((v, j) => {
           out[missIdx[j]] = v;
-          if (v != null) lruSet(missKeys[j], v, LRU_READ_CACHE_SEC);
+          lruSet(missKeys[j], v, v != null ? LRU_READ_CACHE_SEC : MISS_CACHE_SEC);
         });
         return out;
       }, () => {

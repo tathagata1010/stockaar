@@ -9,14 +9,20 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/capture-shots.mjs",
-    "test": "tsx scripts/check-launch.mts && tsx scripts/check-insights.mts && tsx scripts/check-market.mts && tsx scripts/check-research.mts && tsx scripts/check-cache.mts",
+    "test": "tsx scripts/check-launch.mts && tsx scripts/check-insights.mts && tsx scripts/check-market.mts && tsx scripts/check-research.mts && tsx scripts/check-cache.mts && tsx scripts/check-marketing.mts",
     "check:ai": "tsx scripts/check-ai.mts",
+    "industries": "tsx scripts/build-industries.mts",
+    "documents": "tsx scripts/read-documents.mts",
+    "check:data": "tsx scripts/check-data.mts",
     "logos": "tsx scripts/build-logos.mts",
     "pictures": "node scripts/launch-pictures.mjs",
     "transcripts": "tsx scripts/read-transcripts.mts",
     "check:ask": "tsx scripts/check-ask.mts",
     "concalls": "tsx scripts/read-concalls.mts",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "marketing": "tsx scripts/marketing/run.mts",
+    "outreach": "tsx scripts/marketing/outreach.mts",
+    "check:marketing": "tsx scripts/check-marketing.mts"
   },
   "dependencies": {
     "@langchain/core": "^1.2.1",

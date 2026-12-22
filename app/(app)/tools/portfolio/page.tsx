@@ -34,7 +34,7 @@ export default function PortfolioPage() {
 
       <PortfolioAnalyzer sectorBySymbol={sectorBySymbol} />
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="portfolio" />
     </AppShell>
   );
 }

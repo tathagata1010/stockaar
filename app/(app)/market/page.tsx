@@ -23,7 +23,7 @@ export default function MarketPage() {
         <p className="mt-1 text-sm t-mid">An index can rise on a few big companies while most stocks fall. These charts show what the rest are doing.</p>
       </div>
       <Suspense fallback={<div className="h-[720px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="market" />
     </main>
   );
 }

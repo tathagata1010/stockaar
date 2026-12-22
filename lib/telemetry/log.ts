@@ -15,7 +15,12 @@ export type TelemetryEvent =
   | { ts: number; kind: "cache_write"; key: string; bytes: number; frames: number }
   | { ts: number; kind: "ratelimit_block"; userId: string | null; scope: "hourly" | "burst"; tier: "free" | "pro" };
 
+// Cache hits and writes happen on most AI requests and cost two Redis writes each. They
+// are logged only when TELEMETRY_VERBOSE is set; fallbacks and breaker trips always are.
+const NOISY = new Set<TelemetryEvent["kind"]>(["cache_hit", "cache_write"]);
+
 export function logEvent(event: TelemetryEvent): void {
+  if (NOISY.has(event.kind) && !process.env.TELEMETRY_VERBOSE) return;
   // Never await — telemetry must not add latency to the hot path. Redis
   // failures are already swallowed by the resilient client wrapper.
   void (async () => {

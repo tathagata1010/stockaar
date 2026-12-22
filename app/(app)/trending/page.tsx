@@ -45,7 +45,7 @@ export default function TrendingPage(props: { searchParams: Promise<{ q?: string
         <Suspense fallback={<BuzzGridSkeleton />}>
           <BuzzGrid searchParamsPromise={props.searchParams} />
         </Suspense>
-        <PageFooter kind="trending" />
+        <PageFooter kind="trending" page="trending" />
       </div>
     </AppShell>
   );

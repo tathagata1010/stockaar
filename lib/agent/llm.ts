@@ -50,6 +50,8 @@ export function makeLLM(opts: { role?: AITaskRole; temperature?: number; config?
     configuration: { baseURL },
     streaming: true,
     temperature: opts.temperature ?? cfg.temperature,
-    maxTokens: cfg.maxTokens,
+    maxTokens: Math.max(cfg.maxTokens, cfg.minTokens ?? 0),
+    // The same provider settings as every other call, such as thinking switched off.
+    ...(cfg.extra ? { modelKwargs: cfg.extra } : {}),
   });
 }

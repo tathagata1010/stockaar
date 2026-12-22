@@ -95,7 +95,7 @@ async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<
           {hero}
           <EmptySearchResult query={query} noun="stocks" suggestions={["RELIANCE", "TCS", "HDFCBANK", "INFY"]} />
         </div>
-        <PageFooter kind="market" />
+        <PageFooter kind="market" page="hot-stocks" />
       </main>
     );
   }
@@ -124,7 +124,7 @@ async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<
           <LazyMount minHeight={400}><StockGrid rows={highScores.map(slimRow)} showSignal /></LazyMount>
         </StickySection>
       </StickyScrollLayout>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="hot-stocks" />
     </main>
   );
 }

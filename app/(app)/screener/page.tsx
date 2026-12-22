@@ -37,7 +37,7 @@ export default async function ScreenerPage({ searchParams }: Props) {
           <Results params={params} />
         </Suspense>
       </ScreenerControls>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="screener" />
     </main>
   );
 }

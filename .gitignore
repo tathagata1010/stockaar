@@ -10,3 +10,10 @@ CLAUDE.md
 .claude/
 
 .vercel
+
+# Marketing engine: dry-run output, and outreach files with contact details (this repository is public)
+marketing-out/
+marketing/outreach/creators.csv
+marketing/outreach/pitches/
+marketing/outreach/do-not-contact.txt
+marketing/outreach/sent-log.csv

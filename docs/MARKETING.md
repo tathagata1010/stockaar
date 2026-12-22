@@ -2,6 +2,8 @@
 
 Do the checklist in [LAUNCH.md](LAUNCH.md) first. Promotion before that sends people to a slow site.
 
+Most daily posting now runs on its own. Set it up once with [Automatic posts: one-time setup](#automatic-posts-one-time-setup), then only the hand-copied channels and replies need you.
+
 ## The one idea to repeat
 
 **Stock research that shows its working.** Other sites give you a list. Stockaar gives you the list, the exact rule behind it, and what usually happened next, even when the answer is "nothing special".
@@ -29,7 +31,7 @@ Three dates in the next eight weeks bring people looking for exactly what the si
 
 ## Thirty days
 
-**Days 1 to 7: get ready.** Finish LAUNCH.md. Submit the sitemap in Search Console. Create accounts with the same name and picture on X, LinkedIn, Instagram and YouTube, plus a WhatsApp channel. Ask ten people to find one thing that confuses them, and fix what two or more mention.
+**Days 1 to 7: get ready.** Finish LAUNCH.md. Submit the sitemap in Search Console. Create accounts with the same name and picture on X, LinkedIn, Instagram and YouTube, plus a WhatsApp channel, and the four the engine posts to by itself: Telegram, Discord, Bluesky and Mastodon ([setup](#automatic-posts-one-time-setup)). Ask ten people to find one thing that confuses them, and fix what two or more mention.
 
 **Days 8 to 14: small launch.** Post the four pictures in `docs/images/launch/`, one every second day. They carry the date of their prices, so remake them first with `npm run pictures -- <site address>`. Post in two communities where you already take part, after asking a moderator. Reply to every comment the same day.
 
@@ -47,6 +49,8 @@ Three dates in the next eight weeks bring people looking for exactly what the si
 | Monthly | One guide for a search that already brings impressions but few clicks | Search Console |
 
 Saturday matters most. Keep it even if you drop everything else.
+
+The engine now writes the Saturday post, a scan with its track record every weekday evening, and a company explained every weekday morning. What is left for you: copy them to LinkedIn, Instagram and the WhatsApp channel, reply to comments, and write the monthly guide.
 
 ## Where to put the money
 
@@ -82,6 +86,135 @@ Once approved, test search ads only, at a small daily cap, on exact phrases:
 > **Text:** Type what you want in English or Hindi. 750 companies, no login. Information only, not investment advice.
 
 Stop any phrase that uses up a week's cap without anyone opening a second page.
+
+## Automatic posts: one-time setup
+
+### What runs on its own
+
+A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public repository) writes posts from the site's own data and posts them. Times are India time; GitHub sometimes starts a run a few minutes late.
+
+| When | What | Links to |
+| --- | --- | --- |
+| Weekdays 07:47 | Wrap of the last session, and one company explained ("in focus") | `/map`, `/stock/...` |
+| Every day 12:17 | One free feature of the site, with a 20 to 40 second screen recording of it being used on the live site (YouTube Shorts, Instagram Reels, Telegram). Eleven features take turns | the feature's page |
+| Weekdays 16:37, only if the market traded | The busiest scans with their one-year record; new earnings calls (who raised or cut their own outlook, questions not answered); and the companies most discussed on Indian investing forums and in headlines that day, as counts only | `/scans`, `/concalls`, `/trending` |
+| Saturday 09:53 | The week in numbers | `/week` |
+| Sunday 10:43 | What is new on the site, from the week's commits. Skipped in a quiet week | `/` |
+| 1st of the month 10:11 | Which scans beat a random stock over the past year, including the ones that did not | `/scans` |
+
+How it behaves:
+
+- **Exchange holidays need no list.** It reads the Nifty's own trading dates: each session is wrapped once, and nothing goes out on a day the market was shut.
+- **Every post carries** "For informational purposes only. Not investment advice." (threads open and close with it, and it is on every picture). A post that says buy, sell, a price target, "multibagger", "No. 1" or "real-time" is dropped, not published. A scan's record is never shown without the "any stock" figure beside it.
+- **Models, sparingly:** one call a day writes two plain sentences about the company in focus, and one a week rewrites commit messages for visitors. An answer with a figure that is not in the facts, or an advice word, is thrown away and the template is used. Pages never call a model for this.
+- **Without Redis:** the day's posts and the engine's memory (what was posted, which companies were featured) travel between runs in a GitHub Actions cache, so it keeps working while Redis is down. With Redis back, they are also kept there.
+- **Each link is tagged** `utm_source=<channel>&utm_campaign=<post>_<date>`, so Vercel Analytics shows which channel brings people.
+- **Pictures:** one per post, 1200×630 for posts, 1080×1080 for the Instagram feed and 1080×1920 for stories, in the site's flat style.
+- **Videos:** the midday run opens the live site in Playwright's browser at phone size, types into the real search box or calculator, and records it: an opening card, the feature in use, a closing card with the disclaimer. It never signs in anywhere. If the site is still preparing its data, there is no video that day and the picture post goes out alone. Change the features or their steps in `lib/marketing/offerings.ts`. Once Redis works, the site also serves them at `/api/marketing/card?task=daily&date=<YYYY-MM-DD>&post=<wrap|stock|scans|calls>&format=<landscape|square>`.
+- **Dry run until you say so.** Scheduled runs only write posts until the repository variable `MARKETING_POST` is `on`. Read them on the run's page (the summary lists every post for every channel) or download the `posts-...` artifact, which has the pictures.
+
+### Step 1: create the accounts
+
+Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-up address.
+
+| Channel | Free posting? | What to do |
+| --- | --- | --- |
+| Telegram channel | Yes | Create a public channel. In Telegram, message @BotFather, send `/newbot`, keep the token. Add the bot to the channel as an admin allowed to post. An account Telegram has limited for spam cannot create channels or bots: message @SpamBot to appeal, or use a separate number |
+| Discord | Yes | In your server, open a channel's settings, Integrations, Webhooks, New Webhook. Copy its address |
+| Bluesky | Yes | Create the account. Settings, Privacy and security, App passwords, add one. Never use the real password |
+| Mastodon | Yes | Join an instance whose rules allow automated posting, and tick "This is an automated account" in the profile. Preferences, Development, New application with `write:statuses` and `write:media`. Copy the access token |
+| X | No, pay per post | Since 2026 X charges for every post through its API (about US$0.20 for a post with a link, by third-party reports). It stays off unless you set `X_POSTING=on` and add keys from an app with read and write access. The threads are still written for you to post by hand |
+| YouTube (Shorts) | Yes, videos only | See "YouTube" below |
+| Instagram (Reels and feed) | Yes | See "Instagram" below |
+| LinkedIn | Yes, from your own profile | See "LinkedIn" below |
+| Reddit, WhatsApp channel | No | Copy from the run's summary. Post on Reddit only where the rules allow it, after asking a moderator; the write-up already says you built the site |
+
+#### YouTube
+
+1. Create the channel while signed in as stockaarin@gmail.com.
+2. In Google Cloud Console, make a project, turn on "YouTube Data API v3", set up the OAuth consent screen (External; add stockaarin@gmail.com as a test user), then create an OAuth client of type "Desktop app". Keep its client ID and secret.
+3. Get a refresh token once, for the scope `https://www.googleapis.com/auth/youtube.upload`, with the OAuth Playground (gear icon, "Use your own OAuth credentials") or any OAuth helper. While the consent screen is in "Testing", the token stops working after 7 days, so publish the consent screen ("In production"); for this one scope Google shows an "unverified app" warning to you only, which is fine.
+4. Google may keep uploads from an unaudited project private. If the run's summary says a video went up as private, apply for the YouTube API audit (free) in the console, or make the videos public by hand until it is approved.
+
+#### Instagram
+
+1. Turn the account into a Professional account (Creator or Business) in its settings.
+2. At developers.facebook.com, create an app with the "Instagram API with Instagram Login" product, add the account as an Instagram tester and accept the invite in the app. Generate a token with `instagram_business_basic` and `instagram_business_content_publish`; it lasts 60 days, so renew it every month or so. The account's ID is shown beside the token.
+3. Instagram fetches pictures and videos from a public address. Turn on GitHub Pages for this repository: Settings, Pages, deploy from the `gh-pages` branch (the first run that has `MARKETING_MEDIA_BASE_URL` set creates the branch; turn Pages on after that). Then set `MARKETING_MEDIA_BASE_URL` to `https://<user>.github.io/<repo>/media`. The branch keeps only the last two weeks, in one commit.
+
+#### LinkedIn
+
+1. At linkedin.com/developers, create an app (it needs a LinkedIn page, which can be Stockaar's own) and add the products "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect".
+2. Get a token for the scopes `openid profile w_member_social` (the app's OAuth token tool does this). It lasts 60 days. Read your member ID from `https://api.linkedin.com/v2/userinfo` (the `sub` value) and set `LINKEDIN_AUTHOR_URN` to `urn:li:person:<that id>`.
+3. Posting as the company page instead (`urn:li:organization:<id>`) needs LinkedIn to approve the "Community Management API" for the app, which they grant to registered businesses. Until then, posts come from your profile and you can reshare them to the page.
+
+### Step 2: put the keys in GitHub
+
+Repository Settings, Secrets and variables, Actions. Secrets stay hidden; variables are shown in logs, so only names and switches go there. Nothing new is needed in Vercel.
+
+| Name | Secret or variable | Value |
+| --- | --- | --- |
+| `GROQ_API_KEY` | Secret | Same as `.env.local`. Writes the daily explainer |
+| `NVIDIA_API_KEY` | Secret | Optional: the fallback model |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Secret | Optional, once the new Redis exists: lets runs reuse the site's market data and serve the pictures |
+| `TELEGRAM_BOT_TOKEN` | Secret | From @BotFather |
+| `TELEGRAM_CHANNEL_ID` | Variable | `@yourchannel` |
+| `DISCORD_WEBHOOK_URL` | Secret | The webhook address |
+| `BLUESKY_HANDLE` | Variable | `yourname.bsky.social` |
+| `BLUESKY_APP_PASSWORD` | Secret | The app password |
+| `MASTODON_INSTANCE` | Variable | For example `https://mastodon.social` |
+| `MASTODON_ACCESS_TOKEN` | Secret | The application's token |
+| `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | Secret | Only if you pay for X |
+| `X_POSTING` | Variable | `on` only if you pay for X |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Secret | From the YouTube steps |
+| `INSTAGRAM_ACCESS_TOKEN` | Secret | From the Instagram steps; renew every 60 days |
+| `INSTAGRAM_USER_ID` | Variable | The account's ID |
+| `MARKETING_MEDIA_BASE_URL` | Variable | `https://<user>.github.io/<repo>/media`, once GitHub Pages is on |
+| `LINKEDIN_ACCESS_TOKEN` | Secret | From the LinkedIn steps; renew every 60 days |
+| `LINKEDIN_AUTHOR_URN` | Variable | `urn:li:person:<id>` |
+| `NEXT_PUBLIC_SITE_URL` | Variable | Your own domain once you have one. Defaults to `https://stockaar.vercel.app` |
+| `MARKETING_POST` | Variable | `on`, after step 3 |
+
+A channel without its keys is skipped and named in the run's summary. The same names in `.env.local` let you test from your computer. A token that has expired shows up as a failed channel in the summary, and GitHub emails you.
+
+### Profile pictures and banners
+
+`node node_modules/tsx/dist/cli.mjs scripts/marketing/banners.mts` draws them into `marketing/brand/`: `profile-picture.png` (the क, for every network), `x-header.png`, `linkedin-cover.png` (profile), `linkedin-page-cover.png` (company page), `youtube-banner.png` and `facebook-cover.png`. The text sits inside each network's safe area, so nothing is cropped on phones. Upload them by hand when you create each account.
+
+Bio to use everywhere (fits X's 160 characters): "Free research on NSE stocks: scans with their track records, earnings calls in three lines, search in English or Hindi. Information only, not advice." 
+
+### Step 3: first run
+
+1. Actions, Marketing, Run workflow: slot `morning`, Post off, Ignore the trading-day check on. Read the posts in the run's summary and look at the pictures in the artifact.
+2. Try one real post from your computer: `npm run marketing -- --slot morning --force --post --channels telegram`. Check it in the channel.
+3. Set the variable `MARKETING_POST` to `on`. From then on it runs by itself.
+
+Running a slot again does not post twice. GitHub emails you when a run fails; one failed channel does not stop the others. GitHub turns off scheduled workflows in a public repository after 60 days without a commit, so push something at least every two months, or turn it back on under Actions.
+
+On your computer:
+
+```
+npm run marketing -- --slot morning                   # dry run: marketing-out/<date>/morning.md and cards/
+npm run marketing -- --slot evening --force --no-ai    # any day, without model calls
+npm run marketing -- --slot weekly --post --channels telegram,bluesky
+npm run marketing -- --slot midday --no-video          # today's feature post without the recording
+```
+
+The midday recording needs Playwright's browser once: `npx playwright install chromium`. Without ffmpeg on your computer it keeps a WebM file, which YouTube takes, Telegram shows as a file and Instagram skips; GitHub's runners have ffmpeg and make an MP4.
+
+If the site says it is preparing its data for more than a few minutes, Redis has usually run out of its monthly request allowance (Upstash's free plan stops at 500,000). The site and the posts both need it back: wait for the monthly reset or move to a paid plan.
+
+### Creators and newsletters: outreach that stays polite
+
+Nothing is sent until you approve each row. Each person gets one email, ever: there are no follow-ups. At most five go out a day (`OUTREACH_DAILY_CAP`, never more than 20). Every email says it is not investment advice, has replies going to stockaarin@gmail.com, and ends with a line saying how to stop hearing from you. The working files stay on your computer, because the repository is public.
+
+1. `npm run outreach -- init` copies `marketing/outreach/creators.seed.csv` to `creators.csv`. The starting list has nine well-known creators and newsletters and no contact details. Large creators rarely reply; add five to ten small ones whose comments you have read.
+2. For each row you keep, find the business email the creator publishes for this purpose (a YouTube channel's About page, a newsletter's contact page). Put it in `contact`, and where you found it in `contact_source`; a row without a source is never sent. Do not use personal addresses, bought lists, scraped addresses or DMs.
+3. Optional: in `liked`, write one specific thing of theirs you liked. The pitch's first line is written from it, and from nothing else.
+4. `npm run outreach -- draft` writes `marketing/outreach/pitches/<id>.txt`. Read and edit each one, then set the row's `status` to `approved`.
+5. `npm run outreach -- send --dry-run`, then `npm run outreach -- send`. It needs `RESEND_API_KEY` and `EMAIL_FROM` on a domain you have verified in Resend, which refuses Gmail senders. So outreach email waits for the domain in LAUNCH.md.
+6. When someone says no: `npm run outreach -- stop their@address`. Mark replies by hand as `replied` or `declined`.
+
 
 ## Posts ready to adapt
 

@@ -1,3 +1,5 @@
+import { startOfIstDay } from "@/lib/constants";
+import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getAllIndices, getTopMovers } from "@/lib/market";
@@ -36,17 +38,21 @@ export async function GET(req: Request) {
 
   const { data: subs, error } = await admin
     .from("newsletter_subscribers")
-    .select("id, email, unsubscribe_token")
+    .select("id, email, unsubscribe_token, last_sent_at")
     .eq("status", "active")
     .limit(5000);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const recipients = (subs ?? []) as { id: string; email: string; unsubscribe_token: string }[];
+  // Anyone already emailed today (India time) is left out, so a second call the same day,
+  // from a retry or another scheduler, sends nothing twice.
+  const today = startOfIstDay(Date.now());
+  const recipients = ((subs ?? []) as { id: string; email: string; unsubscribe_token: string; last_sent_at: string | null }[])
+    .filter((r) => !r.last_sent_at || Date.parse(r.last_sent_at) < today);
   if (recipients.length === 0) {
-    return NextResponse.json({ ok: true, sent: 0, note: "no subscribers" });
+    return NextResponse.json({ ok: true, sent: 0, note: subs?.length ? "everyone already has today's email" : "no subscribers" });
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
+  const site = siteUrl();
   const dateStr = new Date().toLocaleDateString("en-IN", {
     weekday: "long", day: "numeric", month: "short", year: "numeric",
     timeZone: "Asia/Kolkata",
@@ -66,8 +72,8 @@ export async function GET(req: Request) {
           indices: indices.map((idx) => ({ name: idx.name, price: idx.lastPrice, changePct: idx.changePct })),
           gainers: movers.gainers,
           losers: movers.losers,
-          unsubscribeUrl: `${siteUrl}/api/newsletter/unsubscribe?t=${r.unsubscribe_token}`,
-          siteUrl,
+          unsubscribeUrl: `${site}/api/newsletter/unsubscribe?t=${r.unsubscribe_token}`,
+          siteUrl: site,
         });
         const res = await sendEmail({
           to: r.email,

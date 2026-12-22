@@ -42,7 +42,7 @@ export default function SectorsPage() {
         <SectorsGrid />
       </Suspense>
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="sectors" />
     </AppShell>
   );
 }

@@ -54,7 +54,7 @@ export default function DashboardPage() {
         <Suspense fallback={<div className="h-64 rounded-lg shimmer" />}><Sectors /></Suspense>
       </section>
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="dashboard" />
     </main>
   );
 }

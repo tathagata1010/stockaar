@@ -1,3 +1,4 @@
+import { FACT_RULES, plainFacts } from "@/lib/ai/facts";
 import { redis } from "./redis";
 import { isNvidiaConfigured, NVIDIA_MODEL } from "./nvidia";
 import { runLLM } from "./ai/chat";
@@ -48,7 +49,7 @@ export type AIBrief = {
 };
 
 const TTL = 60 * 60 * 6;
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v11";
 
 function computeFallbackScenarios(
   price: number | null,
@@ -121,6 +122,8 @@ function fmtNum(n?: number, digits = 2): string {
   return n.toFixed(digits);
 }
 
+const LENDERS = new Set(["Banks", "NBFC", "Insurance"]);
+
 function buildPrompt(
   symbol: string,
   companyName: string,
@@ -142,17 +145,18 @@ COMPANY
 - Sector: ${sector}${industry ? ` / ${industry}` : ""}
 - Symbol: ${symbol} (NSE)
 
+WORKED-OUT FACTS (use as given)
+${plainFacts(quote, f, LENDERS.has(sector)) || "- none"}
+
 PRICE
 - Last: INR ${quote?.lastPrice?.toFixed(2) ?? "n/a"}
 - Today: ${quote ? `${quote.changePct.toFixed(2)}%` : "n/a"}
-- 52W: INR ${quote?.yearLow?.toFixed(0) ?? f?.yearLow?.toFixed(0) ?? "n/a"} - INR ${quote?.yearHigh?.toFixed(0) ?? f?.yearHigh?.toFixed(0) ?? "n/a"}
 
 FUNDAMENTALS
 - Market Cap: ${f?.marketCap ? "INR " + (f.marketCap / 1e7).toFixed(0) + " Cr" : "n/a"}
 - P/E (TTM): ${fmtNum(f?.trailingPE, 1)}, P/B: ${fmtNum(f?.priceToBook, 2)}
 - ROE: ${fmtPct(f?.returnOnEquity)}, ROA: ${fmtPct(f?.returnOnAssets)}
-- Profit Margin: ${fmtPct(f?.profitMargin)}, Debt/Equity: ${fmtNum(f?.debtToEquity, 0)}
-- Revenue Growth (YoY): ${fmtPct(f?.revenueGrowth)}, Earnings Growth: ${fmtPct(f?.earningsGrowth)}
+- Profit Margin: ${fmtPct(f?.profitMargin)}
 - Dividend Yield: ${fmtPct(f?.dividendYield)}
 
 STOCKAAR SCORECARD (0-100)
@@ -168,7 +172,7 @@ Return ONLY valid JSON (no markdown fences, no prose around it) with this exact 
   "summary": "2-3 sentences (max 60 words) that tell the CURRENT STORY of this stock — what's actually happening RIGHT NOW. Name a recent headline driver, a fresh number that just shifted, or the live sector dynamic. NO 'company operates in X sector' filler. NO generic platitudes. Make it feel like a senior friend explaining over chai why this stock matters today.",
   "bullPoints": ["3-4 specific bull points (<=18 words each); each names a concrete number, recent news theme, or upcoming catalyst — never a generic strength"],
   "bearPoints": ["3-4 specific bear points / risks (<=18 words each); cite specifics — D/E figure, margin trend, regulatory headline, sector overhang"],
-  "takeaway": "1-2 sentences (max 40 words) on the FORWARD SETUP — the catalyst, level, sector cycle or risk vector to watch over the next 1-3 months. Forward-looking, never a price call.",
+  "takeaway": "1-2 sentences (max 40 words) on the FORWARD SETUP — the catalyst, the 52-week high or low, sector cycle or risk vector to watch over the next 1-3 months. Name no other price level. Forward-looking, never a price call.",
   "latestUpdate": "1-2 sentence synthesis of the freshest material news. If headlines have nothing concrete, say 'No material news in the last 24-48 hours.'",
   "riskLevel": "Low | Medium | High — based on debt, volatility, sector cyclicality.",
   "moat": "<=18 words on competitive position / what protects this business (brand, scale, regulation, network).",
@@ -264,9 +268,23 @@ function parseJSON(text: string, currentPrice: number | null): {
   }
 }
 
-export async function getAIBrief(
+// A stock page asks for the brief twice at once (the main block and the side card).
+// Both share one model call, which also halves what the page costs against the
+// provider's per-minute limit.
+const inFlight = new Map<string, Promise<AIBrief | null>>();
+
+export function getAIBrief(symbol: string, exchange: "NSE" | "BSE" = "NSE"): Promise<AIBrief | null> {
+  const id = `${exchange}:${symbol}`;
+  const running = inFlight.get(id);
+  if (running) return running;
+  const made = loadAIBrief(symbol, exchange).finally(() => inFlight.delete(id));
+  inFlight.set(id, made);
+  return made;
+}
+
+async function loadAIBrief(
   symbol: string,
-  exchange: "NSE" | "BSE" = "NSE",
+  exchange: "NSE" | "BSE",
 ): Promise<AIBrief | null> {
   const key = `ai-brief:${exchange}:${symbol}:${CACHE_VERSION}`;
   const cached = await redis.get<AIBrief>(key).catch(() => null);
@@ -335,7 +353,7 @@ export async function getAIBrief(
       [
         {
           role: "system",
-          content: "You are a senior Indian-equity analyst writing punchy, story-driven briefs for retail investors. You ALWAYS respond with strict JSON only — no markdown fences. You cite specific recent news and concrete numbers, never generic platitudes. SEBI rules forbid buy/sell calls and specific price predictions outside the explicit scenarios block.",
+          content: "You are a senior Indian-equity analyst writing punchy, story-driven briefs for retail investors. You ALWAYS respond with strict JSON only — no markdown fences. You cite specific recent news and concrete numbers, never generic platitudes. SEBI rules forbid buy/sell calls and specific price predictions outside the explicit scenarios block. " + FACT_RULES,
         },
         { role: "user", content: prompt },
       ],

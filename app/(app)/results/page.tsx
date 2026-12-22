@@ -25,7 +25,7 @@ export default function ResultsPage() {
         <Link href="/calendar" className="btn-ghost">Who reports next</Link>
       </div>
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="results" />
     </main>
   );
 }

@@ -9,8 +9,12 @@ import { BottomTabs } from "./shell/BottomTabs";
 import { StockSearch } from "./StockSearch";
 import { AccountMenu } from "./AccountMenu";
 import { Wordmark } from "./Wordmark";
+import { useSession } from "./useSession";
 
-export function Header({ email }: { email: string | null }) {
+/** The session is read in the browser, so pages that show this header can be cached. */
+export function Header({ email: given }: { email?: string | null }) {
+  const session = useSession();
+  const email = given !== undefined ? given : session.email;
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 

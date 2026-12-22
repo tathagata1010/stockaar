@@ -101,7 +101,7 @@ export default async function ShouldIBuyPage(
         </Suspense>
       )}
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="stock-check" />
     </AppShell>
   );
 }
