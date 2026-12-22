@@ -125,6 +125,6 @@ export async function recordDemo(o: Offering, opts: { baseUrl: string; outDir: s
     // H.264 with a silent sound track: what Instagram Reels and YouTube Shorts accept everywhere.
     execFileSync(ffmpegBin(), ["-y", "-loglevel", "error", "-i", webm, "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-vf", "scale=1080:1920:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-movflags", "+faststart", mp4]);
     log(`converted to ${path.basename(mp4)}`);
-  } else log("ffmpeg not found: kept the WebM only (GitHub's runners convert it to MP4)");
+  } else log("ffmpeg not found: kept the WebM only (the GitHub workflow installs ffmpeg and makes an MP4)");
   return { webm, mp4, seconds };
 }

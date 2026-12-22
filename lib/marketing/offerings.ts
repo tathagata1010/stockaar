@@ -24,6 +24,8 @@ export type Offering = {
   name: string;
   path: string;
   headline: string;
+  /** Video title, under 90 characters: what a viewer gets, said plainly. */
+  hook: string;
   points: string[];
   cta: string;
   tags: string[];
@@ -36,6 +38,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "hindi-search", name: "Typed search in Hindi", path: "/screener",
     headline: "Describe the stocks you want in Hindi, and get the list with the exact filters it used.",
+    hook: "Find NSE stocks by typing in Hindi, free",
     points: [
       "Type \"कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है\" and the screener turns it into filters you can see and change.",
       "Works in English, Hindi and Hinglish, across about 750 NSE companies.",
@@ -48,6 +51,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "english-search", name: "Typed search in English", path: "/screener",
     headline: "\"Defence stocks where management expects strong growth\": type it, and see the list and the rule behind it.",
+    hook: "Type the stocks you want, get the list and the rule behind it",
     points: [
       "Plain sentences become filters for sector, growth, debt, valuation and what management said on its last call.",
       "Every filter is shown, so you can see why each company is on the list.",
@@ -60,6 +64,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "hinglish-search", name: "Typed search in Hinglish", path: "/screener",
     headline: "\"sasti railway stocks jinka profit badh raha hai\": the screener understands Hinglish too.",
+    hook: "A stock screener that understands Hinglish",
     points: [
       "Write the way you talk. The screener shows the filters it picked, and you can change any of them.",
       "Covers about 750 NSE companies, with results updated through the day.",
@@ -72,6 +77,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "scan-record", name: "Scans with a track record", path: "/scans/fresh-52-week-highs",
     headline: "Every price scan shows how its stocks did over the next month, against a stock picked at random.",
+    hook: "Does this stock scan beat a random pick? See its record",
     points: [
       "46 ready-made scans, each with its exact rule written out.",
       "Price scans are replayed on a year of prices, including the ones that did no better than chance.",
@@ -84,6 +90,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "concalls", name: "Earnings calls in three lines", path: "/concalls",
     headline: "Every company's latest earnings call in three lines, and each line opens to the exact words behind it.",
+    hook: "Every earnings call in three lines, free",
     points: [
       "See who raised or cut their own outlook, and which questions management did not answer.",
       "Search across what was said on every call we have read.",
@@ -96,6 +103,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "market-map", name: "The market map", path: "/map",
     headline: "Every large NSE company as one box, sized by value and coloured by its move.",
+    hook: "The whole NSE market on one screen",
     points: [
       "Spot at a glance which sectors moved and which companies led.",
       "Switch between today, the week, the month and longer.",
@@ -108,6 +116,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "stock-page", name: "One company on one page", path: "/stock/TCS",
     headline: "A company's price, results, health score, latest call and how it compares with its sector, on one page.",
+    hook: "Everything about one company on one page",
     points: [
       "Results by quarter and year, a nine-question health score, and the growth its price assumes.",
       "What management expects, with the filings to read.",
@@ -120,6 +129,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "capital-gains", name: "Capital gains tax calculator", path: "/tools/capital-gains-tax-calculator",
     headline: "Sold shares this year? Work out your capital gains tax in a few seconds.",
+    hook: "Sold shares this year? Work out your tax in seconds",
     points: [
       "Short- and long-term gains on listed shares, with the yearly exemption.",
       "Enter purchase and sale prices, dates and quantity. Nothing to sign up for.",
@@ -132,6 +142,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "sip-calculator", name: "Step-up SIP calculator", path: "/tools/sip-calculator",
     headline: "What does a monthly SIP that rises every year add up to? Change the numbers and see.",
+    hook: "What a step-up SIP adds up to, year by year",
     points: [
       "Monthly amount, a one-time amount, the return you assume, years and a yearly step-up.",
       "Shows what you put in against what it may grow to, year by year.",
@@ -144,6 +155,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "past-returns", name: "Past returns calculator", path: "/tools/returns",
     headline: "\"If I had invested in this stock five years ago\": see what it would be worth today, one time or every month.",
+    hook: "Invested five years ago? See what it would be worth today",
     points: [
       "Compare a lump sum with a monthly SIP in the same stock, against the Nifty.",
       "Shows the worst fall along the way, not just the ending value.",
@@ -156,6 +168,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "ai-connector", name: "Connect Claude or ChatGPT", path: "/connect",
     headline: "Ask Claude or ChatGPT about NSE stocks, and let it read our scans and their track records.",
+    hook: "Ask Claude or ChatGPT about NSE stocks, with the site's data",
     points: [
       "A read-only connector: your assistant gets our lists and ratings instead of guessing.",
       "It can tell you when a scan did no better than chance.",
@@ -185,6 +198,7 @@ export function offeringStory(o: Offering, date: string): Story {
     date,
     path: o.path,
     headline: o.headline,
+    hook: o.hook,
     points: o.points,
     cta: o.cta,
     method: ["Stockaar is a free research site for NSE stocks, built by one person in India. It shows the rule behind every list and how each scan did before, including when it did no better than chance."],
