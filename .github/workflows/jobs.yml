@@ -1,0 +1,72 @@
+name: Scheduled jobs
+
+# Calls the site's background jobs (/api/cron/*) on time, with CRON_SECRET. It lives here
+# because Vercel's Hobby plan runs a job at most once a day and rejects a deployment whose
+# vercel.json asks for more. Set the CRON_SECRET secret in GitHub to the same value as in
+# Vercel's Production environment. Without it every run warns and does nothing.
+#
+# Times are UTC; India is 5 h 30 min ahead. GitHub can start a run late and now and then
+# skips one, so nothing here depends on an exact minute, and the minutes avoid the top of
+# the hour, when GitHub is busiest. Schedules run only from the default branch.
+on:
+  schedule:
+    - cron: "32 4,6,8,10 * * 1-5"      # 10:02, 12:02, 14:02 and 16:02 IST, the last after the close
+    - cron: "47 4,6,8,10 * * 1-5"      # 10:17, 12:17, 14:17 and 16:17 IST
+    - cron: "8,23,38,53 4-9 * * 1-5"   # every 15 minutes, 9:38 to 15:23 IST
+    - cron: "57 1 * * 1-5"             # 7:27 IST
+    - cron: "11 0-18 * * *"            # hourly, 5:41 to 23:41 IST; NSE's feed only holds the current day
+    - cron: "21 */2 * * *"             # every 2 hours
+    - cron: "36 2,8 * * *"             # 8:06 and 14:06 IST
+    - cron: "7 14 * * 1-5"             # 19:37 IST
+    - cron: "13 7 * * *"               # 12:43 IST
+    - cron: "41 21 * * 6"              # Sunday 3:11 IST
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run now
+        type: choice
+        options: [warm-universe, warm-technicals, warm-statements, warm-ai, guidance, crawl-news, check-alerts, inst-flows, reddit-buzz, daily-brief]
+        default: warm-universe
+
+permissions: {}
+
+concurrency:
+  # One run of each job at a time; different jobs never wait for each other.
+  group: job-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Call the job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://stockaar.vercel.app' }}
+          SCHEDULE: ${{ github.event.schedule }}
+          JOB: ${{ inputs.job }}
+        run: |
+          job="$JOB"
+          case "$SCHEDULE" in
+            "32 4,6,8,10 * * 1-5") job=warm-universe ;;
+            "47 4,6,8,10 * * 1-5") job=warm-technicals ;;
+            "8,23,38,53 4-9 * * 1-5") job=check-alerts ;;
+            "57 1 * * 1-5") job=daily-brief ;;
+            "11 0-18 * * *") job=crawl-news ;;
+            "21 */2 * * *") job=guidance ;;
+            "36 2,8 * * *") job=warm-ai ;;
+            "7 14 * * 1-5") job=inst-flows ;;
+            "13 7 * * *") job=reddit-buzz ;;
+            "41 21 * * 6") job=warm-statements ;;
+          esac
+          if [ -z "$job" ]; then echo "::error::No job is set for the schedule '$SCHEDULE'"; exit 1; fi
+          if [ -z "$CRON_SECRET" ]; then echo "::warning::CRON_SECRET is not set in this repository's secrets, so $job was not run"; exit 0; fi
+          # Only the status is shown: these logs are public, and a job's answer may not be.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 330 -H "Authorization: Bearer $CRON_SECRET" "${SITE%/}/api/cron/$job") || true
+          case "$code" in
+            2??) echo "$job finished ($code)" ;;
+            401) echo "::error::$job refused the secret. CRON_SECRET must be the same in GitHub and in Vercel's Production environment."; exit 1 ;;
+            3??) echo "::error::$job was redirected. Set the NEXT_PUBLIC_SITE_URL variable to the site's final address."; exit 1 ;;
+            *) echo "::error::$job failed (${code:-no answer})"; exit 1 ;;
+          esac

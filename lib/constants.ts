@@ -73,3 +73,9 @@ export const INDICES = [
   { symbol: "SENSEX", key: "BSE_INDEX|SENSEX" },
   { symbol: "BANK NIFTY", key: "NSE_INDEX|Nifty Bank" },
 ] as const;
+
+/** Midnight in India, as a timestamp, for the day that `now` falls on. */
+export function startOfIstDay(now: number): number {
+  const offset = 5.5 * 3_600_000;
+  return Math.floor((now + offset) / 86_400_000) * 86_400_000 - offset;
+}

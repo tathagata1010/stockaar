@@ -1,15 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    { "path": "/api/cron/warm-universe", "schedule": "30 4,6,8,10 * * 1-5" },
-    { "path": "/api/cron/warm-technicals", "schedule": "45 4,6,8,10 * * 1-5" },
-    { "path": "/api/cron/check-alerts", "schedule": "*/15 4-9 * * 1-5" },
-    { "path": "/api/cron/daily-brief", "schedule": "0 2 * * 1-5" },
-    { "path": "/api/cron/crawl-news", "schedule": "30 0-18 * * *" },
-    { "path": "/api/cron/guidance", "schedule": "20 */2 * * *" },
-    { "path": "/api/cron/warm-ai", "schedule": "30 2,8 * * *" },
-    { "path": "/api/cron/inst-flows", "schedule": "0 14 * * 1-5" },
-    { "path": "/api/cron/reddit-buzz", "schedule": "0 7 * * *" },
-    { "path": "/api/cron/warm-statements", "schedule": "30 21 * * 6" }
-  ]
-}
+{}

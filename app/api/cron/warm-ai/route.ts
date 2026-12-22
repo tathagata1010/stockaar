@@ -10,7 +10,7 @@ import { getQuote } from "@/lib/upstox";
 // stock shares one copy, so the cost grows with the number of stocks, not of visitors.
 // Groq's free tier allows each model about 8,000 tokens a minute and a daily total, so a
 // run writes at most `limit` new ones (default 12) and stops after four minutes.
-// Run hourly with `Authorization: Bearer <CRON_SECRET>`; `?limit=` changes the batch.
+// Scheduled in .github/workflows/jobs.yml; `?limit=` changes the batch.
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 

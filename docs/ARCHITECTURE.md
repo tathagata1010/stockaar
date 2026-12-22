@@ -250,21 +250,9 @@ Announcements use the same store. NSE's public feed only holds one day, so the 1
 
 ---
 
-## 6. Cron Calendar
+## 6. Scheduled jobs
 
-`vercel.json` is empty, so an outside scheduler calls these. See [LAUNCH.md](LAUNCH.md) for the header they need.
-
-| Cron | Schedule (UTC) | IST window | What it does |
-| --- | --- | --- | --- |
-| `warm-universe` | `*/8 3-11 * * 1-5` | 08:30–17:00 weekdays | Rebuild the universe snapshot |
-| `warm-technicals` | hourly, 4-11 UTC, weekdays | market hours and once after close | Rebuild the technicals snapshot |
-| `crawl-news` | hourly | always | Headlines, and new NSE announcements |
-| `check-alerts` | `*/5 4-10 * * 1-5` | 09:30–16:00 weekdays | Fan-out quote check, fire emails on hit |
-| `daily-brief` | `30 3 * * 1-5` | 09:00 weekdays | Build newsletter HTML, send via Resend |
-| `inst-flows` | `37 13 * * 1-5` | 19:07 weekdays | Pull NSE bulk + block CSV → classify → agg |
-| `reddit-buzz` | `*/14 * * * *` | always | Score Reddit + news mentions per symbol |
-
-Every cron handler verifies `Authorization: Bearer ${CRON_SECRET}`.
+GitHub Actions calls `/api/cron/*` from `.github/workflows/jobs.yml` with `Authorization: Bearer ${CRON_SECRET}`, which every route checks. The times and what each job is for are in [LAUNCH.md](LAUNCH.md).
 
 ---
 
@@ -389,6 +377,6 @@ API Routes <> Razorpay: subscribe / webhook
 | What's built (changelog) | `docs/PROGRESS.md` |
 | Full feature catalogue | `docs/FEATURES.md` |
 | DB migrations | `supabase/migrations/` |
-| Cron schedules | `vercel.json` |
+| Scheduled jobs | `.github/workflows/jobs.yml` |
 | Animation primitives | `components/anim/` |
 | Design tokens | `app/globals.css` |
