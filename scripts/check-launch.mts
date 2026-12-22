@@ -43,4 +43,17 @@ assert(sitemapUrl("/stock/M&M").endsWith("/stock/M%26M"));
 for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 500, `${f} is missing`);
 assert(!/linearGradient/.test(fs.readFileSync("app/icon.svg", "utf8")), "the icon follows the flat style");
 assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "structured data logo must be a PNG");
+// Every scheduled job exists, and every job route is scheduled (vercel.json).
+{
+  const crons = (JSON.parse(fs.readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] }).crons;
+  const routes = fs.readdirSync("app/api/cron").filter((d) => fs.existsSync(`app/api/cron/${d}/route.ts`));
+  for (const c of crons) {
+    assert.ok(!c.path.includes("?"), `${c.path}: no query strings in cron paths`);
+    assert.ok(routes.includes(c.path.replace("/api/cron/", "")), `${c.path} has no route`);
+    assert.equal(c.schedule.split(" ").length, 5, `${c.path}: ${c.schedule}`);
+  }
+  for (const r of routes) assert.ok(crons.some((c) => c.path === `/api/cron/${r}`), `/api/cron/${r} is not scheduled in vercel.json`);
+  for (const r of routes) assert.match(fs.readFileSync(`app/api/cron/${r}/route.ts`, "utf8"), /Bearer \$\{(secret|process\.env\.CRON_SECRET)\}|CRON_SECRET/, `${r} must check CRON_SECRET`);
+}
+
 console.log("launch checks passed");

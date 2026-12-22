@@ -45,7 +45,7 @@ export default function WatchlistPage() {
         </Suspense>
       </div>
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="watchlist" />
     </AppShell>
   );
 }

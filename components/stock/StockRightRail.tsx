@@ -7,7 +7,7 @@ import { getFundamentals, type Fundamentals } from "@/lib/fundamentals";
 import { fetchCorporateActions } from "@/lib/events";
 import { buildScorecard } from "@/lib/scorecard";
 import { getPeers } from "@/lib/peers";
-import { getAIBrief } from "@/lib/ai-brief";
+import { AIBriefTeaser } from "@/components/stock/AIBriefLoader";
 import { getRecentGuidance } from "@/lib/guidance";
 import { StockLogo } from "@/components/StockLogo";
 import { cn, formatCompactINR, formatINR } from "@/lib/utils";
@@ -17,10 +17,9 @@ type Props = {
   symbol: string;
   exchange: "NSE" | "BSE";
   sector: Sector;
-  showAI: Promise<boolean>;
 };
 
-export function StockRightRail({ symbol, exchange, sector, showAI }: Props) {
+export function StockRightRail({ symbol, exchange, sector }: Props) {
   return (
     <div className="space-y-3">
       <Suspense fallback={<CardSkeleton h={200} />}>
@@ -32,9 +31,7 @@ export function StockRightRail({ symbol, exchange, sector, showAI }: Props) {
       <Suspense fallback={<CardSkeleton h={120} />}>
         <GuidanceCard symbol={symbol} />
       </Suspense>
-      <Suspense fallback={<CardSkeleton h={140} />}>
-        <AIBriefTeaserCard showAI={showAI} symbol={symbol} exchange={exchange} />
-      </Suspense>
+      <AIBriefTeaser symbol={symbol} exchange={exchange} />
       <Suspense fallback={<CardSkeleton h={200} />}>
         <PeersCard symbol={symbol} sector={sector} />
       </Suspense>
@@ -304,44 +301,12 @@ function DirectionChip({ dir }: { dir: "up" | "down" | "flat" | "mixed" }) {
   );
 }
 
-/* ----------------------------- 4. AI Brief teaser ----------------------------- */
-
-async function AIBriefTeaserCard({ symbol, exchange, showAI }: { symbol: string; exchange: "NSE" | "BSE"; showAI: Promise<boolean> }) {
-  if (!(await showAI)) return null;
-  const brief = await getAIBrief(symbol, exchange).catch(() => null);
-  const line = brief?.takeaway || brief?.summary || "";
-  return (
-    <RailCard title="AI summary" icon={<FileText className="h-3.5 w-3.5" />} href="#ai-brief">
-      {line ? (
-        <>
-          <p className="line-clamp-3 text-xs leading-snug text-fg">{line}</p>
-          {brief?.riskLevel && (
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
-              <span>Risk</span>
-              <span className={cn(
-                "chip text-[11px]",
-                brief.riskLevel === "Low" && "chip-accent",
-                brief.riskLevel === "Medium" && "chip-warning",
-                brief.riskLevel === "High" && "chip-danger",
-              )}>{brief.riskLevel}</span>
-              {brief.horizon && <span className="chip text-[11px]">{brief.horizon}-term</span>}
-            </div>
-          )}
-          <div className="mt-2 text-[11px] font-semibold text-brand">Read full brief →</div>
-        </>
-      ) : (
-        <EmptyLine>AI Brief not generated yet.</EmptyLine>
-      )}
-    </RailCard>
-  );
-}
-
 /* ------------------------------ 5. Peer snapshot ------------------------------ */
 
 async function PeersCard({ symbol, sector }: { symbol: string; sector: Sector }) {
   const peers = await getPeers(symbol, sector, 3).catch(() => []);
   return (
-    <RailCard title={`${sector} peers`} icon={<GitCompare className="h-3.5 w-3.5" />} href="#peers">
+    <RailCard title="Same-industry peers" icon={<GitCompare className="h-3.5 w-3.5" />} href="#peers">
       {peers.length > 0 ? (
         <ul className="space-y-1.5">
           {peers.map((row) => {

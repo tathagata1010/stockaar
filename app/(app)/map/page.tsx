@@ -22,7 +22,7 @@ export default function MapPage() {
         <p className="mt-1 text-sm t-mid">Each box is a company. Bigger boxes are worth more, and deeper colours moved more.</p>
       </div>
       <Suspense fallback={<div className="h-[720px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="map" />
     </main>
   );
 }

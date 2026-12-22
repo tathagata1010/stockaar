@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { AgentPanel } from "./AgentPanel";
+import { useSession } from "@/components/useSession";
 import { PanelContextProvider } from "./PanelContext";
 
 const STORAGE_KEY = "sb:agentFabOpen";
@@ -13,7 +14,14 @@ function symbolFromPath(pathname: string): string | undefined {
   return m ? decodeURIComponent(m[1]).toUpperCase() : undefined;
 }
 
+/** Shown to signed-in people, and to everyone in development. */
 export function AgentFab() {
+  const { email } = useSession();
+  if (!email && process.env.NODE_ENV === "production") return null;
+  return <AgentFabButton />;
+}
+
+function AgentFabButton() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const contextSymbol = symbolFromPath(pathname);

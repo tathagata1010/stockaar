@@ -4,6 +4,8 @@
 // Run: npm run concalls            all companies
 //      npm run concalls -- BEL TCS only these, read again
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
@@ -22,7 +24,12 @@ type Filing = { symbol: string; category: string; text_body: string | null; pdf_
 const OUT = "lib/concall-seed.json";
 const DAYS = 230;
 const only = new Set(process.argv.slice(2).map((s) => s.toUpperCase()));
-const done: Record<string, Concall> = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
+// The app imports OUT, so writing it after every item made a running dev server rebuild
+// without pause and stop serving pages. Progress goes to a file outside the project, and
+// OUT is written once at the end. A stopped run picks up its progress next time.
+const PARTIAL = path.join(os.tmpdir(), "stockaar-concalls.partial.json");
+const readJson = (file: string) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
+const done: Record<string, Concall> = { ...readJson(OUT), ...readJson(PARTIAL) };
 const names = new Map(NSE_SYMBOLS.map((e) => [e.symbol, e.name]));
 
 /**
@@ -81,7 +88,11 @@ const work = [...bySymbol].filter(([s, f]) => only.size || !done[s] || f.calls[0
 console.log(`${calls.length} transcripts, ${decks.length} presentations; summarising ${work.length} companies`);
 
 const QUARTER_GAP = 45 * 86_400_000;
-const save = () => fs.writeFileSync(OUT, `{\n${Object.keys(done).sort().map((k) => `${JSON.stringify(k)}:${JSON.stringify(done[k])}`).join(",\n")}\n}\n`);
+const save = () => fs.writeFileSync(PARTIAL, JSON.stringify(done));
+const publish = () => {
+  fs.writeFileSync(OUT, `{\n${Object.keys(done).sort().map((k) => `${JSON.stringify(k)}:${JSON.stringify(done[k])}`).join(",\n")}\n}\n`);
+  fs.rmSync(PARTIAL, { force: true });
+};
 let ok = 0;
 let none = 0;
 async function readable(f: Filing, min: number) {
@@ -111,5 +122,6 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     if ((ok + none) % 20 === 0 || only.size) console.log(`${ok + none} done: ${ok} summarised, ${none} without a usable filing${only.size ? ` (${symbol})` : ""}`);
   }
 }));
+publish();
 console.log(`finished: ${ok} summarised, ${none} without a usable filing; ${Object.keys(done).length} companies in ${OUT}`);
 process.exit(0);

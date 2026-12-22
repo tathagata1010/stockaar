@@ -39,7 +39,9 @@ export async function trip(modelId: string, ttlSec: number = DEFAULT_TRIP_TTL_SE
   } catch {
     /* best-effort — never let CB writes break the caller */
   }
-  memo.set(modelId, { open: true, until: Date.now() + MEMO_TTL_MS });
+  // Hold the trip here for exactly as long as it lasts, so a short one (a provider's
+  // "retry in 5 seconds") ends on time, and a long one holds even without Redis.
+  memo.set(modelId, { open: true, until: Date.now() + ttlSec * 1000 });
 }
 
 export function clearMemo(): void {

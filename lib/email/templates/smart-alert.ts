@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/seo";
 import type { TriggerKind, Triggers } from "@/lib/alerts/schema";
 import type { NewsItem } from "@/lib/news";
 import type { Filing } from "@/lib/filings";
@@ -62,7 +63,7 @@ export function smartAlertEmailSubject(i: SmartAlertEmailInput): string {
 }
 
 export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
+  const site = siteUrl();
   const changeColor = i.snapshot.changePct >= 0 ? "#16a34a" : "#dc2626";
 
   const badges = i.firedKinds
@@ -134,13 +135,13 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
 
     ${filingBlock}
 
-    <a href="${siteUrl}/stock/${encodeURIComponent(i.symbol)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;margin-top:8px">View ${escapeHtml(i.symbol)} →</a>
+    <a href="${site}/stock/${encodeURIComponent(i.symbol)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;margin-top:8px">View ${escapeHtml(i.symbol)} →</a>
 
     ${llmFooter}
 
     <div style="margin-top:22px;border-top:1px solid #e2e7f0;padding-top:14px;font-size:11px;color:#5a6478;line-height:1.5">
       <div>You set this watch with: ${escapeHtml(enabledSummary)}.</div>
-      <div style="margin-top:4px"><a href="${siteUrl}/alerts" style="color:#4f46e5;text-decoration:none">Manage alerts</a> · For informational purposes only. Not investment advice.</div>
+      <div style="margin-top:4px"><a href="${site}/alerts" style="color:#4f46e5;text-decoration:none">Manage alerts</a> · For informational purposes only. Not investment advice.</div>
     </div>
   </div>
 </body></html>`;

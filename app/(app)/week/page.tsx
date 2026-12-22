@@ -29,7 +29,7 @@ export default function WeekPage() {
         <ShareLink title="This week in Indian stocks" />
       </div>
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="week" />
     </main>
   );
 }

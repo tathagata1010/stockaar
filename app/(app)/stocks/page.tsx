@@ -44,7 +44,7 @@ export default function StocksPage() {
           </ul>
         </section>
       ))}
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="stocks" />
     </main>
   );
 }

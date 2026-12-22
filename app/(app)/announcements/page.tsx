@@ -20,7 +20,7 @@ export default function AnnouncementsPage() {
         <p className="mt-1 text-sm t-mid">What companies told the exchange, sorted by kind. Trading-window notices, newspaper cuttings and other routine filings are left out.</p>
       </div>
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="news" />
+      <PageFooter kind="news" page="announcements" />
     </main>
   );
 }

@@ -1,7 +1,9 @@
 // OpenAI-compatible chat helper that walks the pickModelChain fallback list.
-// On 429/5xx it retries with exponential backoff (500 → 1500 → 4500ms, 3
-// attempts per model), then trips a Redis-backed circuit breaker and moves
-// on to the next provider. Every fallback is telemetered.
+// On 5xx, or a 429 with no wait given, it retries with backoff (500 → 1500 ms,
+// 3 attempts per model). A 429 that names a wait longer than 2 s (Groq's free
+// tier allows 8,000 tokens a minute, about four summaries) moves straight to the
+// next model and skips this one for that long. A timeout moves on at once.
+// Every fallback is telemetered.
 
 import { isOpen, trip } from "@/lib/ai/circuit-breaker";
 import {
@@ -28,7 +30,7 @@ const BACKOFF_MS = [500, 1500, 4500];
 
 type AttemptOutcome =
   | { ok: true; text: string | null }
-  | { ok: false; reason: "429" | "5xx" | "timeout" | "other"; retryable: boolean };
+  | { ok: false; reason: "429" | "5xx" | "timeout" | "other"; retryable: boolean; retryAfterSec?: number };
 
 async function callOnce(
   cfg: ModelConfig,
@@ -49,7 +51,7 @@ async function callOnce(
       body: JSON.stringify({
         model: cfg.model,
         messages,
-        max_tokens: opts.maxTokens ?? cfg.maxTokens,
+        max_tokens: Math.max(opts.maxTokens ?? cfg.maxTokens, cfg.minTokens ?? 0),
         temperature: opts.temperature ?? cfg.temperature,
         top_p: 0.9,
         stream: false,
@@ -57,7 +59,12 @@ async function callOnce(
       }),
       signal: ctrl.signal,
     });
-    if (res.status === 429) return { ok: false, reason: "429", retryable: true };
+    if (res.status === 429) {
+      const wait = Number(res.headers.get("retry-after"));
+      const retryAfterSec = Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : undefined;
+      console.warn(`[llm/${cfg.provider}] ${cfg.model} is rate limited${retryAfterSec ? `, free again in ${retryAfterSec}s` : ""}`);
+      return { ok: false, reason: "429", retryable: !retryAfterSec || retryAfterSec <= 2, retryAfterSec };
+    }
     if (res.status >= 500) return { ok: false, reason: "5xx", retryable: true };
     if (!res.ok) {
       const body = await res.text().catch(() => "");
@@ -81,7 +88,9 @@ async function callOnce(
   } catch (e) {
     const aborted = (e as { name?: string })?.name === "AbortError";
     console.warn(`[llm/${cfg.provider}] error`, e);
-    return { ok: false, reason: aborted ? "timeout" : "other", retryable: aborted };
+    // A model that took 25 seconds once will likely take them again: move on to the next one
+    // instead of making someone wait a minute or more for retries.
+    return { ok: false, reason: aborted ? "timeout" : "other", retryable: false };
   } finally {
     clearTimeout(t);
   }
@@ -121,7 +130,11 @@ export async function runLLM(
         return out.text;
       }
       lastReason = out.reason;
-      if (!out.retryable) break;
+      if (!out.retryable) {
+        // Retrying sooner than the provider said only earns another 429.
+        if (out.reason === "429" && out.retryAfterSec) await trip(id, out.retryAfterSec);
+        break;
+      }
       if (attempt < MAX_ATTEMPTS - 1) await sleep(BACKOFF_MS[attempt]!);
     }
 

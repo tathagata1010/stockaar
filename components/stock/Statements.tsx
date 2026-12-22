@@ -62,12 +62,13 @@ export function StatementTables({ years }: { years: YearFigures[] }) {
               <summary className="cursor-pointer py-3 text-sm font-medium hover:underline">{t.title}</summary>
               <div className="overflow-x-auto pb-4">
                 <table className="data-table">
-                  <thead><tr><th>{t.title}</th>{years.map((y) => <th key={y.y} className="num">{yearName(y.y)}</th>)}</tr></thead>
+                  <thead><tr><th>{t.title}</th>{years.map((y) => <th key={y.y} className="num">{yearName(y.y)}</th>)}<th className="num">Trend</th></tr></thead>
                   <tbody>
                     {lines.map((l) => (
                       <tr key={l.label}>
                         <td className={cn("whitespace-nowrap", l.strong && "font-medium")}>{l.label}</td>
                         {years.map((y) => { const v = l.get(y); return <td key={y.y} className={cn("num", l.strong && "font-medium", v !== undefined && v < 0 && "text-danger")}>{figure(v, l.percent, l.unit)}</td>; })}
+                        <td className="num"><Trend values={years.map((y) => l.get(y))} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -78,6 +79,23 @@ export function StatementTables({ years }: { years: YearFigures[] }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** Four tiny bars, one a year, so the direction shows before the figures are read. */
+function Trend({ values }: { values: (number | undefined)[] }) {
+  const known = values.filter((v): v is number => v !== undefined && Number.isFinite(v));
+  if (known.length < 2) return null;
+  const top = Math.max(...known.map(Math.abs), 1e-9);
+  const w = 6, gap = 3, h = 18;
+  return (
+    <svg width={values.length * (w + gap) - gap} height={h} viewBox={`0 0 ${values.length * (w + gap) - gap} ${h}`} aria-hidden className="ml-auto inline-block align-middle">
+      {values.map((v, i) => {
+        if (v === undefined || !Number.isFinite(v)) return null;
+        const bh = Math.max(1.5, (Math.abs(v) / top) * h);
+        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={1} className={v < 0 ? "fill-danger" : i === values.length - 1 ? "fill-brand" : "fill-border-strong"} />;
+      })}
+    </svg>
   );
 }
 

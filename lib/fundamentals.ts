@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redis } from "./redis";
 import { fetchCompanyProfile, fetchFundamentalsFallback } from "./sources";
 import { yahooFetch } from "./yahoo/client";
+import { fetchCorporateActions, type CorporateActions } from "./events";
 
 export type AnalystCounts = {
   strongBuy: number;
@@ -69,7 +70,11 @@ const CACHE_TTL_SECONDS = 60 * 60 * 24;
 // haven't reached Yahoo's coverage yet). Once we see a 404, remember it for a
 // day so we stop re-asking on every page load. Stored under the SAME key as a
 // { notFound } marker so one cache read covers both hit and negative-hit paths.
-const NEGATIVE_CACHE_TTL_SECONDS = 60 * 60 * 24;
+// A failed lookup is stored as "not found" too, and most failures are passing: Yahoo
+// limiting a burst of requests, or a timeout. Kept for a day, one such blip hid a
+// company's results for a day, so it is kept for fifteen minutes. Yahoo covers almost
+// every company we list, so asking again costs little.
+const NEGATIVE_CACHE_TTL_SECONDS = 15 * 60;
 
 type NotFoundMarker = { notFound: true; updatedAt: number };
 type CachedFundamentals = Fundamentals | NotFoundMarker;
@@ -79,7 +84,7 @@ function isNotFound(v: CachedFundamentals | null | undefined): v is NotFoundMark
 }
 
 function fundamentalsKey(symbol: string, exchange: string) {
-  return `fundamentals:${exchange}:${symbol}:v8`;
+  return `fundamentals:${exchange}:${symbol}:v9`;
 }
 
 export const getFundamentals = cache(async (
@@ -110,17 +115,37 @@ async function fetchAndMerge(
   symbol: string,
   exchange: "NSE" | "BSE",
 ): Promise<Fundamentals | null> {
-  const [summary, quote, profile] = await Promise.all([
+  const [summary, quote, profile, actions] = await Promise.all([
     fetchYahooQuoteSummary(symbol, exchange),
     fetchYahooQuote(symbol, exchange),
     fetchCompanyProfile(symbol, exchange),
+    fetchCorporateActions(symbol, exchange).catch(() => null),
   ]);
   let merged = mergeFundamentals(symbol, exchange, summary, quote, profile);
   if (!merged) {
     const tt = await fetchFundamentalsFallback(symbol, exchange);
     if (tt) merged = mergeFundamentals(symbol, exchange, tt, null, profile);
   }
+  if (merged) {
+    const paid = paidYield(actions, merged);
+    if (paid !== null) merged.dividendYield = paid;
+  }
   return merged;
+}
+
+/**
+ * Dividends paid in the past twelve months over today's price. Yahoo's own yield fields
+ * disagree with what was paid: the forecast one multiplies the latest payment (Coal India
+ * read 10.6% for 6.9% paid), and the trailing one is stale for some companies (Infosys
+ * read 0.05% for 4.6%). The dividend history itself matches the exchange's records.
+ */
+export function paidYield(actions: CorporateActions | null, f: Pick<Fundamentals, "trailingPE" | "trailingEps">, now = Date.now()): number | null {
+  // Yahoo works out P/E from the current price, so the two give the price back.
+  const price = f.trailingPE && f.trailingEps && f.trailingPE > 0 && f.trailingEps > 0 ? f.trailingPE * f.trailingEps : null;
+  // An empty history may only mean the request failed, so keep Yahoo's figure then.
+  if (!actions?.dividends.length || !price) return null;
+  const paid = actions.dividends.filter((d) => now - d.date < 365 * 86_400_000).reduce((sum, d) => sum + d.amount, 0);
+  return paid / price;
 }
 
 /**
@@ -350,7 +375,10 @@ async function fetchYahooQuoteSummary(
       trailingEps: vn(dks.trailingEps),
       forwardEps: vn(dks.forwardEps),
       priceToBook: vn(dks.priceToBook),
-      dividendYield: vn(sd.dividendYield),
+      // Yahoo's plain "dividendYield" is a forecast: the latest payment times the payments
+      // in a year. One large interim made Coal India read 10.6% when it paid 6.9% over the
+      // year. What was actually paid in the past twelve months is the honest figure.
+      dividendYield: vn(sd.trailingAnnualDividendYield) ?? vn(sd.dividendYield),
       beta: vn(sd.beta) ?? vn(dks.beta),
       yearHigh: vn(sd.fiftyTwoWeekHigh),
       yearLow: vn(sd.fiftyTwoWeekLow),

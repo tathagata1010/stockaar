@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email";
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
   }
 
   // Fire-and-forget welcome (don't block response on Resend latency)
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
+  const site = siteUrl();
   const unsubUrl = `${site}/api/newsletter/unsubscribe?t=${token}`;
   sendEmail({
     to: email,

@@ -7,6 +7,9 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
 ];
 
+// Every page except the personal ones, sign-in, admin, the reader and Next's own files.
+const PUBLIC_PAGES = "/:path((?!api/|account|watchlist|alerts|auth|admin|read|research|_next/|onboarding).*)";
+
 const nextConfig = {
   reactStrictMode: true,
   // pdfjs-dist ships .mjs files that webpack's RSC bundler mishandles
@@ -14,7 +17,21 @@ const nextConfig = {
   // from node_modules instead so Node's native ESM loader handles it.
   serverExternalPackages: ["pdf-parse", "pdfjs-dist", "jsdom", "@mozilla/readability", "dompurify"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Public pages are the same for everyone (the session is read in the browser), so
+      // Vercel's CDN keeps each one for five minutes and keeps serving it for up to an
+      // hour while it fetches a fresh copy. Most visits then run no code at all. The
+      // Vercel- header reaches only Vercel's CDN; browsers keep Next's own no-store.
+      // Personal pages, sign-in, admin and every API are left out.
+      { source: PUBLIC_PAGES, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=300, stale-while-revalidate=3600" }] },
+      // Public data the pages fetch from the browser.
+      { source: "/api/stocks/quote", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=30, stale-while-revalidate=120" }] },
+      { source: "/api/stocks/search", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }] },
+      { source: "/api/stocks/:symbol/history", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
+      { source: "/api/stocks/:symbol/corporate-actions", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
+      { source: "/api/indices/:slug*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=60, stale-while-revalidate=300" }] },
+    ];
   },
   async redirects() {
     return [

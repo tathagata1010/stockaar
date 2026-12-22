@@ -63,7 +63,7 @@ export default async function ScanPage({ params }: Props) {
           ))}
         </ul>
       </section>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="scan" />
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getAllIndices, getTopMovers } from "@/lib/market";
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, sent: 0, note: "no subscribers" });
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app";
+  const site = siteUrl();
   const dateStr = new Date().toLocaleDateString("en-IN", {
     weekday: "long", day: "numeric", month: "short", year: "numeric",
     timeZone: "Asia/Kolkata",
@@ -66,8 +67,8 @@ export async function GET(req: Request) {
           indices: indices.map((idx) => ({ name: idx.name, price: idx.lastPrice, changePct: idx.changePct })),
           gainers: movers.gainers,
           losers: movers.losers,
-          unsubscribeUrl: `${siteUrl}/api/newsletter/unsubscribe?t=${r.unsubscribe_token}`,
-          siteUrl,
+          unsubscribeUrl: `${site}/api/newsletter/unsubscribe?t=${r.unsubscribe_token}`,
+          siteUrl: site,
         });
         const res = await sendEmail({
           to: r.email,

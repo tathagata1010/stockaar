@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getQuote } from "@/lib/upstox";
 import { getFundamentals, type Fundamentals } from "@/lib/fundamentals";
@@ -11,7 +11,6 @@ import { buildScorecard } from "@/lib/scorecard";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { formatINR, cn, symbolParam } from "@/lib/utils";
 import { siteUrl } from "@/lib/seo";
-import { createClient } from "@/lib/supabase/server";
 import { AddStockDetailButton } from "@/components/AddStockDetailButton";
 import { PriceChartAdvanced } from "@/components/PriceChartAdvanced";
 import { RangeBar } from "@/components/RangeBar";
@@ -19,14 +18,17 @@ import { ReturnsAgainstNifty } from "@/components/stock/ReturnsAgainstNifty";
 import { ScorecardView } from "@/components/ScorecardView";
 import { KeyStats } from "@/components/KeyStats";
 import { WhyCareToday } from "@/components/WhyCareToday";
+import { AIBriefBlock } from "@/components/stock/AIBriefLoader";
 import { AnalystRatings } from "@/components/AnalystRatings";
 import { Financials } from "@/components/Financials";
 import { Shareholding } from "@/components/Shareholding";
-import { AIBrief } from "@/components/AIBrief";
 import { AboutCompany } from "@/components/AboutCompany";
 import { Disclaimer } from "@/components/Disclaimer";
 import { StockLogo } from "@/components/StockLogo";
 import { LiveHeroPrice } from "@/components/LiveHeroPrice";
+import { AtAGlance } from "@/components/stock/AtAGlance";
+import { ExploreProgress } from "@/components/ExploreProgress";
+import { RecentStocks, SinceLastVisit } from "@/components/stock/SinceLastVisit";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { NewsSection } from "@/components/NewsSection";
 import { RelatedSurfaces } from "@/components/RelatedSurfaces";
@@ -41,10 +43,12 @@ import { resultQuality } from "@/lib/result-quality";
 import { PricedIn } from "@/components/stock/PricedIn";
 import { healthTests, isLender, withSales } from "@/lib/company-metrics";
 import { getDocuments } from "@/lib/guidance";
+import { getDocNotes } from "@/lib/doc-notes";
 import { getOutlooks } from "@/lib/outlook";
 import { getStatements, type YearFigures } from "@/lib/statements";
 import { getUniverse } from "@/lib/universe";
-import { SectorPosition, typicalOf } from "@/components/stock/SectorPosition";
+import { SectorPosition, besideWords } from "@/components/stock/SectorPosition";
+import { groupWords, industryOf, tableGroup } from "@/lib/peer-group";
 import { AnnouncementList } from "@/components/AnnouncementList";
 import { KINDS, getAnnouncements } from "@/lib/announcements";
 import { HeroMetrics } from "@/components/stock/HeroMetrics";
@@ -56,14 +60,18 @@ import { getScanData } from "@/lib/scan-data";
 import { CorporateActions } from "@/components/stock/CorporateActions";
 import { StockRightRail } from "@/components/stock/StockRightRail";
 import { getPeers } from "@/lib/peers";
-import { getAIBrief } from "@/lib/ai-brief";
+import { resultsInWords } from "@/lib/results-in-words";
+import { ResultsInWords } from "@/components/stock/ResultsInWords";
 import { Bell } from "lucide-react";
 
+// Rendered on request, and the same for every visitor: the watchlist button and the AI
+// summary fill themselves in from the browser. That lets Vercel's CDN keep the page for
+// five minutes (next.config.js), so most visits run no code. Not prebuilt and not ISR: a
+// cold render can take long, and on request it still streams to the first visitor.
 export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
-  // No build-time prerender — page is force-dynamic. Returning [] avoids
-  // fanning out to 100 symbols × ~10 upstream fetches at build time.
+  // Nothing at build time: 750 pages would mean thousands of upstream requests per deploy.
   return [];
 }
 
@@ -112,7 +120,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
           </div>
         </div>
         <Suspense fallback={<div className="mt-4 h-12 w-56 rounded shimmer" />}>
-          <HeroPrice symbol={symbol} exchange={meta.exchange} />
+          <HeroPrice symbol={symbol} exchange={meta.exchange} name={meta.name} />
         </Suspense>
       </div>
       <div className="w-full lg:w-auto">
@@ -131,12 +139,13 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
   );
 
   const sections: TS[] = [
+    { id: "glance", label: "In one look" },
     { id: "overview", label: "Overview" },
     { id: "checks", label: "Quick checks" },
     { id: "outlook", label: "Earnings call" },
     { id: "financials", label: "Results" },
     { id: "priced-in", label: "What the price expects" },
-    { id: "peers", label: "Against its sector" },
+    { id: "peers", label: "Against its peers" },
     { id: "announcements", label: "Announcements" },
     { id: "news", label: "News" },
     { id: "ai-brief", label: "AI summary" },
@@ -178,8 +187,15 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
       <StickyScrollLayout
         hero={heroShell}
         sections={sections}
-        rightRail={<StockRightRail showAI={canUseAI()} symbol={symbol} exchange={meta.exchange} sector={meta.sector} />}
+        rightRail={<StockRightRail symbol={symbol} exchange={meta.exchange} sector={meta.sector} />}
       >
+        <StickySection id="glance">
+          <SectionHeader title="In one look" subtitle={`What most people want to know about ${meta.name} first`} />
+          <Suspense fallback={<SectionSkeleton h={180} />}>
+            <AtAGlance entry={meta} />
+          </Suspense>
+        </StickySection>
+
         <StickySection id="overview">
           <SectionHeader title="Overview" subtitle="Price with moving averages, volume and RSI" />
           <PriceChartAdvanced symbol={symbol} exchange={meta.exchange} />
@@ -211,7 +227,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
           </Suspense>
         </StickySection>
         <StickySection id="peers">
-          <SectionHeader title="Against its sector" subtitle={`${meta.name} beside a ${typicalOf(meta.sector)}`} />
+          <SectionHeader title="Against its peers" subtitle={`${meta.name} ${besideWords(symbol, meta.sector)}`} />
           <Suspense fallback={<SectionSkeleton h={320} />}>
             <SectorPosition symbol={symbol} sector={meta.sector} />
             <PeersSection symbol={symbol} sector={meta.sector} />
@@ -286,22 +302,32 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
       <div className="mt-10 pb-24 lg:pb-0">
         <Disclaimer variant="bold" />
       </div>
-      <RelatedSurfaces
-        kind="stock"
-        contextSymbol={symbol}
-        contextName={meta.name}
-        sector={meta.sector}
-      />
+      <Suspense fallback={null}>
+        <StockNext symbol={symbol} name={meta.name} sector={meta.sector} />
+      </Suspense>
+      <ExploreProgress suggest={["compare", "concalls", "watchlist", "alerts"]} />
+      <RecentStocks exclude={symbol} className="mt-8" />
     </main>
   );
 }
 
+/** Where to go next from this stock: its closest rivals first. */
+async function StockNext({ symbol, name, sector }: { symbol: string; name: string; sector: import("@/lib/nse-symbols").Sector }) {
+  const peers = await getPeers(symbol, sector, 2).catch(() => []);
+  return <RelatedSurfaces kind="stock" contextSymbol={symbol} contextName={name} sector={sector} peers={peers.map((r) => ({ symbol: r.entry.symbol, name: r.entry.name }))} />;
+}
+
 // --- Streamed hero sub-blocks ---
 
-async function HeroPrice({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  const quote = await getQuote(symbol, exchange);
+async function HeroPrice({ symbol, exchange, name }: { symbol: string; exchange: "NSE" | "BSE"; name: string }) {
+  const [quote, f, calls] = await Promise.all([getQuote(symbol, exchange), getFundamentals(symbol, exchange).catch(() => null), getConcalls()]);
   if (!quote) return <p className="mt-4 text-sm t-muted">Price unavailable right now.</p>;
-  return <div className="mt-4"><LiveHeroPrice initial={quote} symbol={symbol} exchange={exchange} /></div>;
+  return (
+    <div className="mt-4">
+      <LiveHeroPrice initial={quote} symbol={symbol} exchange={exchange} />
+      <SinceLastVisit symbol={symbol} name={name} price={quote.lastPrice} results={f?.quarters?.at(-1)?.end} call={calls[symbol]?.at} />
+    </div>
+  );
 }
 
 async function HeroNumbers({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
@@ -309,36 +335,16 @@ async function HeroNumbers({ symbol, exchange }: { symbol: string; exchange: "NS
   return <HeroMetrics fundamentals={fundamentals} quote={quote} roce={universe.find((r) => r.entry.symbol === symbol)?.metrics?.roce} />;
 }
 
-const canUseAI = cache(async (): Promise<boolean> => {
-  if (process.env.NODE_ENV !== "production") return true;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  return !!user;
-});
 
-const isOnWatchlist = cache(async (symbol: string): Promise<boolean> => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return false;
-  const { data } = await supabase
-    .from("watchlist_items")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("symbol", symbol)
-    .maybeSingle();
-  return !!data;
-});
 
-async function MobileActionBarWrapper({ symbol, exchange, name }: { symbol: string; exchange: "NSE" | "BSE"; name: string }) {
-  const alreadyAdded = await isOnWatchlist(symbol);
-  return <MobileActionBar symbol={symbol} exchange={exchange} alreadyAdded={alreadyAdded} name={name} />;
+function MobileActionBarWrapper({ symbol, exchange, name }: { symbol: string; exchange: "NSE" | "BSE"; name: string }) {
+  return <MobileActionBar symbol={symbol} exchange={exchange} name={name} />;
 }
 
-async function HeroActions({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  const alreadyAdded = await isOnWatchlist(symbol);
+function HeroActions({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
   return (
     <>
-      <AddStockDetailButton symbol={symbol} exchange={exchange} alreadyAdded={alreadyAdded} />
+      <AddStockDetailButton symbol={symbol} exchange={exchange} />
       <Link
         href={`/alerts?symbol=${symbol}`}
         className="btn-ghost"
@@ -389,11 +395,13 @@ async function ScorecardSection({ symbol, exchange }: { symbol: string; exchange
 }
 
 async function FundamentalsSection({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  const [fundamentals, quote, allowLLM] = await Promise.all([
+  // The story is never written during a visit: the page shows the copy the background
+  // job wrote (/api/cron/warm-ai), or a plain one built from the figures.
+  const [fundamentals, quote] = await Promise.all([
     getFundamentals(symbol, exchange),
     getQuote(symbol, exchange),
-    canUseAI(),
   ]);
+  const allowLLM = false;
   const yearHigh = quote?.yearHigh ?? fundamentals?.yearHigh;
   const yearLow = quote?.yearLow ?? fundamentals?.yearLow;
   return (
@@ -429,8 +437,23 @@ async function PeersSection({ symbol, sector }: { symbol: string; sector: import
   const data = await getScanData();
   if (!data) return <Preparing what="comparison" />;
   const { rows } = data.results;
-  const peers = Object.values(rows).filter((r) => r.sec === sector && r.s !== symbol).sort((a, b) => (b.mc ?? 0) - (a.mc ?? 0)).slice(0, 7);
-  return <ScanTable rows={[rows[symbol], ...peers].filter(Boolean)} columns={["sp", "p", "r1y", "pe", "roe", "mc"]} sortBy="mc" toolbar={false} filename={`${symbol}-peers`} />;
+  const group = tableGroup(symbol);
+  const industry = industryOf(symbol);
+  if (!group) {
+    return <p className="text-sm t-muted">No other company among the 750 we cover is in the same line of business{industry ? ` (${industry.basic})` : ""}, so there is no fair comparison to show. Comparing it with unrelated companies in the {sector} sector would mislead.</p>;
+  }
+  const members = new Set(group.members);
+  const all = Object.values(rows).filter((r) => r.s !== symbol && members.has(r.s));
+  const peers = all.sort((a, b) => (b.mc ?? 0) - (a.mc ?? 0)).slice(0, 7);
+  return (
+    <div>
+      <h3 className="t-h3">Same business, side by side</h3>
+      <p className="mt-0.5 mb-3 text-sm t-muted">
+        {all.length > peers.length ? `The largest of ${groupWords(group, all.length + 1)}` : `All ${groupWords(group, all.length + 1).replace(/^the /, "")}`}{group.level === "sector" ? "" : ", as NSE classifies them"}.
+      </p>
+      <ScanTable rows={[rows[symbol], ...peers].filter(Boolean)} columns={["sp", "p", "r1y", "pe", "roe", "mc"]} sortBy="mc" toolbar={false} filename={`${symbol}-peers`} />
+    </div>
+  );
 }
 
 async function CorporateActionsSection({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
@@ -448,11 +471,20 @@ async function FinancialsSection({ symbol, exchange }: { symbol: string; exchang
   const [statements, entry] = [await getStatements().catch(() => null), NSE_SYMBOLS.find((e) => e.symbol === symbol)];
   const years = withSales(statements?.[symbol] ?? [], fundamentals).slice(-4);
   const tests = entry ? healthTests(years, isLender(entry.sector)) : null;
+  const words = resultsInWords({ f: fundamentals, years, lender: entry ? isLender(entry.sector) : false });
   return (
     <StickySection id="financials">
       <SectionHeader title="Results" subtitle="What the company sold and what it kept" />
-      {fundamentals ? (
+      {!fundamentals && years.length > 1 ? (
+        // The quarterly figures did not load; the yearly statements still tell most of it.
         <div className="space-y-8">
+          <ResultsInWords lines={words} />
+          {tests && <HealthScore tests={tests} />}
+          <StatementTables years={years} />
+        </div>
+      ) : fundamentals ? (
+        <div className="space-y-8">
+          <ResultsInWords lines={words} />
           <ReportedResults f={sameSource(fundamentals, years)} />
           <Financials f={fundamentals} />
           {tests && <HealthScore tests={tests} />}
@@ -501,11 +533,12 @@ async function PricedInSection({ symbol, exchange, name }: { symbol: string; exc
 }
 
 async function OutlookSection({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  const [calls, outlooks, documents, f] = await Promise.all([getConcalls(), getOutlooks(), getDocuments(symbol).catch(() => []), getFundamentals(symbol, exchange)]);
+  const [calls, outlooks, documents, f, allNotes] = await Promise.all([getConcalls(), getOutlooks(), getDocuments(symbol).catch(() => []), getFundamentals(symbol, exchange), getDocNotes()]);
+  const notes = Object.fromEntries(documents.flatMap((d) => (allNotes[d.url] ? [[d.url, allNotes[d.url]]] : [])));
   const call = calls[symbol] ?? null;
   // Companies read before call summaries existed still have their expectations.
-  if (!call && outlooks[symbol]) return <ManagementOutlook outlook={outlooks[symbol]} documents={documents} />;
-  return <ConcallSummary call={call} outlook={outlooks[symbol] ?? null} quality={resultQuality(f)} documents={documents} />;
+  if (!call && outlooks[symbol]) return <ManagementOutlook outlook={outlooks[symbol]} documents={documents} notes={notes} />;
+  return <ConcallSummary call={call} outlook={outlooks[symbol] ?? null} quality={resultQuality(f)} documents={documents} notes={notes} />;
 }
 
 async function AnnouncementsSection({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
@@ -516,22 +549,6 @@ async function AnnouncementsSection({ symbol, exchange }: { symbol: string; exch
   return <AnnouncementList compact items={found.items.slice(0, 12)} kinds={KINDS} covered={[symbol]} />;
 }
 
-async function AIBriefBlock({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  if (!(await canUseAI())) {
-    return (
-      <div className="surface p-6">
-        <p className="t-body t-mid">
-          The AI brief summarises recent news and the main positives and risks for {symbol}. It is free with an account.
-        </p>
-        <Link href={`/auth/login?next=${encodeURIComponent(`/stock/${symbol}`)}`} className="btn-brand mt-4 inline-flex">
-          Sign in to read it
-        </Link>
-      </div>
-    );
-  }
-  const brief = await getAIBrief(symbol, exchange);
-  return <AIBrief brief={brief} />;
-}
 
 async function AboutSection({
   symbol,

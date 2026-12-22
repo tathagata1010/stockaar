@@ -105,7 +105,7 @@ export default async function IndexDetailPage(props: { params: Promise<{ slug: s
         </StickySection>
       </StickyScrollLayout>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <PageFooter kind="market" />
+        <PageFooter kind="market" page="indices" />
       </div>
     </main>
   );

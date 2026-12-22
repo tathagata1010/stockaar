@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useOnWatchlist } from "@/components/useSession";
 import { useRouter } from "next/navigation";
 
 export function AddStockDetailButton({
@@ -8,9 +9,12 @@ export function AddStockDetailButton({
 }: {
   symbol: string;
   exchange: "NSE" | "BSE";
-  alreadyAdded: boolean;
+  /** Leave out to check in the browser, so the page itself can be cached. */
+  alreadyAdded?: boolean;
 }) {
-  const [added, setAdded] = useState(alreadyAdded);
+  const onList = useOnWatchlist(symbol, alreadyAdded);
+  const [added, setAdded] = useState(alreadyAdded ?? false);
+  useEffect(() => { if (onList) setAdded(true); }, [onList]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();

@@ -8,6 +8,8 @@ import { fetchPdfText } from "./pdf";
 import { readOutlook } from "./transcripts";
 import { expectationsOf, readConcall } from "./concall";
 import { getConcalls, saveConcall } from "@/lib/concalls";
+import { readDocument } from "./document";
+import { saveDocNote } from "@/lib/doc-notes";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 
 export type IngestStats = {
@@ -154,7 +156,16 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
     if (call?.headline.length) await saveConcall(row.symbol, call);
     signals = call ? expectationsOf(call).map((i) => ({ ...i, metric: i.metric as never, direction: i.direction as never, confidence: i.value_text ? 1 : 0.5 })) : null;
   } else {
-    signals = body.length > 6000 ? await readOutlook(row.company_name ?? row.symbol ?? "", body) : await extractGuidance({ headline, body });
+    const company = row.company_name ?? row.symbol ?? "";
+    // A press release or presentation also gets a plain summary for the stock page, read
+    // once here so no visitor ever waits for a model.
+    const kind = /presentation/i.test(`${headline} ${blurb}`) ? "Investor presentation" : /press release|media release/i.test(`${headline} ${blurb}`) ? "Press release" : null;
+    const [found, note] = await Promise.all([
+      body.length > 6000 ? readOutlook(company, body) : extractGuidance({ headline, body }),
+      kind && pdfUrl && body.length >= 400 ? readDocument({ company, kind, text: body, at: row.filed_at, url: pdfUrl }).catch(() => null) : Promise.resolve(null),
+    ]);
+    signals = found;
+    if (note) await saveDocNote(note).catch(() => {});
   }
   if (signals === null) {
     stats.failed++;

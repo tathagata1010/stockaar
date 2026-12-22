@@ -134,7 +134,7 @@ export default async function ComparePairPage({ params }: Props) {
           </p>
         </section>
       )}
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="compare-pair" />
     </main>
   );
 }

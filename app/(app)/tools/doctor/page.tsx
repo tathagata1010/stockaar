@@ -30,7 +30,7 @@ export default function DoctorPage() {
 
       <PortfolioDoctor />
 
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="doctor" />
     </AppShell>
   );
 }

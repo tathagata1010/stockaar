@@ -1,3 +1,4 @@
+import { FACT_RULES, plainFacts } from "@/lib/ai/facts";
 import { redis } from "./redis";
 import { isNvidiaConfigured, NVIDIA_MODEL } from "./nvidia";
 import { runLLM } from "./ai/chat";
@@ -17,7 +18,7 @@ export type StockStory = {
   generatedAt: number;
 };
 
-const CACHE_PREFIX = "stock-story:v1:";
+const CACHE_PREFIX = "stock-story:v4:";
 const CACHE_TTL_SEC = 60 * 60;
 
 function fmtPct(n?: number | null): string {
@@ -79,24 +80,21 @@ function buildPrompt(
   f: Fundamentals | null,
   news: NewsItem[],
 ): string {
-  const pos = rangePos(q, f);
   const newsBlock = news.slice(0, 8)
     .map((n, i) => `${i + 1}. [${n.publisher}] ${n.title} (${new Date(n.publishedAt).toISOString().slice(0, 10)})`)
     .join("\n") || "(no recent news available — rely on numbers only)";
 
   return `Stock: ${symbol} — ${name} (${sector}${industry ? ` / ${industry}` : ""})
 
+WORKED-OUT FACTS (use as given)
+${plainFacts(q, f, sector === "Banks" || sector === "NBFC" || sector === "Insurance") || "- none"}
+
 PRICE
 - Last: ₹${q.lastPrice.toFixed(2)} (today ${q.changePct.toFixed(2)}%)
-- 52W: ₹${(q.yearLow ?? f?.yearLow ?? 0).toFixed(0)} – ₹${(q.yearHigh ?? f?.yearHigh ?? 0).toFixed(0)}${pos !== null ? ` (${pos.toFixed(0)}% of range)` : ""}
 
 FUNDAMENTALS
-- Revenue growth YoY: ${fmtPct(f?.revenueGrowth)}
-- Earnings growth YoY: ${fmtPct(f?.earningsGrowth)}
 - Profit margin: ${fmtPct(f?.profitMargin)}
 - ROE: ${fmtPct(f?.returnOnEquity)}
-- Debt/Equity: ${f?.debtToEquity?.toFixed(0) ?? "n/a"}
-- Earnings date: ${f?.earningsDate ? new Date(f.earningsDate).toISOString().slice(0, 10) : "n/a"}
 
 RECENT HEADLINES (most recent first)
 ${newsBlock}
@@ -175,12 +173,12 @@ export async function getStockStory(
   const news = await getStockNews(symbol, exchange, 8).catch(() => [] as NewsItem[]);
   const prompt = buildPrompt(symbol, name, sector, meta?.industry, quote, fundamentals, news);
   const raw = await runLLM(
-    "brief",
+    "story",
     [
       {
         role: "system",
         content:
-          "You are a senior Indian-equity analyst writing short, punchy investor briefs. You ALWAYS reply with strict JSON only. You NEVER give buy/sell calls or specific price targets — SEBI rules forbid it. You cite specific recent news and concrete numbers, never generic platitudes.",
+          "You are a senior Indian-equity analyst writing short, punchy investor briefs. You ALWAYS reply with strict JSON only. You NEVER give buy/sell calls or specific price targets — SEBI rules forbid it. You cite specific recent news and concrete numbers, never generic platitudes. " + FACT_RULES,
       },
       { role: "user", content: prompt },
     ],

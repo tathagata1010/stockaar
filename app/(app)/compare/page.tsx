@@ -33,7 +33,7 @@ export default function ComparePage() {
           ))}
         </ul>
       </section>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="compare" />
     </main>
   );
 }

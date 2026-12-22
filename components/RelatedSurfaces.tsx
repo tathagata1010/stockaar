@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Stethoscope, Bell, Newspaper, Layers3, Star, Flame, LineChart, SearchCheck, Compass, FileText } from "lucide-react";
+import { Stethoscope, Bell, Newspaper, Layers3, Star, Flame, LineChart, SearchCheck, FileText } from "lucide-react";
+import { compareSlug } from "@/lib/compare";
 import { cn } from "@/lib/utils";
 import { NSE_SYMBOLS_LITE } from "@/lib/nse-symbols-lite";
 
@@ -16,6 +17,8 @@ export type RelatedSurfacesProps = {
   contextSymbol?: string | null;
   contextName?: string | null;
   sector?: string | null;
+  /** Same-industry companies, largest first, for "compare with" links on a stock page. */
+  peers?: { symbol: string; name: string }[];
   className?: string;
 };
 
@@ -31,12 +34,20 @@ function symbolMeta(sym?: string | null) {
   return NSE_SYMBOLS_LITE.find((s) => s.symbol === sym) ?? null;
 }
 
-function buildCards({ kind, contextSymbol, contextName, sector }: RelatedSurfacesProps): Card[] {
+function buildCards({ kind, contextSymbol, contextName, sector, peers }: RelatedSurfacesProps): Card[] {
   const meta = symbolMeta(contextSymbol);
   const name = contextName ?? meta?.name ?? contextSymbol ?? "";
   const sec = sector ?? meta?.sector ?? null;
 
   const cards: Card[] = [];
+
+  // On a stock page the next useful step is usually a close rival, then this season's calls.
+  if (kind === "stock" && contextSymbol) {
+    for (const peer of (peers ?? []).slice(0, 2)) {
+      cards.push({ href: `/compare/${compareSlug(contextSymbol, peer.symbol)}`, label: `Compare with ${peer.name}`, desc: "Side by side, same business", icon: LineChart });
+    }
+    cards.push({ href: "/concalls", label: "This season's earnings calls", desc: "Who raised or cut their targets", icon: FileText });
+  }
 
   if (contextSymbol) {
     if (kind !== "stock") {
@@ -73,7 +84,7 @@ function buildCards({ kind, contextSymbol, contextName, sector }: RelatedSurface
     });
   }
 
-  if (sec) {
+  if (sec && kind !== "stock") {
     cards.push({
       href: `/sectors/${encodeURIComponent(sec)}`,
       label: `${sec} sector`,
@@ -127,7 +138,7 @@ export function RelatedSurfaces(props: RelatedSurfacesProps) {
   if (cards.length === 0) return null;
   return (
     <nav aria-label="Related" className={cn("mt-12 border-t border-border pt-5", props.className)}>
-      <h2 className="t-h3">Next</h2>
+      <h2 className="t-h3">Keep exploring</h2>
       <ul className="mt-3 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
           <li key={c.href + c.label}>

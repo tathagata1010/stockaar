@@ -38,7 +38,7 @@ export default function ScansPage() {
       <Suspense fallback={<ScanList data={null} />}>
         <LoadedList />
       </Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="scans" />
     </main>
   );
 }

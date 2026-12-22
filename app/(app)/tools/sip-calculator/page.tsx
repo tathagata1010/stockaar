@@ -46,7 +46,7 @@ export default function SipCalculatorPage() {
           </p>
         </section>
       </article>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="sip" />
     </main>
   );
 }

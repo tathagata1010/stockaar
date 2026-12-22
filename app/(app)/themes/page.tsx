@@ -24,7 +24,7 @@ export default function ThemesPage() {
         <p className="mt-1 text-sm t-mid">Companies that rise and fall on the same story. Each company counts equally, whatever its size.</p>
       </div>
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" />
+      <PageFooter kind="market" page="themes" />
     </main>
   );
 }

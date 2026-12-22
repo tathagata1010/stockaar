@@ -1,4 +1,6 @@
-import { AlertTriangle, Check, FileText } from "lucide-react";
+import { ReadItYourself } from "@/components/stock/ReadItYourself";
+import type { DocNote } from "@/lib/guidance/document";
+import { AlertTriangle, Check } from "lucide-react";
 import type { Bullet, Concall, Expectation } from "@/lib/guidance/concall";
 import type { FilingDocument } from "@/lib/guidance";
 import { OUTLOOKS, type Outlook } from "@/lib/outlook-view";
@@ -17,12 +19,12 @@ const CHANGE: Record<string, { label: string; tone: string }> = {
  * The latest earnings call on one screen. Each line opens to the exact sentence it
  * came from, so nobody has to take a summary on trust.
  */
-export function ConcallSummary({ call, outlook, quality, documents }: { call: Concall | null; outlook: Outlook | null; quality: Quality | null; documents: FilingDocument[] }) {
+export function ConcallSummary({ call, outlook, quality, documents, notes }: { call: Concall | null; outlook: Outlook | null; quality: Quality | null; documents: FilingDocument[]; notes: Record<string, DocNote> }) {
   if (!call) {
     return (
       <div className="space-y-6">
         <p className="text-sm t-muted">We have not found a recent call transcript for this company. Many companies post only a recording, and some hold no calls.</p>
-        <Documents documents={documents} />
+        <ReadItYourself documents={documents} notes={notes} />
       </div>
     );
   }
@@ -88,7 +90,7 @@ export function ConcallSummary({ call, outlook, quality, documents }: { call: Co
       <p className="max-w-3xl t-caption">
         Software wrote these lines from the transcript. A line is kept only if every figure in it appears in the sentences it cites, and each one opens to those sentences. Tone and the results grade come from fixed rules, not from the software&apos;s opinion.
       </p>
-      <Documents documents={documents} />
+      <ReadItYourself documents={documents} notes={notes} summarisedUrl={call.url} />
     </div>
   );
 }
@@ -145,22 +147,3 @@ function Said({ bullet, call, className }: { bullet: Bullet; call: Concall; clas
   );
 }
 
-function Documents({ documents }: { documents: FilingDocument[] }) {
-  if (!documents.length) return null;
-  return (
-    <div>
-      <h3 className="t-h3">Read it yourself</h3>
-      <ul className="mt-2 grid gap-x-12 border-t border-border sm:grid-cols-2">
-        {documents.map((d) => (
-          <li key={d.url} className="min-w-0 border-b border-hairline">
-            <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 py-2.5 text-sm hover:underline">
-              <FileText className="h-4 w-4 shrink-0 t-muted" />
-              <span className="min-w-0 flex-1 truncate">{d.title}</span>
-              <span className="shrink-0 t-muted">{day(d.at)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}

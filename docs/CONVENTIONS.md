@@ -47,6 +47,12 @@
 - A figure people can use in their own rule: one entry in `FIELDS` in `lib/formula.ts`.
 - What management said: never store words a model wrote. `lib/guidance/transcripts.ts` lets it pick sentence numbers only, and copies the quote from the filing.
 - After each results season, run `npm run concalls` to summarise every company's newest call. It can be stopped and restarted, and keeps a line only when its figures appear in the sentences it cites. The hourly guidance job summarises calls filed after that.
+- Public pages must be the same for every visitor: never read cookies or the session on the server in a public page or a layout above one. The CDN caches them (`next.config.js`); per-person parts read the session in the browser (`components/useSession.ts`). Personal pages are listed in `PUBLIC_PAGES`' exclusions.
+- Peers come from `lib/peer-group.ts`: NSE's basic industry, then its broad industry, never a whole sector when NSE's classification covers the company. When no group is big enough, say there is no fair comparison. Refresh `lib/industries.json` with `npm run industries` when companies are added.
+- Press releases and presentations: `npm run documents` summarises each company's newest ones into `lib/doc-notes-seed.json`; the hourly guidance job adds new filings. A point is kept only when its figures appear in the lines it cites.
+- Results in plain words (`lib/results-in-words.ts`) are fixed rules over the reported figures. Do not hand them to a model.
+- Dividend yield is what was paid in the past twelve months over the price (`paidYield` in `lib/fundamentals.ts`). Yahoo's own yield fields are wrong for some companies.
+- After changing a data source, run `npm run check:data`. It compares market cap, P/E, ROE and dividend yield with screener.in for 30 companies.
 - The tab icon is drawn from the क of the wordmark. Edit `app/icon.svg` or the two SVGs in `public/`, then run `npm run icons`.
 - After changing the typed search, run `npm run check:ask`. It asks every model the same ten questions.
 - Big data sets built by a job: `lib/snapshot-store.ts`. Change the key's version when the shape changes.

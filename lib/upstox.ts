@@ -2,7 +2,7 @@
 // Filename kept for import stability — Upstox source itself was removed.
 
 import { cache } from "react";
-import { redis } from "./redis";
+import { redis, rememberLocally } from "./redis";
 import { fetchQuotesFallback } from "./sources";
 import { yahooFetch } from "./yahoo/client";
 
@@ -21,6 +21,8 @@ export type Quote = {
 };
 
 const CACHE_TTL_SECONDS = 180;
+/** Batches larger than this are not written to Redis key by key. */
+const BULK = 40;
 const YAHOO_BATCH_SIZE = 80;
 
 // Symbols no source recognises (delisted or renamed). Without this, one dead ticker
@@ -95,7 +97,12 @@ export async function getQuotes(
         if (!found.has(k)) unknownUntil.set(k, Date.now() + UNKNOWN_TTL_MS);
       }
     }
-    if (allFresh.length > 0) {
+    // A refresh of the whole market wrote 750 keys that expire in three minutes, about a
+    // thousand Redis requests an hour for nothing: pages read bulk prices from the stored
+    // market data. Large batches stay in this server's memory; small ones go to Redis.
+    if (allFresh.length > BULK) {
+      for (const q of allFresh) rememberLocally(cacheKey(q.symbol, q.exchange), q, CACHE_TTL_SECONDS);
+    } else if (allFresh.length > 0) {
       try {
         const pipe = redis.pipeline();
         for (const q of allFresh) {
