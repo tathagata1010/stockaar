@@ -139,12 +139,13 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
 #### Instagram
 
 1. Turn the account into a Professional account (Creator or Business) in its settings.
-2. At developers.facebook.com, create an app with the "Instagram API with Instagram Login" product, add the account as an Instagram tester and accept the invite in the app. Generate a token with `instagram_business_basic` and `instagram_business_content_publish`; it lasts 60 days, so renew it every month or so. The account's ID is shown beside the token.
-3. Instagram fetches pictures and videos from a public address. Turn on GitHub Pages for this repository: Settings, Pages, deploy from the `gh-pages` branch (the first run that has `MARKETING_MEDIA_BASE_URL` set creates the branch; turn Pages on after that). Then set `MARKETING_MEDIA_BASE_URL` to `https://<user>.github.io/<repo>/media`. The branch keeps only the last two weeks, in one commit.
+2. Meta for Developers needs a Facebook account (a real person's; a brand-new one cannot create a business for its first few hours). Create an app with the use case "Manage messaging & content on Instagram". New apps only get "API setup with Unified login", which needs a free business portfolio (create it from that page; skip verification). Then: App roles, Add People, Instagram Tester, the account; accept the invite in Instagram under Settings, Apps and websites, Tester Invites. Back on the setup page, step 1 "Create new configuration" (the template is fine), step 2 "Generate token" beside the account. This is a system-user token that never expires; the account's ID is shown beside it. Because it is a Facebook token, set `INSTAGRAM_GRAPH_HOST` to `graph.facebook.com`. While the app stays in development mode it can post only to accounts with a role on it, which is all we need.
+   Check it without posting: `node node_modules/tsx/dist/cli.mjs scripts/marketing/instagram-check.mts` (reads the account and its daily publishing allowance; never prints the token).
+3. Instagram fetches pictures and videos from a public address (pictures must be JPEG; the run makes a JPEG of the square card). Turn on GitHub Pages for this repository: Settings, Pages, deploy from the `gh-pages` branch (the first posting run that has `MARKETING_MEDIA_BASE_URL` set creates the branch, and GitHub usually turns Pages on by itself when that branch appears). Then set `MARKETING_MEDIA_BASE_URL` to `https://<user>.github.io/<repo>/media`. The branch keeps only the last two weeks, in one commit.
 
 #### LinkedIn
 
-1. At linkedin.com/developers, create an app (it needs a LinkedIn page, which can be Stockaar's own) and add the products "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect".
+1. At linkedin.com/developers, create an app (it needs a LinkedIn page, which can be Stockaar's own; LinkedIn will not let a new profile create a page until it has some connections) and add the products "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect".
 2. Get a token for the scopes `openid profile w_member_social` (the app's OAuth token tool does this). It lasts 60 days. Read your member ID from `https://api.linkedin.com/v2/userinfo` (the `sub` value) and set `LINKEDIN_AUTHOR_URN` to `urn:li:person:<that id>`.
 3. Posting as the company page instead (`urn:li:organization:<id>`) needs LinkedIn to approve the "Community Management API" for the app, which they grant to registered businesses. Until then, posts come from your profile and you can reshare them to the page.
 
@@ -167,8 +168,9 @@ Repository Settings, Secrets and variables, Actions. Secrets stay hidden; variab
 | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | Secret | Only if you pay for X |
 | `X_POSTING` | Variable | `on` only if you pay for X |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Secret | From the YouTube steps |
-| `INSTAGRAM_ACCESS_TOKEN` | Secret | From the Instagram steps; renew every 60 days |
+| `INSTAGRAM_ACCESS_TOKEN` | Secret | From the Instagram steps (unified login: never expires) |
 | `INSTAGRAM_USER_ID` | Variable | The account's ID |
+| `INSTAGRAM_GRAPH_HOST` | Variable | `graph.facebook.com` for a unified-login token; leave unset for an Instagram-login token |
 | `MARKETING_MEDIA_BASE_URL` | Variable | `https://<user>.github.io/<repo>/media`, once GitHub Pages is on |
 | `LINKEDIN_ACCESS_TOKEN` | Secret | From the LinkedIn steps; renew every 60 days |
 | `LINKEDIN_AUTHOR_URN` | Variable | `urn:li:person:<id>` |
@@ -200,7 +202,7 @@ npm run marketing -- --slot weekly --post --channels telegram,bluesky
 npm run marketing -- --slot midday --no-video          # today's feature post without the recording
 ```
 
-The midday recording needs Playwright's browser once: `npx playwright install chromium`. Without ffmpeg on your computer it keeps a WebM file, which YouTube takes, Telegram shows as a file and Instagram skips; GitHub's runners have ffmpeg and make an MP4.
+The midday recording needs Playwright's browser once: `npx playwright install chromium`. Without ffmpeg on your computer it keeps a WebM file, which YouTube takes, Telegram shows as a file and Instagram skips; the GitHub workflow installs ffmpeg and makes an MP4.
 
 If the site says it is preparing its data for more than a few minutes, Redis has usually run out of its monthly request allowance (Upstash's free plan stops at 500,000). The site and the posts both need it back: wait for the monthly reset or move to a paid plan.
 

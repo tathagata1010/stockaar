@@ -159,6 +159,16 @@ async function publishMedia(date: string, files: string[]): Promise<Map<string, 
   }
 }
 
+/** JPEG copy of a card, or null when sharp (installed with Next.js) is missing. */
+async function toJpeg(png: Buffer): Promise<Buffer | null> {
+  try {
+    const { default: sharp } = await import("sharp");
+    return await sharp(png).flatten({ background: "#ffffff" }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   prune();
   const bundle = await bundleFor();
@@ -176,6 +186,12 @@ async function main() {
         const png = await renderCard(p.card, format, site);
         fs.writeFileSync(path.join(dir, "cards", `${p.id}-${format}.png`), png);
         if (format === "landscape") cards.set(p.id, png);
+        // Instagram's posting API takes JPEG pictures only.
+        if (format === "square") {
+          const jpg = await toJpeg(png);
+          if (jpg) fs.writeFileSync(path.join(dir, "cards", `${p.id}-square.jpg`), jpg);
+          else bundle.notes.push(`no JPEG for Instagram (${p.id}): the sharp image library is not installed`);
+        }
       } catch (e) {
         bundle.notes.push(`picture for ${p.id} (${format}) not drawn: ${(e as Error).message}`);
       }
@@ -239,7 +255,7 @@ async function main() {
 
   // Instagram downloads media from a public address, so publish it first when that is set up.
   const publicUrls = await publishMedia(bundle.date, posts.flatMap((p) => {
-    const files = [path.join(dir, "cards", `${p.id}-square.png`)];
+    const files = [path.join(dir, "cards", `${p.id}-square.jpg`)];
     const v = videos.get(p.id);
     if (v?.mime === "video/mp4") files.push(v.file);
     return files.filter((f) => fs.existsSync(f));
@@ -253,7 +269,7 @@ async function main() {
     const r = await publishPost(p, {
       landscape: cards.get(p.id) ?? null,
       video: v,
-      publicImageUrl: publicUrls.get(`${p.id}-square.png`) ?? null,
+      publicImageUrl: publicUrls.get(`${p.id}-square.jpg`) ?? null,
       publicVideoUrl: v ? publicUrls.get(path.basename(v.file)) ?? null : null,
     }, memory, { only, save: (m) => saveMemory(m, out) });
     memory = r.memory;

@@ -32,6 +32,8 @@ export type Story = {
   path: string;
   /** One line that works on its own. */
   headline: string;
+  /** A short line for video titles (YouTube Shorts); without it the title is built from the card and headline. */
+  hook?: string;
   /** Facts, one per line, each true on the linked page. */
   points: string[];
   /** Words before the link, such as "Every rule and the full list:". */

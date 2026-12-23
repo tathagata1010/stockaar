@@ -5,6 +5,23 @@ import { campaignFor, displayLink, utmLink } from "./links";
 import { DISCLAIMER, clip, graphemes, mastodonLength, problems, tag, xLength } from "./text";
 import { CHANNELS, type Channel, type ChannelPost, type Post, type Story } from "./types";
 
+/**
+ * A title that never stops mid-sentence: the name and the whole headline when they fit,
+ * else the name and the headline's first sentences that fit, else the name alone.
+ */
+export function shortTitle(name: string, headline: string, max: number): string {
+  const full = name === headline ? headline : `${name}: ${headline}`;
+  if ([...full].length <= max) return full;
+  const sentences = headline.match(/[^.?!]+[.?!]+/g) ?? [];
+  let best = "";
+  for (let i = 1; i <= sentences.length; i++) {
+    const t = `${name}: ${sentences.slice(0, i).join("").trim()}`;
+    if ([...t].length <= max) best = t;
+    else break;
+  }
+  return best || ([...name].length <= max ? name : clip(name, max));
+}
+
 export const LIMITS = { x: 280, bluesky: 300, mastodon: 500, telegram: 4096, telegramCaption: 1024, discord: 2000, linkedin: 3000, reddit: 40_000, redditTitle: 300, instagram: 2200, whatsapp: 1500, youtubeTitle: 100, youtube: 5000 } as const;
 
 type Measure = (s: string) => number;
@@ -104,7 +121,7 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
       return { text: linesWithin(`*${s.headline}*`, plain.slice(0, 3), `${s.cta} ${link}\n\n_${DISCLAIMER}_`, LIMITS.whatsapp, count), link };
     case "youtube": {
       // Shorts: a short title that carries #Shorts, and a description with the link and the disclaimer.
-      const title = `${clip(s.card.title === s.headline ? s.headline : `${s.card.title}: ${s.headline}`, LIMITS.youtubeTitle - 9)} #Shorts`;
+      const title = `${s.hook && [...s.hook].length <= LIMITS.youtubeTitle - 9 ? s.hook : shortTitle(s.card.title, s.headline, LIMITS.youtubeTitle - 9)} #Shorts`;
       const text = linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${s.method.join(" ")}\n\n${DISCLAIMER}\n\n${hashtags(["Shorts", ...s.tags, "StockMarketIndia"], 6)}`, LIMITS.youtube, count);
       return { title, text, link };
     }
@@ -118,7 +135,7 @@ export function toPost(s: Story): Post {
 /** Our own words are held to the full rules; points may quote a company and get the quote rules. */
 export function storyProblems(s: Story): string[] {
   return [
-    ...[s.headline, s.cta, ...s.method, s.card.title, s.card.note ?? ""].flatMap((t) => problems(t)),
+    ...[s.headline, s.hook ?? "", s.cta, ...s.method, s.card.title, s.card.note ?? ""].flatMap((t) => problems(t)),
     ...s.points.flatMap((p) => problems(p, { quote: true })),
     ...(s.card.facts ?? []).flatMap((f) => problems(`${f.label} ${f.value}`)),
     ...(s.card.table?.rows ?? []).flatMap((r) => r.cells.flatMap((c) => problems(c, { quote: true }))),
@@ -144,6 +161,8 @@ export function postProblems(p: Post): string[] {
     if (c === "instagram") over([...v.text].length, LIMITS.instagram, "caption");
     if (c === "whatsapp") over([...v.text].length, LIMITS.whatsapp, "message");
     if (c === "reddit") over([...(v.title ?? "")].length, LIMITS.redditTitle, "title");
+    // Titles pass the same rules as the text (no advice words, no promises).
+    if (v.title) out.push(...problems(v.title).map((m) => `${c}: title: ${m}`));
     if (c === "youtube") {
       over([...(v.title ?? "")].length, LIMITS.youtubeTitle, "title");
       over([...v.text].length, LIMITS.youtube, "description");

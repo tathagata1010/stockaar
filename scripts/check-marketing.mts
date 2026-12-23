@@ -16,7 +16,7 @@ import { OFFERINGS, offeringFor } from "../lib/marketing/offerings";
 import { buildOffering } from "../lib/marketing/compose";
 import { CARD_FORMATS } from "../lib/marketing/card";
 import { BANNERS } from "../lib/marketing/banner";
-import { storyProblems } from "../lib/marketing/channels";
+import { shortTitle, storyProblems } from "../lib/marketing/channels";
 import { addDays } from "../lib/marketing/text";
 import { emptyMemory } from "../lib/marketing/store";
 import { callsStory, pickStock, scansStory } from "../lib/marketing/stories";
@@ -260,9 +260,12 @@ for (let i = 0; i < OFFERINGS.length; i++) {
   assert.deepEqual(storyProblems(p), []);
   assert.deepEqual(postProblems(p), [], `${p.id}: ${postProblems(p).join("; ")}`);
   assert(p.channels.youtube.title!.endsWith("#Shorts") && p.channels.youtube.title!.length <= 100, p.channels.youtube.title);
+  assert(!p.channels.youtube.title!.includes("…"), `title stops mid-sentence: ${p.channels.youtube.title}`);
   assert(p.channels.youtube.text.includes(DISCLAIMER));
 }
 assert.equal(seen.size, OFFERINGS.length, "every feature is posted once per cycle");
+assert.equal(shortTitle("Step-up SIP calculator", "What does a monthly SIP that rises every year add up to? Change the numbers and see.", 91), "Step-up SIP calculator: What does a monthly SIP that rises every year add up to?");
+assert.equal(shortTitle("Capital gains", "A very long first sentence that goes on and on well past any sensible length for a title. Short.", 40), "Capital gains");
 for (const o of OFFERINGS) {
   assert.equal(o.demo[0].do, "goto", `${o.id} starts on a page`);
   for (const st of o.demo) if (st.do === "goto") assert(st.path.startsWith("/"), `${o.id} records our own site only`);
