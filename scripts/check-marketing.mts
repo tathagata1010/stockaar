@@ -5,9 +5,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { decideSlot } from "../lib/marketing/calendar";
 import { dueSlots, record } from "./marketing/due.mjs";
-import { tradedDays } from "../lib/marketing/gather";
+import { tradedDays, withMoves } from "../lib/marketing/gather";
 import { isCurrent } from "../lib/marketing/store";
-import { closeBefore } from "../lib/market";
 import { changesFromGitLog, changesFromProgress } from "../lib/marketing/changelog";
 import { LIMITS, postProblems, writeChannel } from "../lib/marketing/channels";
 import { buildDaily, buildMonthly, buildWeekly, buildWhatsNew, remember } from "../lib/marketing/compose";
@@ -61,9 +60,8 @@ assert.deepEqual(tradedDays([bars([["2026-12-21T09:15", 1], ["2026-12-22T09:15",
 assert.deepEqual(tradedDays([bars([["2026-01-14T09:15", 1], ["2026-01-15T09:15", null], ["2026-01-16T09:15", 3]]), bars([["2026-01-14T09:15", 1], ["2026-01-16T09:15", 3]])]), ["2026-01-16", "2026-01-14"], "a real holiday");
 assert.deepEqual(tradedDays([null, null]), [], "nothing came back");
 
-// --- index moves: the quote feed's change wins over the chart's previous close, which can skip a blank day
-assert.equal(Math.round(closeBefore(25526, 0.239, 25728.6)), 25465, "NSE's own previous close was 25,465.2");
-assert.equal(closeBefore(100, null, 98), 98, "no quote: the chart's close is used");
+// --- index moves: only those the quote feed confirms, since the chart's previous close can skip a blank day
+assert.deepEqual(withMoves([{ yahooSymbol: "^NSEI", changePct: -0.79 }, { yahooSymbol: "^BSESN", changePct: -1 }], [{ symbol: "^NSEI", regularMarketChangePercent: 0.239 }, { symbol: "^BSESN" }]), [{ yahooSymbol: "^NSEI", changePct: 0.239 }]);
 
 assert.deepEqual([signed(-0.02), signed(0.02), signed(-0.06), moved(-0.02), moved(0.24)], ["0.0%", "0.0%", "−0.1%", "moved 0.0%", "rose 0.2%"], "a move that rounds to nothing is neither up nor down");
 

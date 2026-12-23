@@ -40,45 +40,43 @@ const MOVERS_TTL = 30 * 60;
 
 type IndexEnvelope = { quote: IndexQuote; builtAt: number };
 const indexInflight = new Map<string, Promise<IndexQuote | null>>();
-// v2: day changes now come from Yahoo's own figure (see readIndexQuote).
-const indexKey = (yahooSymbol: string) => `index:v2:${yahooSymbol}`;
 
-/**
- * The day's change is taken as Yahoo states it. Its "previous close" cannot be used: when
- * Yahoo misses a session it returns the close before that one, and a two-day move then
- * shows as today's.
- */
-export function readIndexQuote(name: string, yahooSymbol: string, r: Record<string, unknown>, now = Date.now()): IndexQuote | null {
-  const n = (k: string) => (typeof r[k] === "number" && Number.isFinite(r[k]) ? (r[k] as number) : null);
-  const lastPrice = n("regularMarketPrice"), change = n("regularMarketChange");
-  if (!lastPrice || lastPrice <= 0 || change === null) return null;
-  const previousClose = lastPrice - change;
-  return {
-    name, yahooSymbol, lastPrice, change, previousClose,
-    changePct: previousClose > 0 ? (change / previousClose) * 100 : 0,
-    dayHigh: n("regularMarketDayHigh") ?? lastPrice, dayLow: n("regularMarketDayLow") ?? lastPrice,
-    fiftyTwoWeekHigh: n("fiftyTwoWeekHigh") ?? lastPrice, fiftyTwoWeekLow: n("fiftyTwoWeekLow") ?? lastPrice,
-    updatedAt: now,
-  };
-}
-
-let allIndices: Promise<IndexQuote[]> | null = null;
-/** One request covers every index, so asking for one refreshes them all. */
-async function fetchIndices(): Promise<IndexQuote[]> {
-  const res = await yahooFetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(INDICES.map((i) => i.yahooSymbol).join(","))}`).catch(() => null);
-  if (!res?.ok) return [];
-  const rows = ((await res.json().catch(() => null))?.quoteResponse?.result ?? []) as Record<string, unknown>[];
-  const quotes = INDICES.flatMap((i) => { const r = rows.find((x) => x.symbol === i.yahooSymbol); const q = r && readIndexQuote(i.name, i.yahooSymbol, r); return q ? [q] : []; });
-  await Promise.all(quotes.map((quote) => redis.set(indexKey(quote.yahooSymbol), { quote, builtAt: Date.now() } satisfies IndexEnvelope, { ex: INDEX_TTL }).catch(() => {})));
-  return quotes;
-}
-async function fetchIndex(yahooSymbol: string): Promise<IndexQuote | null> {
-  allIndices ??= fetchIndices().finally(() => { allIndices = null; });
-  return (await allIndices).find((q) => q.yahooSymbol === yahooSymbol) ?? null;
+async function fetchIndex(name: string, yahooSymbol: string): Promise<IndexQuote | null> {
+  try {
+    const res = await yahooFetch(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=2d`,
+      { withAuth: false },
+    );
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    const meta = data.chart?.result?.[0]?.meta;
+    if (!meta) return null;
+    const lastPrice = meta.regularMarketPrice;
+    const close = meta.chartPreviousClose ?? meta.previousClose ?? lastPrice;
+    const change = lastPrice - close;
+    const quote: IndexQuote = {
+      name,
+      yahooSymbol,
+      lastPrice,
+      change,
+      changePct: close ? (change / close) * 100 : 0,
+      dayHigh: meta.regularMarketDayHigh ?? lastPrice,
+      dayLow: meta.regularMarketDayLow ?? lastPrice,
+      previousClose: close,
+      fiftyTwoWeekHigh: meta.fiftyTwoWeekHigh ?? lastPrice,
+      fiftyTwoWeekLow: meta.fiftyTwoWeekLow ?? lastPrice,
+      updatedAt: Date.now(),
+    };
+    const envelope: IndexEnvelope = { quote, builtAt: Date.now() };
+    await redis.set(`index:${yahooSymbol}`, envelope, { ex: INDEX_TTL }).catch(() => {});
+    return quote;
+  } catch {
+    return null;
+  }
 }
 
 export async function getIndex(name: string, yahooSymbol: string): Promise<IndexQuote | null> {
-  const key = indexKey(yahooSymbol);
+  const key = `index:${yahooSymbol}`;
   const cached = await redis.get<IndexEnvelope | IndexQuote>(key).catch(() => null);
   // Back-compat: old plain IndexQuote entries get treated as cold envelopes once.
   const envelope: IndexEnvelope | null =
@@ -89,14 +87,14 @@ export async function getIndex(name: string, yahooSymbol: string): Promise<Index
   if (envelope) {
     if (Date.now() - envelope.builtAt > INDEX_SOFT_TTL_MS) {
       if (!indexInflight.has(key)) {
-        const p = fetchIndex(yahooSymbol).finally(() => indexInflight.delete(key));
+        const p = fetchIndex(name, yahooSymbol).finally(() => indexInflight.delete(key));
         indexInflight.set(key, p);
       }
     }
     return envelope.quote;
   }
   if (!indexInflight.has(key)) {
-    const p = fetchIndex(yahooSymbol).finally(() => indexInflight.delete(key));
+    const p = fetchIndex(name, yahooSymbol).finally(() => indexInflight.delete(key));
     indexInflight.set(key, p);
   }
   return indexInflight.get(key)!;

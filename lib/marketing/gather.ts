@@ -39,6 +39,26 @@ export async function sessionDates(): Promise<string[]> {
   return tradedDays(await Promise.all([chart("interval=1d&range=10d"), chart("interval=1h&range=10d")])).slice(0, 2);
 }
 
+/**
+ * The indices with the day's move as Yahoo's quote feed states it; those it says nothing about are
+ * left out. A move worked out from the chart's "previous close" is wrong whenever Yahoo's daily
+ * history misses a day: on 23 December 2026 it made the Nifty fall 0.79% on a day it rose 0.24%.
+ */
+async function confirmedMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[]): Promise<T[]> {
+  if (!indices.length) return [];
+  const res = await yahooFetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(indices.map((i) => i.yahooSymbol).join(","))}`).catch(() => null);
+  const rows = res?.ok ? (await res.json().catch(() => null))?.quoteResponse?.result : null;
+  return withMoves(indices, Array.isArray(rows) ? rows : []);
+}
+
+export function withMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[], rows: { symbol?: unknown; regularMarketChangePercent?: unknown }[]): T[] {
+  const moves = new Map(rows.map((r) => [r.symbol, r.regularMarketChangePercent]));
+  return indices.flatMap((i) => {
+    const pct = moves.get(i.yahooSymbol);
+    return typeof pct === "number" && Number.isFinite(pct) ? [{ ...i, changePct: pct }] : [];
+  });
+}
+
 /** Which of these companies split their shares (or issued a bonus) in the last five sessions. */
 async function recentlySplit(symbols: string[]): Promise<Set<string>> {
   const hits = await Promise.all(symbols.map(async (s) => {
@@ -200,7 +220,7 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
   });
   stocks.sort((a, b) => b.score - a.score);
 
-  const indices = await getAllIndices().catch(() => []);
+  const indices = await confirmedMoves(await getAllIndices().catch(() => []));
   // Forum and headline counts; the post is skipped when they cannot be fetched in time.
   const buzzPayload = await Promise.race([getRedditBuzz().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 25_000))]);
   const buzz = buzzPayload?.items?.length
