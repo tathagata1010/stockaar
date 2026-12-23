@@ -6,12 +6,10 @@ name: Marketing
 # Times are UTC; India is 5 h 30 min ahead. GitHub can start scheduled runs late.
 on:
   schedule:
-    - cron: "17 2 * * 1-5"  # 07:47 IST weekdays: wrap of the last session, stock of the day
-    - cron: "47 6 * * *"    # 12:17 IST every day: one feature of the site, with a screen recording
-    - cron: "7 11 * * 1-5"  # 16:37 IST weekdays: the day's scans, new earnings calls, most-discussed stocks
-    - cron: "23 4 * * 6"    # 09:53 IST Saturday: the week in numbers
-    - cron: "13 5 * * 0"    # 10:43 IST Sunday: what is new on the site
-    - cron: "41 4 1 * *"    # 10:11 IST on the 1st: scan track record
+    # Every half hour. GitHub starts scheduled runs hours late and drops many of them, so no
+    # post hangs on one timer: each wake-up asks scripts/marketing/due.mjs what is due and not
+    # done yet, and usually stops there within seconds. The posting hours are in that file.
+    - cron: "11,41 * * * *"
   workflow_dispatch:
     inputs:
       slot:
@@ -72,37 +70,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 100 # the weekly "what's new" post reads the past week's commits
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-
-      - name: Pick the slot
-        id: pick
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-          MANUAL_SLOT: ${{ inputs.slot }}
-          MANUAL_POST: ${{ inputs.post }}
-          MANUAL_FORCE: ${{ inputs.force }}
-          POSTING: ${{ vars.MARKETING_POST }}
-        run: |
-          case "$SCHEDULE" in
-            "17 2 * * 1-5") slot=morning ;;
-            "47 6 * * *") slot=midday ;;
-            "7 11 * * 1-5") slot=evening ;;
-            "23 4 * * 6") slot=weekly ;;
-            "13 5 * * 0") slot=whats-new ;;
-            "41 4 1 * *") slot=monthly ;;
-            *) slot="$MANUAL_SLOT" ;;
-          esac
-          flags=""
-          if [ -n "$SCHEDULE" ] && [ "$POSTING" = "on" ]; then flags="--post"; fi
-          if [ -z "$SCHEDULE" ] && [ "$MANUAL_POST" = "true" ]; then flags="--post"; fi
-          if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
-          echo "slot=$slot" >> "$GITHUB_OUTPUT"
-          echo "flags=$flags" >> "$GITHUB_OUTPUT"
-          echo "Slot: $slot. Flags: ${flags:-none (dry run)}"
 
       # Carries the engine's memory (what was posted, which companies were featured)
       # and the day's written posts from one run to the next, so it works without Redis.
@@ -112,11 +79,42 @@ jobs:
           key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: marketing-
 
+      - name: Pick what is due
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          MANUAL_SLOT: ${{ inputs.slot }}
+          MANUAL_POST: ${{ inputs.post }}
+          MANUAL_FORCE: ${{ inputs.force }}
+          POSTING: ${{ vars.MARKETING_POST }}
+        run: |
+          mode=dry
+          if [ -n "$SCHEDULE" ] && [ "$POSTING" = "on" ]; then mode=post; fi
+          if [ -z "$SCHEDULE" ] && [ "$MANUAL_POST" = "true" ]; then mode=post; fi
+          before="$(cat marketing-out/slots.json 2>/dev/null || true)"
+          if [ -n "$SCHEDULE" ]; then slots="$(node scripts/marketing/due.mjs --mode "$mode")"; else slots="$MANUAL_SLOT"; fi
+          after="$(cat marketing-out/slots.json 2>/dev/null || true)"
+          flags=""
+          if [ "$mode" = "post" ]; then flags="--post"; fi
+          if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
+          save=false
+          if [ -n "$slots" ] || [ "$before" != "$after" ]; then save=true; fi
+          { echo "slots=$slots"; echo "flags=$flags"; echo "mode=$mode"; echo "save=$save"; } >> "$GITHUB_OUTPUT"
+          echo "Due: ${slots:-nothing}. Mode: $mode."
+
+      - uses: actions/setup-node@v4
+        if: steps.pick.outputs.slots != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.pick.outputs.slots != ''
+
       # The midday video is a screen recording of the live site, made with Playwright's browser.
       # ffmpeg turns the recording into the MP4 that Instagram and Telegram need; GitHub's
       # machines do not come with it.
       - name: Install the browser and ffmpeg for screen recordings
-        if: steps.pick.outputs.slot == 'midday'
+        if: contains(steps.pick.outputs.slots, 'midday')
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends ffmpeg
@@ -125,7 +123,7 @@ jobs:
       # Instagram downloads pictures and videos from a public address: a clone of the
       # gh-pages branch, served by GitHub Pages once it is switched on.
       - name: Prepare the media branch
-        if: vars.MARKETING_MEDIA_BASE_URL != ''
+        if: vars.MARKETING_MEDIA_BASE_URL != '' && steps.pick.outputs.slots != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -140,18 +138,35 @@ jobs:
           echo "MARKETING_PAGES_DIR=$PWD/pages" >> "$GITHUB_ENV"
 
       - name: Write and post
-        run: node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "${{ steps.pick.outputs.slot }}" ${{ steps.pick.outputs.flags }}
+        if: steps.pick.outputs.slots != ''
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          SLOTS: ${{ steps.pick.outputs.slots }}
+          FLAGS: ${{ steps.pick.outputs.flags }}
+          MODE: ${{ steps.pick.outputs.mode }}
+        run: |
+          failed=0
+          keep=""
+          for slot in $SLOTS; do
+            code=0
+            node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" $FLAGS $keep || code=$?
+            if [ -n "$SCHEDULE" ]; then node scripts/marketing/due.mjs --mode "$MODE" --record "$slot" --code "$code"; fi
+            # 3 means the data was not there yet: the next wake-up tries again.
+            if [ "$code" != 0 ] && [ "$code" != 3 ]; then failed=1; fi
+            keep="--keep-run"
+          done
+          exit $failed
 
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && steps.pick.outputs.save == 'true'
         with:
           path: marketing-out
           key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.pick.outputs.slots != ''
         with:
-          name: posts-${{ steps.pick.outputs.slot }}-${{ github.run_id }}
+          name: posts-${{ github.run_id }}
           path: marketing-out/this-run
           if-no-files-found: ignore
           retention-days: 14

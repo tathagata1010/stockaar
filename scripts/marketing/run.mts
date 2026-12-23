@@ -9,12 +9,15 @@
 // week in numbers), whats-new (what changed on the site), monthly (scan track record).
 // Flags: --post, --force (ignore the trading-day check), --no-ai, --no-video, --fresh
 //        (rebuild the bundle), --channels telegram,bluesky, --today YYYY-MM-DD, --out <folder>.
+// --keep-run adds to this-run/ instead of clearing it. Exit code 3: the data was not there
+// yet, try again later (scripts/marketing/due.mjs does).
 // Instagram needs public media addresses: set MARKETING_PAGES_DIR (a clone of the
 // gh-pages branch) and MARKETING_MEDIA_BASE_URL, and the run publishes media there first.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "dotenv";
+import { TRY_AGAIN } from "./due.mjs";
 
 config({ path: ".env.local", quiet: true });
 
@@ -56,6 +59,7 @@ const today = value("today") ?? istDate();
 const only = value("channels")?.split(",").map((s) => s.trim()).filter((c): c is AutoChannel => (AUTO_CHANNELS as readonly string[]).includes(c));
 const log = (msg: string) => console.log(`[marketing] ${msg}`);
 const summary: string[] = [];
+let tryAgain = false;
 
 async function finishRun(code: number): Promise<never> {
   if (process.env.GITHUB_STEP_SUMMARY && summary.length) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary.join("\n")}\n`);
@@ -86,7 +90,8 @@ async function bundleFor(): Promise<Bundle | null> {
   let session: string | null = null;
   if (slot === "morning" || slot === "evening") {
     const sessions = await sessionDates();
-    const decision = decideSlot(slot, today, sessions[0] ?? null);
+    const decision = decideSlot(slot, today, sessions[0] ?? null, sessions[1] ?? null);
+    if (!sessions.length) tryAgain = true;
     if (!decision.go && !flag("force")) {
       log(`nothing to post: ${decision.why}`);
       summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing to post: ${decision.why}.`);
@@ -100,10 +105,16 @@ async function bundleFor(): Promise<Bundle | null> {
         return saved;
       }
     }
+    if (decision.go && decision.savedOnly && !flag("force")) {
+      log(`nothing to post: the market is open again and no posts were written for ${session}`);
+      summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing to post: this run started after the market opened, and no posts had been written for ${session}.`);
+      return null;
+    }
   }
 
   const inputs = await gatherInputs({ warm: true, freshQuotes: slot === "morning" || slot === "evening", log });
   if (!inputs) {
+    tryAgain = true;
     log("market data is not available; nothing written");
     summary.push(`### Marketing · ${slot} · ${today}`, "", "Market data was not available, so nothing was written.");
     return null;
@@ -120,7 +131,7 @@ const fence = (s: string) => `\`\`\`text\n${s}\n\`\`\``;
 function prune() {
   const cutoff = istDate(Date.now() - 21 * 86_400_000);
   for (const d of fs.existsSync(out) ? fs.readdirSync(out) : []) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < cutoff) fs.rmSync(path.join(out, d), { recursive: true, force: true });
-  fs.rmSync(path.join(out, "this-run"), { recursive: true, force: true });
+  if (!flag("keep-run")) fs.rmSync(path.join(out, "this-run"), { recursive: true, force: true });
 }
 
 /** Copies media into the gh-pages clone, pushes it as a single commit, and waits until each file is served. */
@@ -172,7 +183,7 @@ async function toJpeg(png: Buffer): Promise<Buffer | null> {
 async function main() {
   prune();
   const bundle = await bundleFor();
-  if (!bundle) return finishRun(0);
+  if (!bundle) return finishRun(tryAgain ? TRY_AGAIN : 0);
   await saveBundle(bundle, out);
 
   const posts = bundle.posts.filter((p) => SLOT_POSTS[slot].includes(p.id));
@@ -286,6 +297,18 @@ async function main() {
   summary.push(...rows);
   return finishRun(failed ? 1 : 0);
 }
+
+// Request timeouts (AbortSignal.timeout) do not keep Node running: with a hung connection and
+// nothing else left to do, it would quit halfway and report success. This timer keeps it alive
+// until finishRun ends it, or ends it after a time no healthy run needs. What was already
+// posted is in memory, so trying again later does not repeat it.
+const started = Date.now();
+setInterval(() => {
+  if (Date.now() - started < 14 * 60_000) return;
+  log("gave up after 14 minutes; it will be tried again");
+  summary.push("", "This run took too long and was stopped. It will be tried again.");
+  void finishRun(TRY_AGAIN);
+}, 5_000);
 
 main().catch((e) => {
   console.error("[marketing] failed:", (e as Error).stack ?? e);

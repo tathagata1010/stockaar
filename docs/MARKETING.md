@@ -91,20 +91,20 @@ Stop any phrase that uses up a week's cap without anyone opening a second page.
 
 ### What runs on its own
 
-A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public repository) writes posts from the site's own data and posts them. Times are India time; GitHub sometimes starts a run a few minutes late.
+A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public repository) writes posts from the site's own data and posts them. Times are India time and mean "from": GitHub starts scheduled runs late, often by an hour or two and now and then by six, and drops many. So the workflow wakes every half hour, asks `scripts/marketing/due.mjs` what is due and not done yet, and sends that once.
 
 | When | What | Links to |
 | --- | --- | --- |
-| Weekdays 07:47 | Wrap of the last session, and one company explained ("in focus") | `/map`, `/stock/...` |
-| Every day 12:17 | One free feature of the site, with a 20 to 40 second screen recording of it being used on the live site (YouTube Shorts, Instagram Reels, Telegram). Eleven features take turns | the feature's page |
-| Weekdays 16:37, only if the market traded | The busiest scans with their one-year record; new earnings calls (who raised or cut their own outlook, questions not answered); and the companies most discussed on Indian investing forums and in headlines that day, as counts only | `/scans`, `/concalls`, `/trending` |
-| Saturday 09:53 | The week in numbers | `/week` |
-| Sunday 10:43 | What is new on the site, from the week's commits. Skipped in a quiet week | `/` |
-| 1st of the month 10:11 | Which scans beat a random stock over the past year, including the ones that did not | `/scans` |
+| Weekdays from 07:30, until 15:00 | Wrap of the last session, and one company explained ("in focus") | `/map`, `/stock/...` |
+| Every day from 12:00 | One free feature of the site, with a 20 to 40 second screen recording of it being used on the live site (YouTube Shorts, Instagram Reels, Telegram). Eleven features take turns | the feature's page |
+| Weekdays from 16:30, only if the market traded | The busiest scans with their one-year record; new earnings calls (who raised or cut their own outlook, questions not answered); and the companies most discussed on Indian investing forums and in headlines that day, as counts only | `/scans`, `/concalls`, `/trending` |
+| Saturday from 09:30 | The week in numbers | `/week` |
+| Sunday from 10:30 | What is new on the site, from the week's commits. Skipped in a quiet week | `/` |
+| 1st of the month from 10:00 | Which scans beat a random stock over the past year, including the ones that did not | `/scans` |
 
 How it behaves:
 
-- **Exchange holidays need no list.** It reads the Nifty's own trading dates: each session is wrapped once, and nothing goes out on a day the market was shut.
+- **Exchange holidays need no list.** It reads the Nifty's own trading dates: each session is wrapped once, and nothing goes out on a day the market was shut. A morning run that starts after the open sends the wrap written the evening before, or nothing.
 - **Every post carries** "For informational purposes only. Not investment advice." (threads open and close with it, and it is on every picture). A post that says buy, sell, a price target, "multibagger", "No. 1" or "real-time" is dropped, not published. A scan's record is never shown without the "any stock" figure beside it.
 - **Models, sparingly:** one call a day writes two plain sentences about the company in focus, and one a week rewrites commit messages for visitors. An answer with a figure that is not in the facts, or an advice word, is thrown away and the template is used. Pages never call a model for this.
 - **Without Redis:** the day's posts and the engine's memory (what was posted, which companies were featured) travel between runs in a GitHub Actions cache, so it keeps working while Redis is down. With Redis back, they are also kept there.
@@ -152,6 +152,12 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
 ### Step 2: put the keys in GitHub
 
 Repository Settings, Secrets and variables, Actions. Secrets stay hidden; variables are shown in logs, so only names and switches go there. Nothing new is needed in Vercel.
+
+The quick way for the secrets, once they are in `.env.local` (run it yourself; it shows no values, and installs GitHub's command-line tool if needed):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\marketing\add-github-secrets.ps1
+```
 
 | Name | Secret or variable | Value |
 | --- | --- | --- |

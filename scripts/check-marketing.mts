@@ -4,6 +4,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { decideSlot } from "../lib/marketing/calendar";
+import { dueSlots, record } from "./marketing/due.mjs";
+import { tradedDays } from "../lib/marketing/gather";
+import { isCurrent } from "../lib/marketing/store";
 import { changesFromGitLog, changesFromProgress } from "../lib/marketing/changelog";
 import { LIMITS, postProblems, writeChannel } from "../lib/marketing/channels";
 import { buildDaily, buildMonthly, buildWeekly, buildWhatsNew, remember } from "../lib/marketing/compose";
@@ -48,6 +51,41 @@ assert.equal(decideSlot("morning", "2026-12-22", "2026-12-22").go, false, "too l
 assert.deepEqual(decideSlot("evening", "2026-12-22", "2026-12-22"), { go: true, session: "2026-12-22" });
 assert.equal(decideSlot("evening", "2026-12-25", "2026-12-24").go, false, "no evening post on a holiday");
 assert.equal(decideSlot("morning", "2026-12-22", null).go, false);
+assert.deepEqual(decideSlot("morning", "2026-12-22", "2026-12-22", "2026-12-21"), { go: true, session: "2026-12-21", savedOnly: true }, "started late: yesterday's saved wrap may still go");
+assert.equal(decideSlot("morning", "2026-12-22", "2026-12-22", "2026-12-18").go, false, "started late after a holiday: Friday was wrapped already");
+
+// --- trading days: a blank in Yahoo's daily chart is a holiday only if the hourly chart is blank too
+const bars = (rows: [string, number | null][]) => ({ timestamp: rows.map(([d]) => Date.parse(`${d}:00+05:30`) / 1000), indicators: { quote: [{ close: rows.map(([, c]) => c) }] } });
+assert.deepEqual(tradedDays([bars([["2026-12-21T09:15", 1], ["2026-12-22T09:15", null], ["2026-12-23T09:15", 3]]), bars([["2026-12-21T09:15", 1], ["2026-12-22T09:15", 2], ["2026-12-22T10:15", 2], ["2026-12-23T09:15", 3]])]), ["2026-12-23", "2026-12-22", "2026-12-21"], "a gap in the data");
+assert.deepEqual(tradedDays([bars([["2026-01-14T09:15", 1], ["2026-01-15T09:15", null], ["2026-01-16T09:15", 3]]), bars([["2026-01-14T09:15", 1], ["2026-01-16T09:15", 3]])]), ["2026-01-16", "2026-01-14"], "a real holiday");
+assert.deepEqual(tradedDays([null, null]), [], "nothing came back");
+
+// --- what is due: late and dropped starts must not lose or repeat a post
+const ist = (s: string) => Date.parse(`${s}:00+05:30`);
+const unsent = { slots: {} };
+assert.deepEqual(dueSlots(ist("2026-12-23T07:20"), unsent, "post"), [], "nothing before its hour");
+assert.deepEqual(dueSlots(ist("2026-12-23T07:41"), unsent, "post"), ["morning"]);
+assert.deepEqual(dueSlots(ist("2026-12-23T16:00"), unsent, "post"), ["midday"], "too late for the morning wrap, too early for the evening");
+assert.deepEqual(dueSlots(ist("2026-12-26T12:11"), unsent, "post"), ["midday", "weekly"], "Saturday");
+assert.deepEqual(dueSlots(ist("2026-12-27T12:11"), unsent, "post"), ["midday", "whats-new"], "Sunday");
+assert.deepEqual(dueSlots(ist("2027-01-01T12:11"), unsent, "post"), ["morning", "midday", "monthly"], "the 1st");
+// GitHub's real start times for this repository on 23 December 2026, when a 07:47 timer fired at 14:21.
+let st: ReturnType<typeof record> = unsent;
+const sent: string[] = [];
+for (const t of ["01:47", "04:28", "04:47", "11:22", "11:44", "13:26", "14:31", "16:53", "17:14", "17:21", "19:06", "19:29", "20:20"]) {
+  const now = ist(`2026-12-23T${t}`);
+  for (const slot of dueSlots(now, st, "post")) {
+    sent.push(`${slot} ${t}`);
+    st = record(now, st, "post", slot, 0);
+  }
+}
+assert.deepEqual(sent, ["morning 11:22", "midday 13:26", "evening 16:53"], "each post once, none lost");
+let bad: ReturnType<typeof record> = unsent;
+let tries = 0;
+for (let i = 0; i < 10; i++) if (dueSlots(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post").includes("evening")) { tries++; bad = record(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post", "evening", 1); }
+assert.equal(tries, 4, "a failing post is tried four times, then left alone");
+assert(dueSlots(ist("2026-12-23T17:30"), record(ist("2026-12-23T17:00"), unsent, "dry", "evening", 0), "post").includes("evening"), "a dry run does not use up the real post");
+assert.equal(Object.keys(record(ist("2026-12-23T17:00"), { slots: { "post:2026-11-01:evening": { tries: 1, done: true, at: "" } } }, "post", "evening", 0).slots).length, 1, "old days are forgotten");
 
 // --- links
 const tagged = utmLink("/stock/M&M", "telegram", "stock_20261221", "stock");
@@ -287,5 +325,10 @@ assert.equal(linkedInVersion(new Date("2027-02-10T00:00:00Z")), "202611");
 assert.deepEqual(CARD_FORMATS.story, { width: 1080, height: 1920 });
 for (const [k, b] of Object.entries(BANNERS)) assert(b.safe.width <= b.width && b.safe.height <= b.height, k);
 assert(!/linear-gradient|radial-gradient|boxShadow|textShadow/.test(fs.readFileSync("lib/marketing/banner.tsx", "utf8")), "banners are flat");
+
+// --- posts saved before a channel existed are written again, not sent half empty
+assert(isCurrent(daily) && !isCurrent(null));
+const { youtube: _gone, ...older } = daily.posts[0].channels;
+assert(!isCurrent({ ...daily, posts: [{ ...daily.posts[0], channels: older as typeof daily.posts[0]["channels"] }] }));
 
 console.log("marketing checks passed");

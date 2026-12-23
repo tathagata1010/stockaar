@@ -30,15 +30,25 @@ type GatherOptions = {
   log?: (msg: string) => void;
 };
 
-/** The last two sessions the Nifty traded, from its daily chart. */
+/** The last two sessions the Nifty traded, newest first. */
 export async function sessionDates(): Promise<string[]> {
-  const res = await yahooFetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=10d", { withAuth: false }).catch(() => null);
-  if (!res?.ok) return [];
-  const r = (await res.json().catch(() => null))?.chart?.result?.[0];
-  const ts: number[] = r?.timestamp ?? [];
-  const closes: (number | null)[] = r?.indicators?.quote?.[0]?.close ?? [];
-  const days = ts.flatMap((t, i) => (typeof closes[i] === "number" ? [istDate(t * 1000)] : []));
-  return [...new Set(days)].slice(-2).reverse();
+  const chart = async (query: string): Promise<NiftyChart | null> => {
+    const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?${query}`, { withAuth: false }).catch(() => null);
+    return res?.ok ? ((await res.json().catch(() => null))?.chart?.result?.[0] ?? null) : null;
+  };
+  return tradedDays(await Promise.all([chart("interval=1d&range=10d"), chart("interval=1h&range=10d")])).slice(0, 2);
+}
+
+export type NiftyChart = { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } };
+
+/**
+ * Days with at least one price in any of the charts, newest first. Yahoo's daily chart sometimes
+ * leaves the day before blank for hours (22 December 2026) and leaves real holidays blank in the
+ * same way (15 January 2026); only the hourly chart tells them apart, with prices or without.
+ */
+export function tradedDays(charts: (NiftyChart | null)[]): string[] {
+  const days = charts.flatMap((c) => (c?.timestamp ?? []).flatMap((t, i) => (typeof c?.indicators?.quote?.[0]?.close?.[i] === "number" ? [istDate(t * 1000)] : [])));
+  return [...new Set(days)].sort().reverse();
 }
 
 const median = (xs: number[]) => {
