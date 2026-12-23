@@ -331,6 +331,13 @@ assert.deepEqual(CARD_FORMATS.story, { width: 1080, height: 1920 });
 for (const [k, b] of Object.entries(BANNERS)) assert(b.safe.width <= b.width && b.safe.height <= b.height, k);
 assert(!/linear-gradient|radial-gradient|boxShadow|textShadow/.test(fs.readFileSync("lib/marketing/banner.tsx", "utf8")), "banners are flat");
 
+// --- a "<" in a company's own words must not cost the post its place on every network
+const angled = { ...inputs, stocks: inputs.stocks.map((s) => ({ ...s, name: `${s.name} <A>` })) };
+const kept = await buildDaily(angled, memory, { ai: false });
+const about = kept.posts.find((p) => p.id === "stock");
+assert(about, `dropped: ${kept.notes.join("; ")}`);
+assert(!/[<>]/.test(about.channels.youtube.title! + about.channels.youtube.text) && about.channels.telegram.text.includes("<A>"));
+
 // --- posts saved before a channel existed are written again, not sent half empty
 assert(isCurrent(daily) && !isCurrent(null));
 const { youtube: _gone, ...older } = daily.posts[0].channels;
