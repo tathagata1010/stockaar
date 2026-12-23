@@ -123,7 +123,9 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
       // Shorts: a short title that carries #Shorts, and a description with the link and the disclaimer.
       const title = `${s.hook && [...s.hook].length <= LIMITS.youtubeTitle - 9 ? s.hook : shortTitle(s.card.title, s.headline, LIMITS.youtubeTitle - 9)} #Shorts`;
       const text = linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${s.method.join(" ")}\n\n${DISCLAIMER}\n\n${hashtags(["Shorts", ...s.tags, "StockMarketIndia"], 6)}`, LIMITS.youtube, count);
-      return { title, text, link };
+      // YouTube refuses angle brackets, which a company's own words may hold ("<5% of sales").
+      const allowed = (t: string) => t.replace(/</g, "‹").replace(/>/g, "›");
+      return { title: allowed(title), text: allowed(text), link };
     }
   }
 }

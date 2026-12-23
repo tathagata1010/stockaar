@@ -30,15 +30,55 @@ type GatherOptions = {
   log?: (msg: string) => void;
 };
 
-/** The last two sessions the Nifty traded, from its daily chart. */
+/** The last two sessions the Nifty traded, newest first. */
 export async function sessionDates(): Promise<string[]> {
-  const res = await yahooFetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=10d", { withAuth: false }).catch(() => null);
-  if (!res?.ok) return [];
-  const r = (await res.json().catch(() => null))?.chart?.result?.[0];
-  const ts: number[] = r?.timestamp ?? [];
-  const closes: (number | null)[] = r?.indicators?.quote?.[0]?.close ?? [];
-  const days = ts.flatMap((t, i) => (typeof closes[i] === "number" ? [istDate(t * 1000)] : []));
-  return [...new Set(days)].slice(-2).reverse();
+  const chart = async (query: string): Promise<NiftyChart | null> => {
+    const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?${query}`, { withAuth: false }).catch(() => null);
+    return res?.ok ? ((await res.json().catch(() => null))?.chart?.result?.[0] ?? null) : null;
+  };
+  return tradedDays(await Promise.all([chart("interval=1d&range=10d"), chart("interval=1h&range=10d")])).slice(0, 2);
+}
+
+/**
+ * The indices with the day's move as Yahoo's quote feed states it; those it says nothing about are
+ * left out. A move worked out from the chart's "previous close" is wrong whenever Yahoo's daily
+ * history misses a day: on 23 December 2026 it made the Nifty fall 0.79% on a day it rose 0.24%.
+ */
+async function confirmedMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[]): Promise<T[]> {
+  if (!indices.length) return [];
+  const res = await yahooFetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(indices.map((i) => i.yahooSymbol).join(","))}`).catch(() => null);
+  const rows = res?.ok ? (await res.json().catch(() => null))?.quoteResponse?.result : null;
+  return withMoves(indices, Array.isArray(rows) ? rows : []);
+}
+
+export function withMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[], rows: { symbol?: unknown; regularMarketChangePercent?: unknown }[]): T[] {
+  const moves = new Map(rows.map((r) => [r.symbol, r.regularMarketChangePercent]));
+  return indices.flatMap((i) => {
+    const pct = moves.get(i.yahooSymbol);
+    return typeof pct === "number" && Number.isFinite(pct) ? [{ ...i, changePct: pct }] : [];
+  });
+}
+
+/** Which of these companies split their shares (or issued a bonus) in the last five sessions. */
+async function recentlySplit(symbols: string[]): Promise<Set<string>> {
+  const hits = await Promise.all(symbols.map(async (s) => {
+    const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}.NS?interval=1d&range=5d&events=split`, { withAuth: false }).catch(() => null);
+    const splits = res?.ok ? (await res.json().catch(() => null))?.chart?.result?.[0]?.events?.splits : null;
+    return splits && Object.keys(splits).length ? s : null;
+  }));
+  return new Set(hits.filter((s): s is string => s !== null));
+}
+
+export type NiftyChart = { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } };
+
+/**
+ * Days with at least one price in any of the charts, newest first. Yahoo's daily chart sometimes
+ * leaves the day before blank for hours (22 December 2026) and leaves real holidays blank in the
+ * same way (15 January 2026); only the hourly chart tells them apart, with prices or without.
+ */
+export function tradedDays(charts: (NiftyChart | null)[]): string[] {
+  const days = charts.flatMap((c) => (c?.timestamp ?? []).flatMap((t, i) => (typeof c?.indicators?.quote?.[0]?.close?.[i] === "number" ? [istDate(t * 1000)] : [])));
+  return [...new Set(days)].sort().reverse();
 }
 
 const median = (xs: number[]) => {
@@ -107,7 +147,11 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
     const mc = r ? mcap(r) : null;
     return r && mc !== null && mc >= SIZABLE ? [{ symbol: s, name: r.entry.name, sector: r.entry.sector, changePct: d, price: r.quote?.lastPrice ?? snap.rows[s]?.close ?? null, mcap: mc }] : [];
   }).sort((a, b) => b.changePct - a.changePct);
-  const movers = { up: sizable.slice(0, 5).filter((m) => m.changePct > 0), down: [...sizable].reverse().slice(0, 5).filter((m) => m.changePct < 0) };
+  // A share split makes the day's change unreliable for a session or two, so those companies are left out.
+  const ends = { up: sizable.slice(0, 8), down: [...sizable].reverse().slice(0, 8) };
+  const split = await recentlySplit([...ends.up, ...ends.down].map((m) => m.symbol));
+  const pick = (ms: typeof sizable) => ms.filter((m) => !split.has(m.symbol)).slice(0, 5);
+  const movers = { up: pick(ends.up).filter((m) => m.changePct > 0), down: pick(ends.down).filter((m) => m.changePct < 0) };
 
   // Scans
   const bigFirst = (syms: string[]) => [...syms].sort((a, b) => (mcap(bySymbol.get(b)!) ?? 0) - (mcap(bySymbol.get(a)!) ?? 0));
@@ -176,7 +220,7 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
   });
   stocks.sort((a, b) => b.score - a.score);
 
-  const indices = await getAllIndices().catch(() => []);
+  const indices = await confirmedMoves(await getAllIndices().catch(() => []));
   // Forum and headline counts; the post is skipped when they cannot be fetched in time.
   const buzzPayload = await Promise.race([getRedditBuzz().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 25_000))]);
   const buzz = buzzPayload?.items?.length

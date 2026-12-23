@@ -5,9 +5,11 @@ export const DISCLAIMER = "For informational purposes only. Not investment advic
 
 // ---------------------------------------------------------------- numbers
 
-export const signed = (n: number, digits = 1) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}%`;
+/** What a figure becomes once rounded, so that -0.02 reads as 0.0 and not as a fall. */
+const shown = (n: number, digits: number) => Number(n.toFixed(digits)) || 0;
+export const signed = (n: number, digits = 1) => `${shown(n, digits) > 0 ? "+" : shown(n, digits) < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}%`;
 /** "rose 1.2%" or "fell 0.4%". */
-export const moved = (n: number, digits = 1) => `${n >= 0 ? "rose" : "fell"} ${Math.abs(n).toFixed(digits)}%`;
+export const moved = (n: number, digits = 1) => `${shown(n, digits) > 0 ? "rose" : shown(n, digits) < 0 ? "fell" : "moved"} ${Math.abs(n).toFixed(digits)}%`;
 export const groupNum = (n: number, digits = 0) => n.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Rupees as people in India say them: ₹4.1 lakh crore, ₹8,250 crore. Input in rupees. */

@@ -4,17 +4,22 @@
 import { previousWeekday } from "./text";
 import type { Slot } from "./types";
 
-export type SlotDecision = { go: true; session: string } | { go: false; why: string };
+export type SlotDecision =
+  /** `savedOnly`: the market has reopened since, so only posts already written for that session are right. */
+  | { go: true; session: string; savedOnly?: true }
+  | { go: false; why: string };
 
 /**
  * morning: the wrap of the latest session, posted the next weekday before the open.
  *          After a holiday the latest session is older than the previous weekday, and was wrapped already.
+ *          Started late, with the market open, it may still send the wrap written the evening before.
  * evening: today's scans and calls, only if the market traded today.
  * midday, weekly, whats-new, monthly: always (midday is about the site, not the market).
  */
-export function decideSlot(slot: Slot, today: string, latestSession: string | null): SlotDecision {
+export function decideSlot(slot: Slot, today: string, latestSession: string | null, sessionBefore: string | null = null): SlotDecision {
   if (!latestSession) return { go: false, why: "could not tell when the market last traded" };
   if (slot === "morning") {
+    if (latestSession === today && sessionBefore && sessionBefore === previousWeekday(today)) return { go: true, session: sessionBefore, savedOnly: true };
     if (latestSession === today) return { go: false, why: "the market is already open today; the morning post goes out before the open" };
     return latestSession === previousWeekday(today) ? { go: true, session: latestSession } : { go: false, why: `the latest session (${latestSession}) was wrapped on an earlier morning` };
   }

@@ -6,7 +6,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { loadSnapshot, saveSnapshot } from "@/lib/snapshot-store";
 import type { MemoryForStories } from "./stories";
-import type { Bundle } from "./types";
+import { CHANNELS, type Bundle } from "./types";
 
 const BUNDLE_TTL_SEC = 10 * 86_400;
 const MEMORY_TTL_SEC = 400 * 86_400;
@@ -43,8 +43,14 @@ const bundleFile = (dir: string, task: string, date: string) => path.join(dir, d
 
 export async function loadBundle(task: string, date: string, dir?: string): Promise<Bundle | null> {
   const stored = await loadSnapshot<Bundle>(bundleKey(task, date), 600).catch(() => null);
-  if (stored?.posts) return stored;
-  return dir ? readJson<Bundle>(bundleFile(dir, task, date)) : null;
+  if (isCurrent(stored)) return stored;
+  const local = dir ? await readJson<Bundle>(bundleFile(dir, task, date)) : null;
+  return isCurrent(local) ? local : null;
+}
+
+/** False for posts saved by an older version of the engine, which may lack a channel added since. */
+export function isCurrent(b: Bundle | null | undefined): b is Bundle {
+  return !!b?.posts && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string"));
 }
 
 export async function saveBundle(b: Bundle, dir?: string): Promise<void> {
