@@ -7,6 +7,7 @@ import { decideSlot } from "../lib/marketing/calendar";
 import { dueSlots, record } from "./marketing/due.mjs";
 import { tradedDays } from "../lib/marketing/gather";
 import { isCurrent } from "../lib/marketing/store";
+import { closeBefore } from "../lib/market";
 import { changesFromGitLog, changesFromProgress } from "../lib/marketing/changelog";
 import { LIMITS, postProblems, writeChannel } from "../lib/marketing/channels";
 import { buildDaily, buildMonthly, buildWeekly, buildWhatsNew, remember } from "../lib/marketing/compose";
@@ -23,7 +24,7 @@ import { shortTitle, storyProblems } from "../lib/marketing/channels";
 import { addDays } from "../lib/marketing/text";
 import { emptyMemory } from "../lib/marketing/store";
 import { callsStory, pickStock, scansStory } from "../lib/marketing/stories";
-import { DISCLAIMER, graphemes, isClean, previousWeekday, problems, xLength } from "../lib/marketing/text";
+import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signed, xLength } from "../lib/marketing/text";
 import { CHANNELS } from "../lib/marketing/types";
 import { SCANS } from "../lib/scans";
 
@@ -59,6 +60,12 @@ const bars = (rows: [string, number | null][]) => ({ timestamp: rows.map(([d]) =
 assert.deepEqual(tradedDays([bars([["2026-12-21T09:15", 1], ["2026-12-22T09:15", null], ["2026-12-23T09:15", 3]]), bars([["2026-12-21T09:15", 1], ["2026-12-22T09:15", 2], ["2026-12-22T10:15", 2], ["2026-12-23T09:15", 3]])]), ["2026-12-23", "2026-12-22", "2026-12-21"], "a gap in the data");
 assert.deepEqual(tradedDays([bars([["2026-01-14T09:15", 1], ["2026-01-15T09:15", null], ["2026-01-16T09:15", 3]]), bars([["2026-01-14T09:15", 1], ["2026-01-16T09:15", 3]])]), ["2026-01-16", "2026-01-14"], "a real holiday");
 assert.deepEqual(tradedDays([null, null]), [], "nothing came back");
+
+// --- index moves: the quote feed's change wins over the chart's previous close, which can skip a blank day
+assert.equal(Math.round(closeBefore(25526, 0.239, 25728.6)), 25465, "NSE's own previous close was 25,465.2");
+assert.equal(closeBefore(100, null, 98), 98, "no quote: the chart's close is used");
+
+assert.deepEqual([signed(-0.02), signed(0.02), signed(-0.06), moved(-0.02), moved(0.24)], ["0.0%", "0.0%", "−0.1%", "moved 0.0%", "rose 0.2%"], "a move that rounds to nothing is neither up nor down");
 
 // --- what is due: late and dropped starts must not lose or repeat a post
 const ist = (s: string) => Date.parse(`${s}:00+05:30`);

@@ -39,6 +39,16 @@ export async function sessionDates(): Promise<string[]> {
   return tradedDays(await Promise.all([chart("interval=1d&range=10d"), chart("interval=1h&range=10d")])).slice(0, 2);
 }
 
+/** Which of these companies split their shares (or issued a bonus) in the last five sessions. */
+async function recentlySplit(symbols: string[]): Promise<Set<string>> {
+  const hits = await Promise.all(symbols.map(async (s) => {
+    const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}.NS?interval=1d&range=5d&events=split`, { withAuth: false }).catch(() => null);
+    const splits = res?.ok ? (await res.json().catch(() => null))?.chart?.result?.[0]?.events?.splits : null;
+    return splits && Object.keys(splits).length ? s : null;
+  }));
+  return new Set(hits.filter((s): s is string => s !== null));
+}
+
 export type NiftyChart = { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } };
 
 /**
@@ -117,7 +127,11 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
     const mc = r ? mcap(r) : null;
     return r && mc !== null && mc >= SIZABLE ? [{ symbol: s, name: r.entry.name, sector: r.entry.sector, changePct: d, price: r.quote?.lastPrice ?? snap.rows[s]?.close ?? null, mcap: mc }] : [];
   }).sort((a, b) => b.changePct - a.changePct);
-  const movers = { up: sizable.slice(0, 5).filter((m) => m.changePct > 0), down: [...sizable].reverse().slice(0, 5).filter((m) => m.changePct < 0) };
+  // A share split makes the day's change unreliable for a session or two, so those companies are left out.
+  const ends = { up: sizable.slice(0, 8), down: [...sizable].reverse().slice(0, 8) };
+  const split = await recentlySplit([...ends.up, ...ends.down].map((m) => m.symbol));
+  const pick = (ms: typeof sizable) => ms.filter((m) => !split.has(m.symbol)).slice(0, 5);
+  const movers = { up: pick(ends.up).filter((m) => m.changePct > 0), down: pick(ends.down).filter((m) => m.changePct < 0) };
 
   // Scans
   const bigFirst = (syms: string[]) => [...syms].sort((a, b) => (mcap(bySymbol.get(b)!) ?? 0) - (mcap(bySymbol.get(a)!) ?? 0));
