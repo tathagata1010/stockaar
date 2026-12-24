@@ -26,7 +26,7 @@ export async function CompactScorecard({ symbol, exchange }: { symbol: string; e
   return (
     <a
       href="#scorecard"
-      className="block rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:border-brand/40"
+      className="block card p-4 transition "
     >
       <div className="mb-3 flex items-center gap-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand/15 text-brand">
@@ -52,7 +52,7 @@ export async function CompactScorecard({ symbol, exchange }: { symbol: string; e
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-2">
               <div
                 className={cn(
-                  "h-full rounded-full",
+                  "bar-in h-full rounded-full",
                   p.score >= 65 ? "bg-accent" : p.score >= 40 ? "bg-warning" : "bg-danger",
                 )}
                 style={{ width: `${Math.max(4, Math.min(100, p.score))}%` }}

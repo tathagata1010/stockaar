@@ -30,7 +30,7 @@ export function RuleBox({ value, onApply }: { value: string; onApply: (rule: str
   }
 
   return (
-    <details className="rounded-lg border border-border" open={!!value}>
+    <details className="card" open={!!value}>
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Write your own rule</summary>
       <div className="border-t border-border p-4">
         <form onSubmit={(e) => { e.preventDefault(); apply(); }}>

@@ -1,7 +1,7 @@
 // Turns a sentence into screener filters. The model proposes; this file decides what
 // is kept, so a filter that does not exist can never reach the page.
 import { z } from "zod";
-import { ALL_SECTORS } from "./nse-symbols";
+import { ALL_SECTORS, NSE_SYMBOLS } from "./nse-symbols";
 import { OUTLOOKS } from "./outlook-view";
 import { CAPS, FILTERS, STAGES, cleanParams, describe } from "./screen";
 import { THEMES, themeIn } from "./themes";
@@ -59,3 +59,12 @@ export function interpret(question: string, raw: string | null): Asked | null {
 
 /** The explanation comes from the filters themselves, never from the model's own words. */
 export const withWords = (a: Asked) => ({ ...a, rules: Object.entries(a.params).flatMap(([k, v]) => describe(k, v) ?? []) });
+
+/** The company, when that is all someone typed: "tcs", "infosys", "bharat electronics". A theme's name is a question, not a company. */
+export function companyNamed(q: string): string | null {
+  const t = q.trim().toLowerCase(), exact = NSE_SYMBOLS.find((s) => s.symbol.toLowerCase() === t || s.name.toLowerCase() === t);
+  if (exact) return exact.symbol;
+  if (t.length < 4 || themeIn(t) || ALL_SECTORS.some((s) => s.toLowerCase() === t)) return null;
+  const starts = NSE_SYMBOLS.filter((s) => s.name.toLowerCase().startsWith(t));
+  return starts.length === 1 ? starts[0].symbol : null;
+}

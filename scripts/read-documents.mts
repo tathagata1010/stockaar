@@ -13,6 +13,7 @@ for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
 }
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 const { fetchPdfText } = await import("../lib/guidance/pdf");
+const { leftWords, NotRead, nseQueue, pdfReader } = await import("./nse-queue.mts");
 const { isLikelyNoise } = await import("../lib/guidance/nse");
 const { readDocument } = await import("../lib/guidance/document");
 const { THEMES } = await import("../lib/themes");
@@ -38,13 +39,16 @@ const names = new Map(NSE_SYMBOLS.map((e) => [e.symbol, e.name]));
 async function ask(messages: LLMMessage[], maxTokens: number): Promise<string | null> {
   for (const cfg of pickModelChain("extract")) {
     const { apiKey, baseURL } = providerCredentials(cfg.provider);
+    let silent = 0;
     for (let attempt = 0; attempt < 5; attempt++) {
       const res = await fetch(`${baseURL}/chat/completions`, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model: cfg.model, messages, max_tokens: maxTokens, temperature: 0, ...cfg.extra }),
-        signal: AbortSignal.timeout(90_000),
+        signal: AbortSignal.timeout(60_000),
       }).catch(() => null);
+      // No answer at all, twice: this model is down, so use the next one instead of waiting.
+      if (!res && ++silent >= 2) break;
       if (res?.ok) {
         const text = ((await res.json()) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content?.trim();
         if (text) return text;
@@ -88,23 +92,32 @@ const work = filings
 console.log(`${filings.length} documents found; summarising ${work.length}`);
 
 const save = () => fs.writeFileSync(PARTIAL, JSON.stringify(done));
-const publish = () => {
+const publish = (whole: boolean) => {
   fs.writeFileSync(OUT, `{\n${Object.keys(done).sort().map((k) => `${JSON.stringify(k)}:${JSON.stringify(done[k])}`).join(",\n")}\n}\n`);
-  fs.rmSync(PARTIAL, { force: true });
+  if (whole) fs.rmSync(PARTIAL, { force: true });
 };
 let ok = 0;
 let none = 0;
+let later = 0;
+const queue = nseQueue({ gapMs: 1500 });
+const pdfText = pdfReader(queue, fetchPdfText);
+await queue.rested();
 await Promise.all(Array.from({ length: 6 }, async () => {
-  for (let f = work.shift(); f; f = work.shift()) {
+  for (let f = work.shift(); f && !queue.stopped; f = work.shift()) {
     if (tried.has(f.pdf_url)) continue;
     tried.add(f.pdf_url);
-    const text = await fetchPdfText(f.pdf_url);
+    let text: string | null = null;
+    try { text = await pdfText(f.pdf_url); } catch (e) {
+      if (!(e instanceof NotRead)) throw e;
+      later++; // Not read, which is not the same as empty. The next run tries again.
+      continue;
+    }
     const kind = f.category === "investor_presentation" ? "Investor presentation" : "Press release";
     const note = text && text.length >= 400 ? await readDocument({ company: names.get(f.symbol)!, kind, text, at: f.filed_at, url: f.pdf_url }, ask) : null;
     if (note) { done[f.pdf_url] = note; ok++; save(); } else none++;
     if ((ok + none) % 25 === 0) console.log(`${ok + none} done: ${ok} summarised, ${none} unreadable or empty`);
   }
 }));
-publish();
-console.log(`finished: ${ok} summarised, ${none} unreadable or empty; ${Object.keys(done).length} documents in ${OUT}`);
-process.exit(0);
+publish(later === 0);
+console.log(`${later ? leftWords(queue, later + work.length, "documents") : "finished"}: ${ok} summarised, ${none} unreadable or empty; ${Object.keys(done).length} documents in ${OUT}`);
+process.exit(later ? 3 : 0);

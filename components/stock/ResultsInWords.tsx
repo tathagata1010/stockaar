@@ -5,7 +5,7 @@ import type { Line } from "@/lib/results-in-words";
 export function ResultsInWords({ lines }: { lines: Line[] }) {
   if (!lines.length) return null;
   return (
-    <div>
+    <section className="card min-w-0 p-4 sm:p-5">
       <h3 className="t-h3">In plain words</h3>
       <ul className="mt-2 border-t border-border">
         {lines.map((l) => (
@@ -19,6 +19,6 @@ export function ResultsInWords({ lines }: { lines: Line[] }) {
         ))}
       </ul>
       <p className="mt-2 t-caption">Worked out from the reported figures by fixed rules, not written by AI.</p>
-    </div>
+    </section>
   );
 }

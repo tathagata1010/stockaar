@@ -49,7 +49,7 @@ const row = (f: object, sector = "IT", symbol = "X"): UniverseRow => ({
   entry: { symbol, name: symbol, exchange: "NSE", sector: sector as never },
   quote: null, fundamentals: f as never, scorecard: null, signal: null, rangePosition: null,
 });
-const snap: TechnicalSnapshot = { builtAt: 1, asOf: 1, nifty: { r1m: 0, r3m: 0, r6m: 0, r1y: 0 }, rows: { X: up } };
+const snap: TechnicalSnapshot = { builtAt: 1, asOf: 1, nifty: { r1w: 0, r1m: 0, r3m: 0, r6m: 0, r1y: 0 }, rows: { X: { ...up, strength: null, strengthBefore: null, spark: [] } } };
 const ids = (f: object, sector?: string, s: TechnicalSnapshot | null = null) => scansFor(row(f, sector), s).map((x) => x.id);
 assert.deepEqual(ids({}), [], "missing data never passes a scan");
 assert.deepEqual(ids({ debtToEquity: 200 }), ["heavy-debt"]);

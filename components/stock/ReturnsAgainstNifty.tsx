@@ -1,4 +1,6 @@
+import { Columns } from "@/components/charts/Columns";
 import { Delta } from "@/components/ui/StockCells";
+import { ViewPanel } from "@/components/ui/ViewPanel";
 import { asOfLabel } from "@/lib/scan-data";
 import { getTechnicals } from "@/lib/technical-universe";
 
@@ -10,38 +12,21 @@ export async function ReturnsAgainstNifty({ symbol }: { symbol: string }) {
   const t = snap?.rows[symbol];
   if (!snap || !t) return <p className="text-sm t-muted">Returns are still loading. Reload in a few minutes.</p>;
   const rows = PERIODS.map(([key, label]) => ({ label, own: t[key], nifty: snap.nifty[key] }));
-  const widest = Math.max(1, ...rows.flatMap((r) => [Math.abs(r.own ?? 0), Math.abs(r.nifty ?? 0)]));
+  const year = rows.findLast((r) => r.own !== null && r.nifty !== null);
+  const gap = year ? year.own! - year.nifty! : 0;
+  const lead = !year ? "Too new to compare." : `Over ${year.label.replace("1 ", "one ")} it is ${Math.abs(gap).toFixed(1)} points ${gap >= 0 ? "ahead of" : "behind"} the Nifty.`;
   return (
-    <div>
-      <ul className="border-t border-border">
-        {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-5 border-b border-hairline py-3 text-sm sm:grid-cols-[90px_minmax(0,1fr)_170px]">
-            <span className="font-medium">{r.label}</span>
-            <span className="space-y-1">
-              <Bar name={symbol} value={r.own} widest={widest} tone="bg-brand" />
-              <Bar name="Nifty" value={r.nifty} widest={widest} tone="bg-border-strong" />
-            </span>
-            <span className="col-start-2 mt-1 t-muted sm:col-start-3 sm:mt-0 sm:text-right">
-              {r.own === null || r.nifty === null ? "Too new to say" : `${Math.abs(r.own - r.nifty).toFixed(1)} points ${r.own >= r.nifty ? "ahead" : "behind"}`}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 t-caption">Price change over the last 5, 21, 63, 126 and 251 trading days, up to {asOfLabel(snap.asOf)}. Dividends are left out. The chart above counts calendar dates, so its figures differ slightly.</p>
-    </div>
-  );
-}
-
-function Bar({ name, value, widest, tone }: { name: string; value: number | null; widest: number; tone: string }) {
-  const size = (Math.abs(value ?? 0) / widest) * 50;
-  return (
-    <span className="grid grid-cols-[minmax(0,84px)_minmax(0,1fr)_68px] items-center gap-3">
-      <span className="truncate text-xs t-muted">{name}</span>
-      <span aria-hidden className="relative h-2.5">
-        <span className="absolute inset-y-0 left-1/2 w-px bg-border-strong" />
-        {value !== null && <span className={`absolute inset-y-0 ${tone}`} style={value >= 0 ? { left: "50%", width: `${size}%` } : { right: "50%", width: `${size}%` }} />}
-      </span>
-      <Delta value={value} className="text-right" />
-    </span>
+    <ViewPanel id="performance" title="Returns beside the Nifty" lead={lead}
+      note={<>Price change over the last 5, 21, 63, 126 and 251 trading days, up to {asOfLabel(snap.asOf)}. Dividends are left out. The price chart counts calendar dates, so its figures differ slightly.</>}
+      views={[{
+        id: "all", label: "All",
+        chart: <Columns unit="change" labels={rows.map((r) => r.label)} series={[{ name: symbol, tone: "d1", values: rows.map((r) => r.own) }, { name: "Nifty 50", tone: "soft", values: rows.map((r) => r.nifty) }]} />,
+        table: (
+          <table className="data-table">
+            <thead><tr><th>Over</th><th>{symbol}</th><th>Nifty 50</th><th>Difference</th></tr></thead>
+            <tbody>{rows.map((r) => <tr key={r.label}><td className="font-medium">{r.label}</td><td><Delta value={r.own} /></td><td><Delta value={r.nifty} /></td><td>{r.own === null || r.nifty === null ? "Too new to say" : `${Math.abs(r.own - r.nifty).toFixed(1)} points ${r.own >= r.nifty ? "ahead" : "behind"}`}</td></tr>)}</tbody>
+          </table>
+        ),
+      }]} />
   );
 }

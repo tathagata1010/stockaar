@@ -81,7 +81,7 @@ export function ScreenerControls({ industries, searchParams, children }: { indus
             type="button"
             aria-pressed={isPreset(p.params)}
             onClick={() => apply(p.params)}
-            className={cn("rounded-md border px-3 py-1.5 text-sm", isPreset(p.params) ? "border-brand bg-brand text-brand-fg" : "border-border hover:bg-bg-2")}
+            className="pill"
           >
             {p.name}
           </button>
@@ -102,14 +102,14 @@ export function ScreenerControls({ industries, searchParams, children }: { indus
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
           {/* On phones the filters fold away so the results come first. */}
-          <details className="group rounded-lg border border-border lg:hidden">
+          <details className="group card lg:hidden">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">Filters{chips.length ? ` (${chips.length} on)` : ""}</summary>
             <div className="border-t border-border p-4"><Filters local={local} set={set} industries={industries} /></div>
           </details>
-          <div className="hidden rounded-lg border border-border p-4 lg:block"><Filters local={local} set={set} industries={industries} /></div>
+          <div className="hidden card p-4 lg:block"><Filters local={local} set={set} industries={industries} /></div>
         </aside>
         <div className={cn("min-w-0 transition-opacity", pending && "opacity-60")} aria-busy={pending}>{children}</div>
       </div>

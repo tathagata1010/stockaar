@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAllArticles } from "@/lib/learn";
 import { Disclaimer } from "@/components/Disclaimer";
-import { BookOpen, Clock, ArrowRight } from "lucide-react";
+import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -26,25 +26,22 @@ export default async function LearnIndexPage() {
   const articles = await getAllArticles();
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main>
       <section className="page-head">
         <h1 className="t-hero">
           Investing, explained simply
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
+        <p className="mt-1 max-w-2xl text-sm t-mid">
           Plain-English guides for Indian retail investors. From opening your first demat account to reading a balance sheet.
         </p>
       </section>
 
-      <section className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {articles.map((a, i) => (
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {articles.map((a) => (
           <Link
             key={a.slug}
             href={`/learn/${a.slug}`}
-            className={cn(
-              "group surface-strong rounded-2xl border border-border p-5 shadow-soft transition",
-              `fade-up-${(i % 4) + 1}`,
-            )}
+            className="group card flex flex-col p-5"
           >
             <div className="flex items-center justify-between">
               <span className={cn("chip", CATEGORY_TINTS[a.category] ?? "chip-brand")}>{a.category}</span>
@@ -53,17 +50,14 @@ export default async function LearnIndexPage() {
                 {a.readTime}
               </span>
             </div>
-            <h2 className="mt-3 text-lg font-bold leading-snug tracking-tight">{a.title}</h2>
-            <p className="mt-2 line-clamp-3 text-sm text-muted">{a.description}</p>
-            <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand group-hover:gap-2 transition-all">
-              Read article <ArrowRight className="h-3.5 w-3.5" />
-            </div>
+            <h2 className="mt-3 text-lg font-semibold leading-snug">{a.title}</h2>
+            <p className="mt-2 line-clamp-3 text-sm t-mid">{a.description}</p>
           </Link>
         ))}
       </section>
 
       {articles.length === 0 && (
-        <p className="mt-8 rounded-2xl border border-border bg-card/60 p-6 text-sm text-muted">
+        <p className="mt-8 card p-6 text-sm text-muted">
           No articles published yet.
         </p>
       )}

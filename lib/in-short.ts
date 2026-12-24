@@ -45,7 +45,7 @@ export function inShort(input: { f: Fundamentals | null; m: CompanyMetrics | nul
     { when: !lender && has(m?.roce) && m!.roce < 8, text: () => `Earns only ${p(m!.roce!)} a year on the money it uses`, section: "financials", weight: 3 },
     { when: !lender && has(f?.debtToEquity) && f!.debtToEquity! > 150, text: () => `Owes ₹${Math.round(f!.debtToEquity!)} for every ₹100 its shareholders own`, section: "financials", weight: 4 },
     { when: has(m?.cash) && m!.cash < 50, text: () => `Collected only ${p(m!.cash!)} of its profit as cash over three years`, section: "financials", weight: 4 },
-    { when: has(m?.icov) && m!.icov < 2, text: () => `Operating profit is only ${m!.icov!.toFixed(1)} times its interest`, section: "financials", weight: 4 },
+    { when: has(m?.icov) && m!.icov < 2, text: () => (m!.icov! <= 0 ? "No operating profit to pay its interest from" : `Operating profit is only ${m!.icov!.toFixed(1)} times its interest`), section: "financials", weight: 4 },
     { when: has(m?.shares3) && m!.shares3 > 15, text: () => `Issued ${p(m!.shares3!)} more shares in three years`, section: "financials", weight: 3 },
     { when: has(m?.fscore) && m!.fscore <= 3, text: () => `Weaker than a year ago on ${9 - m!.fscore!} of 9 counts`, section: "financials", weight: 3 },
     { when: has(m?.implied) && has(m?.profit3) && m!.implied! > Math.max(0, m!.profit3) + 10, text: () => `Its price assumes ${p(m!.implied!)} growth a year; it has managed ${p(m!.profit3!)}`, section: "priced-in", weight: 4 },

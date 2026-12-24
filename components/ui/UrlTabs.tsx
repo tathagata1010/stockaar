@@ -45,10 +45,10 @@ export function UrlTabs<V extends string>({
             type="button"
             onClick={() => set(t.value)}
             className={cn(
-              "rounded-md border px-3 py-1.5 transition",
+              "rounded-full border px-3.5 py-1.5 font-medium transition-colors",
               isActive
-                ? "border-accent bg-accent/10 text-accent shadow-glow"
-                : "border-border text-muted hover:border-accent/40 hover:text-fg",
+                ? "border-brand bg-brand text-brand-fg"
+                : "border-border bg-card t-mid hover:border-border-strong hover:text-fg",
             )}
           >
             {t.label}

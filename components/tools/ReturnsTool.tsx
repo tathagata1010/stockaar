@@ -73,22 +73,21 @@ export function ReturnsTool({ initial }: { initial: string[] }) {
   const failed = all.filter((s) => data[s] === "error");
   const loading = all.some((s) => data[s] === undefined || data[s] === "loading");
 
-  const tab = (on: boolean) => cn("h-9 px-3 text-sm", on ? "bg-brand font-medium text-brand-fg" : "hover:bg-bg-2");
-
   return (
     <div>
+      <div className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
-        <div role="group" aria-label="How you invest" className="flex overflow-hidden rounded-md border border-border">
-          <button type="button" aria-pressed={mode === "lumpsum"} onClick={() => setMode("lumpsum")} className={tab(mode === "lumpsum")}>One time</button>
-          <button type="button" aria-pressed={mode === "sip"} onClick={() => setMode("sip")} className={tab(mode === "sip")}>Every month</button>
+        <div role="group" aria-label="How you invest" className="seg">
+          <button type="button" aria-pressed={mode === "lumpsum"} onClick={() => setMode("lumpsum")}>One time</button>
+          <button type="button" aria-pressed={mode === "sip"} onClick={() => setMode("sip")}>Every month</button>
         </div>
         <label className="text-sm">
           <span className="mb-1 block t-label">{mode === "sip" ? "Amount a month (₹)" : "Amount (₹)"}</span>
           <input type="number" min={1} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-9 w-36 rounded-md border border-border bg-card px-2.5 tabular-nums outline-none focus:border-brand" />
         </label>
-        <div role="group" aria-label="Period" className="flex overflow-hidden rounded-md border border-border">
+        <div role="group" aria-label="Period" className="seg">
           {YEARS.map((y) => (
-            <button key={y} type="button" aria-pressed={years === y} onClick={() => setYears(y)} className={tab(years === y)}>
+            <button key={y} type="button" aria-pressed={years === y} onClick={() => setYears(y)}>
               {y} {y === 1 ? "year" : "years"}
             </button>
           ))}
@@ -104,7 +103,7 @@ export function ReturnsTool({ initial }: { initial: string[] }) {
       {failed.length > 0 && <p className="mt-4 text-sm text-danger">No price history for {failed.join(", ")}. Remove it or try again later.</p>}
       {shortened && <p className="mt-4 text-sm t-mid">{shortened} has a shorter price history, so everything here starts in {month(start)}.</p>}
 
-      <div className="mt-6 h-72 sm:h-80">
+      <div className="lines-in mt-6 h-72 sm:h-80">
         {chart.length > 1 ? (
           <ResponsiveContainer>
             <LineChart data={chart} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
@@ -126,7 +125,9 @@ export function ReturnsTool({ initial }: { initial: string[] }) {
         )}
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-lg border border-border">
+      </div>
+
+      <div className="mt-4 overflow-x-auto card">
         <table className="data-table">
           <thead>
             <tr><th scope="col">Invested in</th><th scope="col">You put in</th><th scope="col">Worth now</th><th scope="col">Gain</th><th scope="col">A year</th><th scope="col">Worst fall on the way</th></tr>

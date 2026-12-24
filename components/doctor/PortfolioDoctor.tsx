@@ -153,7 +153,7 @@ export function PortfolioDoctor() {
     return (
       <div className="mt-6 space-y-4">
         {csvImport && (
-          <div className="surface rounded-xl p-3 text-xs">
+          <div className="card rounded-xl p-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 font-semibold text-accent">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Parsed {holdings.length} {holdings.length === 1 ? "holding" : "holdings"}
@@ -212,26 +212,16 @@ export function PortfolioDoctor() {
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-2">
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setMode("screenshot")}
-            className={`btn-${mode === "screenshot" ? "brand" : "ghost"} text-xs`}
-          >
-            Screenshot
-          </button>
-          <button
-            onClick={() => setMode("csv")}
-            className={`btn-${mode === "csv" ? "brand" : "ghost"} text-xs`}
-          >
-            Paste CSV
-          </button>
+        <div className="seg" role="group" aria-label="How to add holdings">
+          <button type="button" aria-pressed={mode === "screenshot"} onClick={() => setMode("screenshot")}>Screenshot</button>
+          <button type="button" aria-pressed={mode === "csv"} onClick={() => setMode("csv")}>File or text</button>
         </div>
         {mode === "screenshot" ? (
           <UploadDropzone onImage={handleImage} busy={busy} />
         ) : (
           <div className="space-y-3">
             <CsvDropzone onText={handleCsvText} busy={busy} />
-            <div className="surface rounded-2xl p-5 shadow-soft">
+            <div className="card p-5">
               <h2 className="text-sm font-semibold">Or paste rows directly</h2>
               <p className="mt-1 text-xs text-muted">
                 Works with broker exports (headers auto-detected) or the simple <code className="rounded bg-card px-1.5 py-0.5">SYMBOL,QTY,AVG</code> format.
@@ -241,7 +231,7 @@ export function PortfolioDoctor() {
                 onChange={(e) => setCsv(e.target.value)}
                 rows={8}
                 placeholder={SAMPLE_CSV}
-                className="mt-3 w-full rounded-lg border border-border bg-bg/40 p-3 font-mono text-sm focus:border-brand focus:outline-none"
+                className="mt-3 w-full card bg-bg/40 p-3 font-mono text-sm focus:border-brand focus:outline-none"
               />
               <div className="mt-3 flex gap-2">
                 <button
@@ -266,44 +256,18 @@ export function PortfolioDoctor() {
         )}
       </div>
 
-      <aside className="surface relative overflow-hidden rounded-2xl p-6 shadow-soft">
-        <h3 className="text-sm font-semibold">What you'll get</h3>
-        <ul className="mt-3 space-y-2.5 text-xs text-fg/85">
-          <li className="flex gap-2">
-            <span className="text-brand">●</span>
-            <span>
-              <strong>Health score</strong> — 0–100, accounting for concentration, sector tilt, and cluster risks.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-brand">●</span>
-            <span>
-              <strong>Doctor's note</strong> — 2–3 brutally honest sentences a senior friend would tell you.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-brand">●</span>
-            <span>
-              <strong>Red flags</strong> — concentration risks, sector overweights, diversification gaps.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-brand">●</span>
-            <span>
-              <strong>Sector tilt vs Nifty 50</strong> — see exactly where you over/underweight the market.
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="text-brand">●</span>
-            <span>
-              <strong>Per-stock quality issues + rebalance ideas</strong> — flags valuation, debt, and concentration moves to consider.
-            </span>
-          </li>
-        </ul>
-        <p className="mt-5 text-[11px] text-muted">
-          Nothing leaves your browser except the holdings data we need to fetch live prices and run the
-          diagnosis. We never store screenshots.
-        </p>
+      <aside className="card p-5">
+        <h2 className="t-h3">What you will see</h2>
+        <dl className="mt-3 divide-y divide-hairline text-sm">
+          {[
+            ["A score out of 100", "How well spread your money is, and how sturdy the companies are"],
+            ["The two or three things that matter", "Said plainly, the way a friend who reads accounts would"],
+            ["Where you are exposed", "Too much in one stock, one sector or one business group"],
+            ["You against the Nifty 50", "Which sectors you hold more of, and less of"],
+            ["Each holding's weak points", "Price, debt and profit, with the figures behind them"],
+          ].map(([what, means]) => <div key={what} className="py-2.5"><dt className="font-medium">{what}</dt><dd className="t-mid">{means}</dd></div>)}
+        </dl>
+        <p className="mt-4 text-xs t-muted">Only the holdings are sent, to fetch prices and run the check. We never store screenshots. Not investment advice.</p>
       </aside>
     </div>
   );

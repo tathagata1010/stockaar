@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
-import { getIpos } from "@/lib/ipo-calendar";
+import { getIpos, type Ipo } from "@/lib/ipo-calendar";
 import { Preparing } from "@/components/scans/Preparing";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
 import { Delta } from "@/components/ui/StockCells";
-import { formatINR } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
 import { Calendar, Rocket, Clock } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 
@@ -44,19 +44,14 @@ function fmtDateStr(s: string): string {
   return new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-type Window = "this-week" | "next-week" | "later";
-
-function bucket(earningsAll: EarningsRow[]) {
-  const nowDate = new Date();
-  const thisWeekStart = startOfWeekIST(nowDate);
-  const nextWeekStart = new Date(thisWeekStart.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const weekAfter = new Date(thisWeekStart.getTime() + 14 * 24 * 60 * 60 * 1000);
-  return {
-    thisWeek: earningsAll.filter((r) => r.earningsDate >= thisWeekStart.getTime() && r.earningsDate < nextWeekStart.getTime()),
-    nextWeek: earningsAll.filter((r) => r.earningsDate >= nextWeekStart.getTime() && r.earningsDate < weekAfter.getTime()),
-    later: earningsAll.filter((r) => r.earningsDate >= weekAfter.getTime()),
-  };
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+/** The weeks that have results in them, soonest first. */
+function byWeek(rows: EarningsRow[]): [number, EarningsRow[]][] {
+  const out = new Map<number, EarningsRow[]>();
+  for (const r of rows) { const w = startOfWeekIST(new Date(r.earningsDate)).getTime(); out.set(w, [...(out.get(w) ?? []), r]); }
+  return [...out].sort((a, b) => a[0] - b[0]);
 }
+const DRAWN = 3;
 
 async function getEarnings(): Promise<EarningsRow[]> {
   const universe = await getUniverse();
@@ -69,9 +64,8 @@ async function getEarnings(): Promise<EarningsRow[]> {
 
 export default function CalendarPage() {
   const sections: TS[] = [
-    { id: "this-week", label: "This week", icon: <Calendar className="h-3.5 w-3.5" /> },
-    { id: "next-week", label: "Next week", icon: <Calendar className="h-3.5 w-3.5" /> },
-    { id: "later", label: "Later", icon: <Clock className="h-3.5 w-3.5" /> },
+    { id: "results", label: "Results by day", icon: <Calendar className="h-3.5 w-3.5" /> },
+    { id: "all-dates", label: "Every date", icon: <Clock className="h-3.5 w-3.5" /> },
     { id: "ipos", label: "Upcoming IPOs", icon: <Rocket className="h-3.5 w-3.5" /> },
   ];
 
@@ -90,23 +84,11 @@ export default function CalendarPage() {
   return (
     <AppShell>
       <StickyScrollLayout hero={hero} sections={sections}>
-        <StickySection id="this-week">
-          <SectionHeading title="Results this week" />
-          <Suspense fallback={<SectionSkeleton h={220} />}>
-            <EarningsBucket which="this-week" empty="No earnings reports this week." />
-          </Suspense>
+        <StickySection id="results">
+          <Suspense fallback={<SectionSkeleton h={420} />}><Weeks /></Suspense>
         </StickySection>
-        <StickySection id="next-week">
-          <SectionHeading title="Results next week" />
-          <Suspense fallback={<SectionSkeleton h={220} />}>
-            <EarningsBucket which="next-week" empty="No earnings reports next week." />
-          </Suspense>
-        </StickySection>
-        <StickySection id="later">
-          <SectionHeading title="Results later" />
-          <Suspense fallback={<SectionSkeleton h={220} />}>
-            <EarningsBucket which="later" empty="No upcoming earnings further out." />
-          </Suspense>
+        <StickySection id="all-dates">
+          <Suspense fallback={<SectionSkeleton h={420} />}><AllDates /></Suspense>
         </StickySection>
         <StickySection id="ipos">
           <Suspense fallback={<><h2 className="mb-3 t-h2">Upcoming IPOs</h2><SectionSkeleton h={260} /></>}>
@@ -114,7 +96,7 @@ export default function CalendarPage() {
           </Suspense>
         </StickySection>
       </StickyScrollLayout>
-      <PageFooter kind="market" page="calendar" />
+      <PageFooter page="calendar" />
     </AppShell>
   );
 }
@@ -122,10 +104,9 @@ export default function CalendarPage() {
 async function HeroStats() {
   const [earnings, { ipos }] = await Promise.all([getEarnings(), getIpos()]);
   const openIpos = ipos.filter((i) => i.status !== "Closed");
-  const { thisWeek, nextWeek, later } = bucket(earnings);
   return (
     <p className="text-sm t-mid">
-      {thisWeek.length} {thisWeek.length === 1 ? "company reports" : "companies report"} this week, {nextWeek.length} next week, {later.length} later. {openIpos.length} {openIpos.length === 1 ? "IPO" : "IPOs"} listed.
+      {earnings.length > 0 && <>{earnings.length} companies have a results date, the first on {fmtDate(earnings[0].earningsDate)}. </>}{openIpos.length} {openIpos.length === 1 ? "IPO" : "IPOs"} listed.
     </p>
   );
 }
@@ -136,24 +117,71 @@ function HeroStatsSkeleton() {
   );
 }
 
-async function EarningsBucket({ which, empty }: { which: Window; empty: string }) {
-  if (!(await getUniverse()).length) return which === "this-week" ? <Preparing what="results dates" /> : null;
-  const earnings = await getEarnings();
-  const buckets = bucket(earnings);
-  const rows = which === "this-week" ? buckets.thisWeek : which === "next-week" ? buckets.nextWeek : buckets.later;
-  return <EarningsList rows={rows} empty={empty} />;
+async function Weeks() {
+  if (!(await getUniverse()).length) return <Preparing what="results dates" />;
+  const weeks = byWeek(await getEarnings()), thisWeek = startOfWeekIST(new Date()).getTime();
+  if (!weeks.length) return <><h2 className="mb-3 t-h2">Results</h2><p className="card p-5 text-sm t-muted">No company we cover has given a results date yet.</p></>;
+  return (
+    <div className="space-y-8">
+      {weeks.slice(0, DRAWN).map(([at, rows]) => (
+        <section key={at}>
+          <h2 className="t-h2">{at === thisWeek ? "This week" : at === thisWeek + WEEK ? "Next week" : `Week of ${new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}`}</h2>
+          <p className="mb-3 mt-0.5 text-sm t-muted">{rows.length} {rows.length === 1 ? "company reports" : "companies report"}, largest first each day</p>
+          <WeekStrip rows={rows} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+async function AllDates() {
+  const rows = await getEarnings();
+  return rows.length ? <><SectionHeading title="Every date" /><EarningsList rows={rows} /></> : null;
+}
+
+/** One card a day, the largest companies first. */
+function WeekStrip({ rows }: { rows: EarningsRow[] }) {
+  const key = (ts: number) => new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const byDay = new Map<string, EarningsRow[]>();
+  for (const r of rows) byDay.set(key(r.earningsDate), [...(byDay.get(key(r.earningsDate)) ?? []), r]);
+  const today = key(Date.now());
+  return (
+    <ul className="swipe grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {[...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([d, list]) => {
+        const sorted = [...list].sort((a, b) => (b.fundamentals?.marketCap ?? 0) - (a.fundamentals?.marketCap ?? 0));
+        const at = new Date(`${d}T12:00:00Z`);
+        return (
+          <li key={d} className={cn("card p-4", d === today && "border-mark")}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span><span className="text-2xl font-semibold tabular-nums">{at.getUTCDate()}</span> <span className="text-sm t-mid">{at.toLocaleDateString("en-IN", { weekday: "short", month: "short", timeZone: "UTC" })}</span></span>
+              <span className="text-xs t-muted">{d === today ? "Today" : `${list.length} due`}</span>
+            </div>
+            <ul className="mt-3 space-y-2">
+              {sorted.slice(0, 7).map((r) => <li key={r.entry.symbol}><Link prefetch={false} href={`/stock/${encodeURIComponent(r.entry.symbol)}`} className="flex items-center gap-2 text-sm hover:underline"><StockLogo symbol={r.entry.symbol} size="xs" /><span className="truncate">{r.entry.name}</span></Link></li>)}
+            </ul>
+            {sorted.length > 7 && <details className="mt-2 text-sm"><summary className="cursor-pointer t-muted">{sorted.length - 7} more</summary><p className="mt-1 leading-relaxed">{sorted.slice(7).map((r, i) => <span key={r.entry.symbol}>{i > 0 && ", "}<Link prefetch={false} href={`/stock/${encodeURIComponent(r.entry.symbol)}`} className="hover:underline">{r.entry.name}</Link></span>)}</p></details>}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function SectionHeading({ title }: { title: string }) {
   return <h2 className="mb-3 t-h2">{title}</h2>;
 }
 
-function EarningsList({ rows, empty }: { rows: EarningsRow[]; empty: string }) {
-  if (rows.length === 0) {
-    return <p className="surface rounded-lg p-6 t-body t-muted">{empty}</p>;
-  }
+function EarningsList({ rows }: { rows: EarningsRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <>
+      <Dated rows={rows.slice(0, 25)} />
+      {rows.length > 25 && <details className="group mt-3"><summary className="btn-ghost inline-flex cursor-pointer list-none group-open:hidden">Show the other {rows.length - 25}</summary><Dated rows={rows.slice(25)} /></details>}
+    </>
+  );
+}
+function Dated({ rows }: { rows: EarningsRow[] }) {
+  return (
+    <div className="overflow-x-auto card">
       <table className="data-table">
         <thead><tr><th scope="col">Company</th><th scope="col">Expected date</th><th scope="col">When</th><th scope="col">Price</th><th scope="col">Day</th></tr></thead>
         <tbody>
@@ -194,42 +222,49 @@ async function IpoSectionInner() {
     .sort((a, b) => new Date(a.openDate).getTime() - new Date(b.openDate).getTime());
   return (
     <>
-      <h2 className="mb-3 flex items-center gap-2 t-h2">
-        Upcoming IPOs
-        <span className="t-caption t-muted t-num">({ipos.length})</span>
-        {source !== "nse" && (
-          <span className="rounded-full bg-bg-2 px-2 py-0.5 text-[11px] t-muted ring-1 ring-hairline">
-            {source === "snapshot" ? "saved copy" : "may be out of date"}
-          </span>
-        )}
-      </h2>
+      <h2 className="t-h2">IPOs open or coming up <span className="ml-1 text-sm font-normal t-muted">{ipos.length}</span></h2>
+      {source !== "nse" && <p className="mt-0.5 text-sm t-muted">{source === "snapshot" ? "From our last saved copy of NSE's list." : "NSE's list is not loading, so this may be out of date."}</p>}
       {ipos.length === 0 ? (
-        <p className="surface rounded-lg p-6 t-body t-muted">No IPOs upcoming.</p>
+        <p className="card mt-3 p-5 text-sm t-muted">No IPO is open or announced right now.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="data-table">
-            <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Price band</th><th scope="col">Lot</th><th scope="col">Issue size</th><th scope="col">Lists</th></tr></thead>
-            <tbody>
-              {ipos.map((ipo) => (
-                <tr key={`${ipo.name}-${ipo.openDate}`}>
-                  <td className="font-medium">{ipo.name}</td>
-                  <td className={ipo.status === "Open" ? "font-medium" : "t-muted"}>{ipo.status}</td>
-                  <td>{fmtDateStr(ipo.openDate)}</td>
-                  <td>{fmtDateStr(ipo.closeDate)}</td>
-                  <td>{ipo.priceBandMin > 0 ? `₹${ipo.priceBandMin} to ₹${ipo.priceBandMax}` : "Not announced"}</td>
-                  <td>{ipo.lotSize || "—"}</td>
-                  <td>{ipo.issueSize || "—"}</td>
-                  <td>{ipo.listingDate ? fmtDateStr(ipo.listingDate) : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {ipos.map((ipo) => (
+            <li key={`${ipo.name}-${ipo.openDate}`} className="card flex flex-col p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-semibold leading-snug">{ipo.name}</h3>
+                <span className={cn("chip shrink-0", ipo.status === "Open" && "chip-accent")}>{ipo.status === "Open" ? "Open now" : "Coming up"}</span>
+              </div>
+              <Dates ipo={ipo} />
+              <dl className="mt-auto grid grid-cols-3 gap-3 pt-4 text-sm">
+                <div><dt className="text-xs t-muted">Price</dt><dd className="font-medium">{ipo.priceBandMin > 0 ? `₹${ipo.priceBandMin} to ₹${ipo.priceBandMax}` : "Not set yet"}</dd></div>
+                <div><dt className="text-xs t-muted">One lot costs</dt><dd className="font-medium">{ipo.lotSize && ipo.priceBandMax > 0 ? formatINR(ipo.lotSize * ipo.priceBandMax) : "—"}</dd></div>
+                <div><dt className="text-xs t-muted">Issue size</dt><dd className="font-medium">{ipo.issueSize || "—"}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );
 }
 
+/** Opens, closes and lists on one line, with a mark for today. */
+function Dates({ ipo }: { ipo: Ipo }) {
+  const points = [["Opens", ipo.openDate], ["Closes", ipo.closeDate], ...(ipo.listingDate ? [["Lists", ipo.listingDate]] : [])] as [string, string][];
+  const done = points.filter(([, d]) => new Date(d).getTime() <= Date.now()).length;
+  return (
+    <ol className="mt-4 flex">
+      {points.map(([label, d], i) => (
+        <li key={label} className="relative flex-1 text-xs">
+          {i < points.length - 1 && <span aria-hidden className={cn("absolute left-0 right-0 top-[5px] h-0.5", i < done - 1 ? "bg-mark" : "bg-bg-2")} />}
+          <span aria-hidden className={cn("relative block h-3 w-3 rounded-full border-2", i < done ? "border-mark bg-mark" : "border-border-strong bg-card")} />
+          <span className="mt-1.5 block t-muted">{label}</span><span className="block font-medium">{fmtDateStr(d)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function SectionSkeleton({ h = 256 }: { h?: number }) {
-  return <div className="shimmer rounded-2xl" style={{ height: h }} />;
+  return <div className="shimmer rounded-lg" style={{ height: h }} />;
 }

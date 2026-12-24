@@ -14,8 +14,9 @@ import { getStockNews } from "@/lib/news";
 import { TodayColumn } from "@/components/reader/TodayColumn";
 import { ReaderRail } from "@/components/reader/ReaderRail";
 import { ArticleRailSplit } from "@/components/reader/ArticleRailSplit";
-import { RelatedSurfaces } from "@/components/RelatedSurfaces";
+import { NextSteps } from "@/components/NextSteps";
 import { TickerChip } from "@/components/TickerChip";
+import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 
 export function InvalidTargetView() {
   return (
@@ -89,6 +90,8 @@ export async function ReaderView({ target, stored: preStored }: { target: string
   const contextSymbol =
     stored?.tickers?.[0] ??
     deriveSymbolsFromText(`${title} ${meta.description ?? ""}`)[0]?.symbol;
+
+  const about = contextSymbol ? SYMBOL_META_BY_SYMBOL[contextSymbol] : undefined;
 
   return (
     <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 sm:py-6">
@@ -210,7 +213,7 @@ export async function ReaderView({ target, stored: preStored }: { target: string
           }
         />
       </div>
-      <RelatedSurfaces kind="reader" contextSymbol={contextSymbol ?? null} />
+      <NextSteps page="reader" company={about ? { symbol: about.symbol, name: about.name } : null} />
     </div>
   );
 }

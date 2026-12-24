@@ -22,7 +22,7 @@ export async function WhyCareToday({
   if (story?.source !== "llm") return null;
 
   return (
-    <section className="surface relative overflow-hidden p-5">
+    <section className="card relative overflow-hidden p-5">
       <div className="flex items-center gap-2 t-label">
         
         <span>Today, written by a language model</span>

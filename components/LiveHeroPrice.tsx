@@ -70,6 +70,9 @@ export function LiveHeroPrice({
     return () => clearInterval(id);
   }, []);
 
+  // The short head beside the tabs shows the same price.
+  useEffect(() => { window.dispatchEvent(new CustomEvent("stockaar:price", { detail: { symbol, price: quote.lastPrice, pct: quote.changePct } })); }, [symbol, quote.lastPrice, quote.changePct]);
+
   const up = quote.change >= 0;
   return (
     <div>

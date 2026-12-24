@@ -1,0 +1,58 @@
+name: Market data
+
+# Builds the market-wide data every page reads (prices and scans, company figures, daily
+# files) and puts it on this repository's "data" branch, where the site picks it up over
+# GitHub's CDN. That keeps the pages full when the free Redis plan has used up its month,
+# and spares Vercel the work. It uses no secrets and only public market data.
+#
+# The branch always holds one commit, replaced on each run, so the repository does not grow.
+# Times are UTC (India is 5 h 30 min ahead). Schedules run only from the default branch.
+on:
+  schedule:
+    - cron: "19 4,5,7,9 * * 1-5"   # 9:49, 10:49, 12:49 and 14:49 IST
+    - cron: "27 10,14 * * 1-5"     # 15:57 IST after the close, 19:57 with NSE's daily files
+    - cron: "33 3 * * 6"           # Saturday 9:03 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the last copy
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
+          else
+            echo "No data branch yet: this run makes the first one"
+          fi
+      - name: Build
+        run: npx tsx scripts/publish-snapshots.mts "$RUNNER_TEMP/data"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/data"
+          # Vercel builds every branch unless told not to, and there is no app here.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          echo "Market data for the site, rebuilt by .github/workflows/snapshots.yml. Do not edit." > README.md
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Market data"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data

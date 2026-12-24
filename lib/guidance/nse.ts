@@ -98,7 +98,7 @@ export function ddmmyyyy(d: Date): string {
   return `${day}-${mon}-${d.getUTCFullYear()}`;
 }
 
-async function getCookieHeader(): Promise<string> {
+export async function getCookieHeader(): Promise<string> {
   try {
     const r = await fetch(
       "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
@@ -118,11 +118,14 @@ async function getCookieHeader(): Promise<string> {
 export async function fetchNseFilings({
   fromDate,
   toDate,
+  cookie: given,
 }: {
   fromDate: string; // dd-mm-yyyy
   toDate: string;
+  /** Reuse one cookie when reading many days. */
+  cookie?: string;
 }): Promise<NseFiling[]> {
-  const cookie = await getCookieHeader();
+  const cookie = given ?? (await getCookieHeader());
   const url = `https://www.nseindia.com/api/corporate-announcements?index=equities&from_date=${fromDate}&to_date=${toDate}`;
   let rows: NseRow[] = [];
   try {

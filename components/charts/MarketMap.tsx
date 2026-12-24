@@ -68,8 +68,8 @@ export function MarketMap({ stocks }: { stocks: MapStock[] }) {
         </p>
       </div>
       <div ref={ref} className="relative mt-3 h-[760px] w-full overflow-hidden rounded-lg bg-border sm:h-[680px]" onMouseLeave={() => setActive(null)}>
-        {sectors.map((g) => (
-          <div key={g.name} className="absolute overflow-hidden bg-bg" style={{ left: g.box.x, top: g.box.y, width: g.box.w - 2, height: g.box.h - 2 }}>
+        {sectors.map((g, i) => (
+          <div key={g.name} className="tile-in absolute overflow-hidden bg-bg" style={{ ["--i" as string]: i, left: g.box.x, top: g.box.y, width: g.box.w - 2, height: g.box.h - 2 }}>
             {g.label > 0 && <div className="truncate px-1 text-xs font-medium leading-[18px]">{g.name}</div>}
             {g.cells.map(({ item: s, box }) => {
               const t = tone(s, mode);

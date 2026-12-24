@@ -121,9 +121,10 @@ const QUOTA_PAUSE_MS = 10 * 60_000;
 const MISS_CACHE_SEC = 30;
 const COUNTER_TTL_SEC = 26 * 60 * 60;
 
-function makeResilientRedis(real: Redis): Redis {
+/** `offline`: there is no Redis behind it, so memory answers everything and limits are still counted. */
+function makeResilientRedis(real: Redis, offline = false): Redis {
   let warned = false;
-  let downUntil = 0;
+  let downUntil = offline ? Infinity : 0;
   const isDown = () => Date.now() < downUntil;
   const onErr = (e: unknown, op: string) => {
     // An UpstashError is an answer (quota, oversized value); anything else means nobody answered.
@@ -249,7 +250,11 @@ function makeResilientRedis(real: Redis): Redis {
   });
 }
 
+// Development and builds share the live site's monthly allowance if they use its Redis, and
+// used up a good part of it. They keep to memory and disk unless REDIS_IN_DEV is set.
+const away = process.env.NODE_ENV === "development" && process.env.REDIS_IN_DEV !== "1";
+
 export const redis: Redis =
-  url && token
+  url && token && !away
     ? makeResilientRedis(new Redis({ url, token, cache: "no-store", retry: { retries: 1, backoff: () => 200 } }))
-    : noopRedis;
+    : makeResilientRedis(noopRedis, true);

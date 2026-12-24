@@ -39,7 +39,7 @@ export default async function NewsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <main className="min-w-0">
           <NewsFeedClient items={items} />
-          <PageFooter kind="news" />
+          <PageFooter page="news" />
         </main>
         <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
           <NewsSideRail items={news} />

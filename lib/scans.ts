@@ -3,10 +3,13 @@ import type { OutlookView } from "./outlook-view";
 import { PRICE_RULES, inUptrend } from "./price-rules";
 import type { Stage, StockTechnical, TechnicalSnapshot } from "./technical-universe";
 import type { UniverseRow } from "./universe";
+import { DELIVERY_RULES, type DeliveryWeek } from "./volume-view";
 
-export type ScanGroup = "Price" | "Volume" | "Results" | "Business" | "Combined" | "Caution";
+export type ScanGroup = "Price" | "Volume" | "Candles" | "Results" | "Business" | "Combined" | "Caution";
 
-type Ctx = { row: UniverseRow; t: StockTechnical | null; nifty: TechnicalSnapshot["nifty"] | null };
+type Ctx = { row: UniverseRow; t: StockTechnical | null; nifty: TechnicalSnapshot["nifty"] | null; /** The latest day's volume and delivery. */ dv: DeliveryWeek | null };
+/** Volume and delivery by stock, from the exchange's daily file. */
+export type DeliveryBySymbol = Record<string, DeliveryWeek>;
 
 export type Scan = {
   id: string;
@@ -22,7 +25,7 @@ export type Scan = {
   test: (c: Ctx) => boolean;
 };
 
-export type ScanSort = "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ey" | "fs" | "rc" | "cf" | "fy" | "p3" | "mf" | "ig";
+export type ScanSort = "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ey" | "fs" | "rc" | "cf" | "fy" | "p3" | "mf" | "ig" | "pb" | "dl" | "dk";
 
 const FINANCIAL = new Set(["Banks", "NBFC", "Insurance"]);
 /** Fundamentals arrive as fractions; a missing value never passes a test. */
@@ -31,6 +34,9 @@ const num = (v: number | null | undefined) => (typeof v === "number" && Number.i
 
 /** Price scans share their rule with the track record, so the two can never drift apart. */
 const price = (id: string) => ({ t, nifty, row }: Ctx) => !!t && PRICE_RULES[id]({ t, nifty, day: row.quote?.changePct ?? null });
+
+/** The same for scans that read delivery. */
+const delivery = (id: string) => ({ dv }: Ctx) => !!dv && DELIVERY_RULES[id](dv);
 
 const MAX_RESULT_AGE = 150 * 86_400_000;
 /** The last quarters, if the newest one is recent enough to call "latest". */
@@ -122,6 +128,49 @@ export const SCANS: Scan[] = [
     check: "What was announced. Moves without news often reverse.",
     test: price("strong-day") },
 
+  { id: "bought-to-keep", name: "Bought to keep", group: "Volume", sort: "d",
+    finds: "Stocks that rose while buyers took home far more shares than on a normal day.",
+    rule: "Up 2% or more in the latest session, with at least twice the usual money taken for delivery, a delivery share no lower than usual, and ₹1 crore or more kept.",
+    check: "Whether one large deal explains it. Block deals are listed under Unusual activity.",
+    test: delivery("bought-to-keep") },
+  { id: "quiet-buying", name: "Quiet buying", group: "Volume", sort: "mc",
+    finds: "Stocks where far more has been kept this week while the price has barely moved.",
+    rule: "Money taken for delivery over five sessions is at least 1.8 times the average of the 20 before, and the price is within 3% of where it was a week ago.",
+    check: "Every buyer has a seller. Look at who owns it and whether results are due.",
+    test: delivery("quiet-buying") },
+
+  // Candles
+  { id: "bullish-engulfing", name: "Bullish engulfing", group: "Candles", sort: "r1m",
+    finds: "Falling stocks where one rising day took back all of the fall of the day before.",
+    rule: "Down 3% or more over five sessions, then a falling day, then a rising day that opens at or below its close, closes at or above its open and gains 1% or more from open to close.",
+    check: "Volume on the rising day, and why the stock was falling.",
+    test: price("bullish-engulfing") },
+  { id: "hammer", name: "Hammer", group: "Candles", sort: "r1m",
+    finds: "Falling stocks that dropped further during the day but closed back near the top.",
+    rule: "Down 3% or more over five sessions, then a day whose lower shadow is at least 60% of its range and whose upper shadow is at most 10%, with a range of 1.5% or more.",
+    check: "What happened the next day. One day of buying often does not last.",
+    test: price("hammer") },
+  { id: "morning-star", name: "Morning star", group: "Candles", sort: "r1m",
+    finds: "Falling stocks that paused for a day and then won back half of the last big drop.",
+    rule: "Down 3% or more over five sessions ending with a long falling day (1.5% or more), then a day with a body a third of that or less, then a rising day that closes above the middle of the long one.",
+    check: "Whether the whole market turned up on the same day.",
+    test: price("morning-star") },
+  { id: "bearish-engulfing", name: "Bearish engulfing", group: "Candles", sort: "r1m",
+    finds: "Rising stocks where one falling day wiped out all of the gain of the day before.",
+    rule: "Up 3% or more over five sessions, then a rising day, then a falling day that opens at or above its close, closes at or below its open and loses 1% or more from open to close.",
+    check: "Company news on the day of the fall.",
+    test: price("bearish-engulfing") },
+  { id: "shooting-star", name: "Shooting star", group: "Candles", sort: "r1m",
+    finds: "Rising stocks that climbed further during the day but gave nearly all of it back.",
+    rule: "Up 3% or more over five sessions, then a day whose upper shadow is at least 60% of its range and whose lower shadow is at most 10%, with a range of 1.5% or more.",
+    check: "Whether results or a deal announcement caused the swing.",
+    test: price("shooting-star") },
+  { id: "narrowest-day", name: "Coiled: narrowest day in seven", group: "Candles", sort: "mc",
+    finds: "Stocks that have gone quiet. A sharp move often follows, in either direction.",
+    rule: "The latest day's range is the smallest of the last seven and sits inside the range of the day before.",
+    check: "What is due: results, a policy decision, an order.",
+    test: price("narrowest-day") },
+
   // Results
   { id: "sales-and-profit-up", name: "Sales and profit both up", group: "Results", sort: "ey",
     finds: "Companies whose latest quarter beat the same quarter last year on both counts.",
@@ -188,6 +237,11 @@ export const SCANS: Scan[] = [
     rule: "Piotroski score of 8 or 9, from the last two annual reports. Financial companies excluded.",
     check: "What went right. Open the stock to see all nine answers.",
     test: ({ row }) => num(row.metrics?.fscore) >= 8 },
+  { id: "clean-accounts", name: "Nothing odd in the accounts", group: "Business", sort: "rc",
+    finds: "Companies whose yearly accounts pass every one of our checks, and that earn well on their money.",
+    rule: "None of ten accounting checks flagged, and return on capital above 15%. Financial companies excluded.",
+    check: "The checks themselves, on the stock's page. They read filed figures and cannot see fraud.",
+    test: ({ row }) => row.metrics?.flags === 0 && num(row.metrics.roce) > 15 },
   { id: "magic-formula", name: "Magic Formula", group: "Business", sort: "mf",
     finds: "The 30 best companies by Joel Greenblatt's ranking: good businesses at a low price.",
     rule: "Ranked by operating profit against total value, and by return on capital; the two places are added and the best 30 kept. Over ₹1,000 Cr, financial companies excluded.",
@@ -218,6 +272,11 @@ export const SCANS: Scan[] = [
     rule: "On the latest call, at least one target is higher than on the call before, and none is lower.",
     check: "Whether the higher target came with a reason, or only hope.",
     test: ({ row }) => num(row.outlook?.raised) > 0 && !num(row.outlook?.cut) },
+  { id: "promoters-buying", name: "Promoters buying", group: "Business", sort: "pb",
+    finds: "Companies whose own promoters have been buying more shares on the exchange.",
+    rule: "Promoters' purchases on the exchange, less their sales, come to 0.1% of the company or more in six months. From notices filed with NSE; transfers, gifts and new shares are left out.",
+    check: "How much they bought against what they already hold. A small purchase can be only a gesture.",
+    test: ({ row }) => num(row.promoters?.net) >= 0.1 },
   { id: "management-upbeat", name: "Management expects growth", group: "Business", sort: "mc",
     finds: "Companies whose management gave several figures for growth ahead, and no warnings.",
     rule: "In the latest call or presentation we read: three or more expectations with a figure, and none pointing down.",
@@ -258,6 +317,16 @@ export const SCANS: Scan[] = [
     rule: "Cash from the business under half of profit over three years. Financial companies excluded.",
     check: "Unpaid bills from customers, and stock that is not selling.",
     test: ({ row }) => num(row.metrics?.cash) < 50 },
+  { id: "accounts-to-question", name: "Accounts to ask about", group: "Caution", sort: "mc",
+    finds: "Companies where several things in the yearly accounts deserve a second look.",
+    rule: "Three or more of ten accounting checks flagged. Financial companies excluded.",
+    check: "Each flag on the stock's page. A flag is a question to ask, not proof that something is wrong.",
+    test: ({ row }) => num(row.metrics?.flags) >= 3 },
+  { id: "promoters-selling", name: "Promoters selling", group: "Caution", sort: "mc",
+    finds: "Companies whose own promoters have sold part of their holding on the exchange.",
+    rule: "Promoters' sales on the exchange, less their purchases, come to 0.5% of the company or more in six months. From notices filed with NSE; transfers and gifts are left out.",
+    check: "The reason. Selling to meet a listing rule or repay a loan says little about the business.",
+    test: ({ row }) => num(row.promoters?.net) <= -0.5 },
   { id: "more-shares", name: "Issuing many new shares", group: "Caution", sort: "mc",
     finds: "Companies where each share owns a smaller slice than it used to.",
     rule: "Number of shares up more than 15% in three years.",
@@ -298,6 +367,11 @@ export const SCANS: Scan[] = [
     rule: "Trailing P/E above 80.",
     check: "How fast profit must grow to justify the price.",
     test: ({ row: { fundamentals: f } }) => num(f?.trailingPE) > 80 },
+  { id: "sold-in-earnest", name: "Sold in earnest", group: "Caution", sort: "d",
+    finds: "Stocks that fell sharply while far more shares than usual changed hands for good.",
+    rule: "Down 3% or more in the latest session, with at least twice the usual money taken for delivery, a delivery share no lower than usual, and ₹1 crore or more kept.",
+    check: "Announcements and block deals of that day.",
+    test: delivery("sold-in-earnest") },
   { id: "in-a-downtrend", name: "In a steep downtrend", group: "Caution", sort: "r3m",
     finds: "Stocks below their long-term average and still falling.",
     rule: "Price below the 200-day average and a three-month return below -20%.",
@@ -308,6 +382,7 @@ export const SCANS: Scan[] = [
 export const SCAN_GROUPS: { group: ScanGroup; intro: string }[] = [
   { group: "Price", intro: "What the share price is doing" },
   { group: "Volume", intro: "Where trading activity changed" },
+  { group: "Candles", intro: "Shapes made by a day or two of trading" },
   { group: "Results", intro: "What the latest quarter showed" },
   { group: "Business", intro: "How the company itself is doing" },
   { group: "Combined", intro: "Business and price together" },
@@ -333,6 +408,10 @@ export type ScanRow = {
   deb: number | null; hi: number | null; sc: number | null;
   /** From four years of statements: Piotroski, return on capital, cash against profit, cash yield, 3-year growth, Magic Formula place, growth priced in. */
   fs: number | null; rc: number | null; cf: number | null; fy: number | null; s3: number | null; p3: number | null; mf: number | null; ig: number | null;
+  /** Percent of the company promoters bought on the exchange in six months, less what they sold. */
+  pb: number | null;
+  /** Latest day: percent of trading taken for delivery, and the money kept against its usual. */
+  dl: number | null; dk: number | null;
   /** What management expects. */
   ol: OutlookView | null;
   /** Scans passed, and how many of those are cautions. */
@@ -348,12 +427,12 @@ export type ScanResults = {
 
 const orNull = (n: number) => (Number.isFinite(n) ? n : null);
 
-export function scansFor(row: UniverseRow, snap: TechnicalSnapshot | null): Scan[] {
-  const ctx: Ctx = { row, t: snap?.rows[row.entry.symbol] ?? null, nifty: snap?.nifty ?? null };
+export function scansFor(row: UniverseRow, snap: TechnicalSnapshot | null, dv?: DeliveryBySymbol): Scan[] {
+  const ctx: Ctx = { row, t: snap?.rows[row.entry.symbol] ?? null, nifty: snap?.nifty ?? null, dv: dv?.[row.entry.symbol] ?? null };
   return SCANS.filter((s) => s.test(ctx));
 }
 
-export function toScanRow(row: UniverseRow, t: StockTechnical | null, hits: Scan[]): ScanRow {
+export function toScanRow(row: UniverseRow, t: StockTechnical | null, hits: Scan[], dv?: DeliveryWeek | null): ScanRow {
   const f = row.fundamentals;
   const quarters = f?.quarters ?? [];
   return {
@@ -375,6 +454,8 @@ export function toScanRow(row: UniverseRow, t: StockTechnical | null, hits: Scan
     deb: orNull(num(f?.debtToEquity)), hi: t?.gapFromHigh ?? null, sc: row.scorecard?.composite ?? null,
     fs: row.metrics?.fscore ?? null, rc: row.metrics?.roce ?? null, cf: row.metrics?.cash ?? null, fy: row.metrics?.fcfy ?? null,
     s3: row.metrics?.sales3 ?? null, p3: row.metrics?.profit3 ?? null, mf: row.metrics?.magic ?? null, ig: row.metrics?.implied ?? null,
+    pb: row.promoters?.net ?? null,
+    dl: dv?.share ?? null, dk: dv ? Number(dv.keptTimes.toFixed(1)) : null,
     ol: row.outlook?.view ?? null,
     m: hits.filter((h) => h.group !== "Caution").length,
     c: hits.filter((h) => h.group === "Caution").length,
@@ -386,26 +467,26 @@ function shape(values: number[]): number[] {
   return top ? values.map((v) => Math.round((v / top) * 100)) : [];
 }
 
-function compute(universe: UniverseRow[], snap: TechnicalSnapshot): ScanResults {
+function compute(universe: UniverseRow[], snap: TechnicalSnapshot, dv?: DeliveryBySymbol): ScanResults {
   const out: ScanResults = { counts: {}, byScan: {}, bySymbol: {}, rows: {} };
   for (const s of SCANS) out.byScan[s.id] = [];
   for (const row of universe) {
     const sym = row.entry.symbol;
-    const hits = scansFor(row, snap);
+    const hits = scansFor(row, snap, dv);
     const t = snap.rows[sym];
     for (const h of hits) out.byScan[h.id].push(sym);
     out.bySymbol[sym] = hits.map((h) => h.id);
-    out.rows[sym] = toScanRow(row, t ?? null, hits);
+    out.rows[sym] = toScanRow(row, t ?? null, hits, dv?.[sym]);
   }
   for (const s of SCANS) out.counts[s.id] = out.byScan[s.id].length;
   return out;
 }
 
-let memo: { universe: UniverseRow[]; builtAt: number; results: ScanResults } | null = null;
+let memo: { universe: UniverseRow[]; builtAt: number; dv?: DeliveryBySymbol; results: ScanResults } | null = null;
 
-export function runScans(universe: UniverseRow[], snap: TechnicalSnapshot): ScanResults {
-  if (memo?.universe !== universe || memo.builtAt !== snap.builtAt) {
-    memo = { universe, builtAt: snap.builtAt, results: compute(universe, snap) };
+export function runScans(universe: UniverseRow[], snap: TechnicalSnapshot, dv?: DeliveryBySymbol): ScanResults {
+  if (memo?.universe !== universe || memo.builtAt !== snap.builtAt || memo.dv !== dv) {
+    memo = { universe, builtAt: snap.builtAt, dv, results: compute(universe, snap, dv) };
   }
   return memo.results;
 }

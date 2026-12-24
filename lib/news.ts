@@ -1,4 +1,4 @@
-import { mentions } from "./mentions";
+import { extractSymbols, mentions } from "./mentions";
 import { redis } from "./redis";
 import { YAHOO_UA } from "./yahoo-auth";
 import { yahooFetch } from "./yahoo/client";
@@ -30,7 +30,7 @@ async function enrich(items: NewsItem[]): Promise<NewsItem[]> {
     if (!meta) return n;
     return {
       ...n,
-      imageUrl: n.imageUrl ?? meta.imageUrl,
+      imageUrl: n.imageUrl ?? (/invdn\.com|investing\.com/i.test(meta.imageUrl ?? "") ? undefined : meta.imageUrl),
       publisherIcon: n.publisherIcon ?? meta.favicon,
       description: n.description ?? meta.description,
     };
@@ -61,7 +61,8 @@ function rowToNewsItem(r: NewsArticleRow): NewsItem {
     url: r.url,
     publishedAt: new Date(r.published_at).getTime(),
     source: "web",
-    imageUrl: r.image_url ?? undefined,
+    // This publisher refuses to show its pictures on other sites.
+    imageUrl: r.image_url && !/invdn\.com|investing\.com/i.test(r.image_url) ? r.image_url : undefined,
     publisherIcon: host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : undefined,
     description: r.description ?? undefined,
   };
@@ -205,7 +206,7 @@ export async function getStockNews(
   exchange: "NSE" | "BSE" = "NSE",
   limit = 12,
 ): Promise<NewsItem[]> {
-  const key = `stock-news:${exchange}:${symbol}:v11`;
+  const key = `stock-news:${exchange}:${symbol}:v12`;
   const cached = await redis.get<NewsItem[]>(key).catch(() => null);
   if (cached) return enrich(cached.slice(0, limit));
 
@@ -222,17 +223,25 @@ export async function getStockNews(
   return enrich(deduped.slice(0, limit));
 }
 
+const INDIA = /\b(?:india|indian|bharat|nifty|sensex|dalal|rupee|rbi|sebi|nse|bse|mumbai|delhi|modi|gst|crore|lakh|fiis?|diis?)\b|₹|\bRs\.? ?\d/i;
+const WORLD = /\b(?:fed|federal reserve|crude|brent|opec|oil prices?|gold|silver|copper|dollar index|treasury yields?|wall street|nasdaq|dow jones|s&p 500|tariffs?|china|bank of japan|ecb|asian (?:shares|stocks|markets))\b/i;
+/**
+ * One feed carries the whole world: American filings, small US companies, insider sales.
+ * From it, only what is about India, a company listed here, or a price that moves both.
+ */
+const isForIndia = (n: NewsItem) => !/^Form\s.+\sFor:\s/i.test(n.title)
+  && (!/investing\.com/i.test(`${n.publisherDomain} ${n.publisher}`) || INDIA.test(n.title) || WORLD.test(n.title) || extractSymbols(n.title).size > 0);
+
 /** General Indian market news (not tied to one stock). For the /news page. */
 export async function getMarketNews(limit = 40): Promise<NewsItem[]> {
-  const key = `market-news:v8`;
+  const key = `market-news:v9`;
   const cached = await redis.get<NewsItem[]>(key).catch(() => null);
   if (cached) return enrich(cached.slice(0, limit));
 
   // Crawler-first: continuous publisher ingest is the primary source.
   const fromCrawler = await fromCrawlerMarket(Math.max(limit * 2, 80)).catch((): NewsItem[] => []);
 
-  // US regulatory filings ("Form 4 ... For: 15 December") arrive on the same feeds and mean nothing to an Indian investor.
-  const deduped = dedupe(fromCrawler.filter((n) => !/^Form\s.+\sFor:\s/i.test(n.title))).sort((a, b) => b.publishedAt - a.publishedAt);
+  const deduped = dedupe(fromCrawler.filter(isForIndia)).sort((a, b) => b.publishedAt - a.publishedAt);
 
   await redis.set(key, deduped, { ex: MARKET_TTL }).catch(() => {});
   return enrich(deduped.slice(0, limit));

@@ -6,8 +6,12 @@ import { NSE_SYMBOLS, type SymbolEntry } from "./nse-symbols";
 import { buildScorecard, deriveSignal, type Scorecard, type Signal } from "./scorecard";
 import { companyMetrics, magicRanks, type CompanyMetrics } from "./company-metrics";
 import { getOutlooks } from "./outlook";
+import { getOwners, type OwnersFile } from "./owners";
+import { getStakes, promoterNet, type PromoterNet, type StakesFile } from "./stake-changes";
 import type { Outlook } from "./outlook-view";
 import { getStatements, type Statements } from "./statements";
+import { getFiled } from "./filed-results";
+import { sinceLastClose } from "./constants";
 
 export type UniverseRow = {
   entry: SymbolEntry;
@@ -20,6 +24,8 @@ export type UniverseRow = {
   metrics?: CompanyMetrics | null;
   /** What management said it expects, for companies we have read. */
   outlook?: Outlook | null;
+  /** What promoters bought on the exchange in six months, less what they sold. */
+  promoters?: PromoterNet | null;
 };
 
 const UNIVERSE_KEY = "universe:v6";
@@ -84,9 +90,13 @@ async function rebuild(): Promise<UniverseRow[]> {
     deadline,
   );
 
+  // A company that could not be read this time keeps its last figures.
+  const before = await loadSnapshot<Envelope>(UNIVERSE_KEY).catch(() => null);
+  const last = new Map((before?.rows ?? []).map((r) => [`${r.entry.exchange}:${r.entry.symbol}`, r]));
+
   const rows: UniverseRow[] = NSE_SYMBOLS.map((entry) => {
     const key = `${entry.exchange}:${entry.symbol}`;
-    const full = fundsBy.get(key);
+    const full = fundsBy.get(key) ?? last.get(key)?.fundamentals;
     // Long text is read from getFundamentals on the stock page; here it would triple the cached size.
     const f = full ? { ...full, longBusinessSummary: undefined, recommendationTrendHistory: undefined } : null;
     return buildRowFromParts(entry, quoteBy.get(key) ?? null, f);
@@ -104,23 +114,24 @@ function startRebuild(): Promise<UniverseRow[]> {
   return (shared.__stockaarUniverse ??= rebuild().finally(() => { shared.__stockaarUniverse = null; }));
 }
 
-type Joined = { rows: UniverseRow[]; statements: Statements | null; outlooks: Record<string, Outlook>; out: UniverseRow[] };
+type Joined = { rows: UniverseRow[]; statements: Statements | null; outlooks: Record<string, Outlook>; stakes: StakesFile; owners: OwnersFile; out: UniverseRow[] };
 let joined: Joined | null = null;
 
 /** Adds statements and outlooks. The same array comes back until one of the sources changes. */
 async function join(rows: UniverseRow[]): Promise<UniverseRow[]> {
-  const [statements, outlooks] = await Promise.all([getStatements().catch(() => null), getOutlooks().catch(() => ({}) as Record<string, Outlook>)]);
-  if (joined?.rows === rows && joined.statements === statements && joined.outlooks === outlooks) return joined.out;
+  const [filed, statements, outlooks, stakes, owners] = await Promise.all([getFiled(), getStatements().catch(() => null), getOutlooks().catch(() => ({}) as Record<string, Outlook>), getStakes(), getOwners()]);
+  if (joined?.rows === rows && joined.statements === statements && joined.outlooks === outlooks && joined.stakes === stakes && joined.owners === owners) return joined.out;
   const ranks = statements ? magicRanks(rows.map((r) => ({ symbol: r.entry.symbol, sector: r.entry.sector, marketCap: r.fundamentals?.marketCap, last: statements[r.entry.symbol]?.at(-1) }))) : null;
   const out = rows.map((r) => {
     const years = statements?.[r.entry.symbol];
     return {
       ...r,
-      metrics: years ? { ...companyMetrics(years, r.fundamentals, r.entry.sector), magic: ranks?.get(r.entry.symbol) ?? null } : null,
+      metrics: years ? { ...companyMetrics(years, r.fundamentals, r.entry.sector, filed[r.entry.symbol]), magic: ranks?.get(r.entry.symbol) ?? null } : null,
       outlook: outlooks[r.entry.symbol] ?? null,
+      promoters: promoterNet(stakes[r.entry.symbol], owners[r.entry.symbol]),
     };
   });
-  joined = { rows, statements, outlooks, out };
+  joined = { rows, statements, outlooks, stakes, owners, out };
   return out;
 }
 
@@ -139,7 +150,7 @@ async function loadRows(): Promise<UniverseRow[]> {
     // Jitter the soft-TTL so many concurrent SSR calls don't all trigger a
     // rebuild at the same second (thundering herd on Yahoo + Redis).
     const softExpiry = SOFT_TTL_MS + Math.floor(Math.random() * SOFT_TTL_JITTER_MS);
-    if (age > softExpiry) {
+    if (age > softExpiry && !(complete(envelope.rows) && sinceLastClose(envelope.builtAt))) {
       startRebuild().catch(() => {});
     }
     return envelope.rows;
@@ -147,6 +158,9 @@ async function loadRows(): Promise<UniverseRow[]> {
 
   return waitForBuildOrEmpty();
 }
+
+/** A rebuild that ran out of time is saved as stale, so the next one picks up what is missing. */
+const complete = (rows: UniverseRow[]) => rows.filter((r) => r.fundamentals).length > rows.length * 0.9;
 
 async function waitForBuildOrEmpty(): Promise<UniverseRow[]> {
   const build = startRebuild();

@@ -1,6 +1,5 @@
 import { PortfolioDoctor } from "@/components/doctor/PortfolioDoctor";
 import { PageFooter } from "@/components/PageFooter";
-import { Stethoscope } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Portfolio Doctor: Find Weak Spots in Your Holdings",
   description:
-    "Drop a screenshot from Zerodha, Groww, Upstox or Angel One — get a brutally honest, AI-powered diagnosis of your portfolio's risks and concentration in 12 seconds.",
+    "Add a screenshot or file from Zerodha, Groww, Upstox or Angel One and see where your portfolio is concentrated, tilted or weak, in plain words.",
   alternates: { canonical: "/tools/doctor" },
 };
 
@@ -22,7 +21,7 @@ export default function DoctorPage() {
               Portfolio Doctor
             </h1>
             <p className="mt-1 text-sm t-mid">
-              Upload a screenshot or CSV of your holdings. It looks for heavy concentration, sector tilt and weak spots, and explains them in plain English.
+              Add a screenshot or file of your holdings. It looks for too much in one place and for weak companies, and explains both in plain words.
             </p>
           </div>
         </div>
@@ -30,7 +29,7 @@ export default function DoctorPage() {
 
       <PortfolioDoctor />
 
-      <PageFooter kind="market" page="doctor" />
+      <PageFooter page="doctor" />
     </AppShell>
   );
 }

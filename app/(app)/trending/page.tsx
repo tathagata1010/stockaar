@@ -10,13 +10,14 @@ import { InPageSearch } from "@/components/InPageSearch";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
 import { LiveDot } from "@/components/anim/LiveDot";
 import { PageFooter } from "@/components/PageFooter";
+import { MoreItems } from "@/components/ui/More";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 export const metadata = {
   title: "Trending Indian Stocks: Most Talked About on Reddit and in the News",
-  description: "Most searched and discussed Indian stocks right now, ranked by retail interest and momentum.",
+  description: "The most discussed Indian stocks right now, counted from Reddit posts and news headlines.",
   alternates: { canonical: "/trending" },
 };
 
@@ -45,7 +46,7 @@ export default function TrendingPage(props: { searchParams: Promise<{ q?: string
         <Suspense fallback={<BuzzGridSkeleton />}>
           <BuzzGrid searchParamsPromise={props.searchParams} />
         </Suspense>
-        <PageFooter kind="trending" page="trending" />
+        <PageFooter page="trending" />
       </div>
     </AppShell>
   );
@@ -67,11 +68,12 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
   ]);
   const query = (sp.q ?? "").trim();
   const filtered = filterBuzz(items, query);
+  const most = Math.max(...items.map((it) => it.mentions + it.newsCount), 1);
 
   if (!items.length) {
     return (
-      <div className="surface p-8 text-center t-body t-muted">
-        Feed is quiet right now. Check back in a few minutes.
+      <div className="card p-8 text-center text-sm t-muted">
+        Nothing stands out right now. Check back in a few minutes.
       </div>
     );
   }
@@ -79,16 +81,13 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
   return (
     <>
       <div className="max-w-xl">
-        <InPageSearch placeholder="Filter trending tickers by symbol, name or sector…" />
+        <InPageSearch placeholder="Filter by name or sector" />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 t-caption t-muted">
         <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          
-          Scanned <span className="font-semibold text-fg">{sampleSize}</span> Reddit posts ·{" "}
-          <span className="font-semibold text-fg">{newsSample}</span> news headlines · showing{" "}
-          <span className="font-semibold text-fg">{filtered.length}</span>
-          {query && <> of <span className="font-semibold text-fg">{items.length}</span></>} stocks
+          Counted from {[sampleSize && `${sampleSize} Reddit posts`, newsSample && `${newsSample} news headlines`].filter(Boolean).join(" and ")}.
+          {query && ` ${filtered.length} of ${items.length} stocks match.`}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="h-3.5 w-3.5" /> Updated {timeAgo(builtAt)}
@@ -96,15 +95,15 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
       </div>
 
       {filtered.length === 0 ? (
-        <EmptySearchResult query={query} noun="trending tickers" suggestions={["RELIANCE", "TCS", "INFY"]} />
+        <EmptySearchResult query={query} noun="stocks" suggestions={["RELIANCE", "TCS", "INFY"]} />
       ) : (
-        <ol className="border-t border-border">
-          {filtered.map((it) => <BuzzRow key={it.entry.symbol} item={it} rank={items.indexOf(it) + 1} />)}
-        </ol>
+        <MoreItems key={query} first={10} className="grid gap-4 lg:grid-cols-2">
+          {filtered.map((it) => <BuzzRow key={it.entry.symbol} item={it} rank={items.indexOf(it) + 1} most={most} />)}
+        </MoreItems>
       )}
 
       <p className="pt-4 t-caption">
-        Aggregated from public Reddit data. For informational purposes only. Not investment advice.
+        Counted from public posts and headlines. For informational purposes only. Not investment advice.
       </p>
     </>
   );
@@ -120,7 +119,7 @@ function filterBuzz(items: BuzzItem[], query: string): BuzzItem[] {
   );
 }
 
-function BuzzRow({ item, rank }: { item: BuzzItem; rank: number }) {
+function BuzzRow({ item, rank, most }: { item: BuzzItem; rank: number; most: number }) {
   const { entry, mentions, upvotes, posts, news, newsCount } = item;
   const counts = [
     mentions > 0 && `${mentions} ${mentions === 1 ? "post" : "posts"}, ${compact(upvotes)} upvotes`,
@@ -129,16 +128,17 @@ function BuzzRow({ item, rank }: { item: BuzzItem; rank: number }) {
   const link = "block truncate py-0.5 text-sm t-mid hover:text-fg hover:underline";
 
   return (
-    <li className="grid gap-x-8 gap-y-2 border-b border-hairline py-4 md:grid-cols-[300px_minmax(0,1fr)]">
-      <div className="flex items-start gap-3">
-        <span className="w-6 pt-1 text-right text-sm tabular-nums t-muted">{rank}</span>
+    <li className="card p-4 sm:p-5">
+      <div className="flex items-center gap-3">
+        <span className="w-5 text-center text-sm font-semibold tabular-nums t-muted">{rank}</span>
         <StockLogo symbol={entry.symbol} sector={entry.sector} size="sm" />
-        <div className="min-w-0">
-          <Link href={`/stock/${entry.symbol}`} className="block truncate font-medium hover:underline">{entry.name}</Link>
+        <div className="min-w-0 flex-1">
+          <Link prefetch={false} href={`/stock/${encodeURIComponent(entry.symbol)}`} className="block truncate font-semibold hover:underline">{entry.name}</Link>
           <p className="t-caption">{counts}</p>
         </div>
+        <span aria-hidden className="h-2 w-20 shrink-0 rounded-full bg-bg-2"><span className="bar-in block h-full rounded-full bg-d4" style={{ width: `${Math.max(4, ((mentions + newsCount) / most) * 100)}%` }} /></span>
       </div>
-      <ul className="min-w-0 pl-9 md:pl-0">
+      <ul className="mt-3 min-w-0">
         {posts.slice(0, 2).map((p) => (
           <li key={p.id}><a href={p.url} target="_blank" rel="noopener noreferrer" className={link}>{p.title} <span className="t-muted">Reddit, {timeAgo(p.createdAt)}</span></a></li>
         ))}
@@ -152,7 +152,7 @@ function BuzzRow({ item, rank }: { item: BuzzItem; rank: number }) {
 
 function BuzzGridSkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-2">
       {Array.from({ length: 9 }).map((_, i) => (
         <Skeleton key={i} className="h-72" />
       ))}

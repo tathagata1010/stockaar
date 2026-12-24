@@ -24,8 +24,9 @@ export function formatINR(n: number): string {
 
 export function formatPct(n: number): string {
   if (!isFinite(n)) return "—";
-  const sign = n > 0 ? "+" : "";
-  return `${sign}${n.toFixed(2)}%`;
+  // Nothing is "-0.00%": a move too small to show is no move.
+  const v = Math.abs(n) < 0.005 ? 0 : n;
+  return `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
 export function formatCompactINR(n: number): string {

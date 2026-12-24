@@ -2,7 +2,9 @@
 // figure can be checked against the statements shown on the stock page.
 import type { Fundamentals } from "./fundamentals";
 import type { Sector } from "./nse-symbols";
+import type { Filed } from "./filed-results";
 import { growthPricedIn } from "./priced-in";
+import { accountChecks, flagsOf } from "./red-flags";
 import type { YearFigures } from "./statements";
 
 export type CompanyMetrics = {
@@ -29,6 +31,8 @@ export type CompanyMetrics = {
   implied: number | null;
   /** Place in the Magic Formula ranking, 1 is best. */
   magic: number | null;
+  /** How many accounting checks raised a flag. Null when they could not be run. */
+  flags: number | null;
 };
 
 const has = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
@@ -44,6 +48,12 @@ function threeYears(years: YearFigures[]): [YearFigures, YearFigures] | null {
 
 const yearly = (from: number | undefined, to: number | undefined) => (has(from) && has(to) && from > 0 && to > 0 ? ((to / from) ** (1 / 3) - 1) * 100 : null);
 const change = (from: number | undefined, to: number | undefined) => (has(from) && has(to) && from > 0 ? (to / from - 1) * 100 : null);
+
+/** A share count that exactly doubled, or grew five or ten times, was split. Nobody bought new shares. */
+const wasSplit = (years: YearFigures[]) => years.slice(1).some((y, i) => {
+  const times = has(y.shares) && has(years[i].shares) && years[i].shares! > 0 ? y.shares / years[i].shares! : 1;
+  return times > 1.9 && Math.abs(times - Math.round(times)) < 0.01;
+});
 
 export type HealthTest = { question: string; pass: boolean; detail: string };
 
@@ -75,7 +85,7 @@ export function healthTests(years: YearFigures[], lender: boolean): HealthTest[]
   return known.length === 9 ? known : null;
 }
 
-export function companyMetrics(raw: YearFigures[], f: Fundamentals | null, sector: Sector): CompanyMetrics {
+export function companyMetrics(raw: YearFigures[], f: Fundamentals | null, sector: Sector, filed?: Filed): CompanyMetrics {
   const lender = isLender(sector);
   const years = withSales(raw, f);
   const last = years[years.length - 1];
@@ -87,6 +97,7 @@ export function companyMetrics(raw: YearFigures[], f: Fundamentals | null, secto
   const fcf = sum("fcf");
   const value = has(f?.marketCap) ? f!.marketCap! / 1e7 : null;
   const tests = healthTests(years, lender);
+  const checks = accountChecks(years, filed, lender);
   const used = has(last?.assets) && has(last?.cl) ? last!.assets - last!.cl : null;
   return {
     fscore: tests ? tests.filter((t) => t.pass).length : null,
@@ -97,10 +108,11 @@ export function companyMetrics(raw: YearFigures[], f: Fundamentals | null, secto
     cash: lender || !has(ocf) || !has(profit) || profit <= 0 ? null : round((ocf / profit) * 100, 0),
     fcfy: lender || !has(fcf) || !value ? null : round((fcf / 3 / value) * 100),
     debt3: lender || !span || !has(span[0].debt) || !has(span[1].equity) || span[0].debt < span[1].equity * 0.1 ? null : round(change(span[0].debt, span[1].debt), 0),
-    shares3: span ? round(change(span[0].shares, span[1].shares)) : null,
+    shares3: span && !wasSplit(years) ? round(change(span[0].shares, span[1].shares)) : null,
     steady: years.length >= 4 && years.slice(1).every((y, i) => has(y.sales) && has(y.profit) && has(years[i].sales) && has(years[i].profit) && y.sales > years[i].sales! && y.profit > years[i].profit! && years[i].profit! > 0),
     implied: round(growthPricedIn(f?.trailingPE)),
     magic: null,
+    flags: checks ? flagsOf(checks).length : null,
   };
 }
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSectorPerformance } from "@/lib/sectors";
+import { Faces, MoveBar } from "@/components/ui/Visuals";
+import { MarketTabs } from "@/components/market/MarketTabs";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { Delta, ScorePill } from "@/components/ui/StockCells";
@@ -14,7 +16,7 @@ export const revalidate = 300;
 
 export const metadata = {
   title: "NSE Sectors: Which Industries Are Moving",
-  description: "Live sector performance across the Indian market — IT, Banks, Pharma, Auto, FMCG, Energy and more. Heatmap view.",
+  description: "How each NSE sector moved today, with its best and worst stock: IT, banks, pharma, auto, FMCG, energy and more.",
   alternates: { canonical: "/sectors" },
   keywords: ["NSE sector performance", "Indian market sectors", "sector heatmap India"],
 };
@@ -38,11 +40,12 @@ export default function SectorsPage() {
         </div>
       </section>
 
+      <MarketTabs active="sectors" />
       <Suspense fallback={<SectorsGridSkeleton />}>
         <SectorsGrid />
       </Suspense>
 
-      <PageFooter kind="market" page="sectors" />
+      <PageFooter page="sectors" />
     </AppShell>
   );
 }
@@ -67,8 +70,9 @@ function HeroStatsSkeleton() {
 async function SectorsGrid() {
   const sectors = await getSectorPerformance();
   if (!sectors.length) return <Preparing what="sectors" />;
+  const most = Math.max(...sectors.map((s) => Math.abs(s.avgChangePct)), 0.01);
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto card">
       <table className="data-table">
         <thead>
           <tr>
@@ -79,8 +83,8 @@ async function SectorsGrid() {
         <tbody>
           {sectors.map((s) => (
             <tr key={s.sector}>
-              <td><Link href={`/sectors/${encodeURIComponent(s.sector)}`} className="font-medium hover:underline">{s.sector}</Link></td>
-              <td><Delta value={s.avgChangePct} /></td>
+              <td><Link href={`/sectors/${encodeURIComponent(s.sector)}`} className="flex items-center gap-3 font-medium hover:underline"><Faces symbols={[...s.rows].sort((a, b) => (b.fundamentals?.marketCap ?? 0) - (a.fundamentals?.marketCap ?? 0)).slice(0, 3).map((r) => r.entry.symbol)} className="w-[72px]" />{s.sector}</Link></td>
+              <td><span className="flex items-center justify-end gap-3"><MoveBar value={s.avgChangePct} most={most} className="hidden w-28 sm:block" /><Delta value={s.avgChangePct} className="w-16 font-medium" /></span></td>
               <td><Mover row={s.topGainer} /></td>
               <td><Mover row={s.topLoser} /></td>
               <td><ScorePill score={s.avgScore === null ? null : Math.round(s.avgScore)} /></td>
@@ -115,5 +119,5 @@ function SectorsGridSkeleton() {
 
 
 function SectionSkeleton({ h = 256, w }: { h?: number; w?: number }) {
-  return <div className="shimmer rounded-2xl" style={{ height: h, width: w }} />;
+  return <div className="shimmer rounded-lg" style={{ height: h, width: w }} />;
 }

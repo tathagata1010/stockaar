@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { MarketMap, type MapStock } from "@/components/charts/MarketMap";
+import { MarketTabs } from "@/components/market/MarketTabs";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
@@ -21,8 +22,9 @@ export default function MapPage() {
         <h1 className="t-hero">Market map</h1>
         <p className="mt-1 text-sm t-mid">Each box is a company. Bigger boxes are worth more, and deeper colours moved more.</p>
       </div>
+      <MarketTabs active="map" />
       <Suspense fallback={<div className="h-[720px] rounded-lg shimmer" />}><Body /></Suspense>
-      <PageFooter kind="market" page="map" />
+      <PageFooter page="map" />
     </main>
   );
 }

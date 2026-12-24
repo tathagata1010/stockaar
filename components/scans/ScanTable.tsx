@@ -15,7 +15,7 @@ import { STAGES } from "@/lib/screen";
 import { toast } from "@/lib/toast";
 import { cn, formatCompactINR, formatINR } from "@/lib/utils";
 
-export type NumKey = "m" | "c" | "p" | "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ry" | "ey" | "deb" | "hi" | "sc" | "fs" | "rc" | "cf" | "fy" | "s3" | "p3" | "mf" | "ig";
+export type NumKey = "m" | "c" | "p" | "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ry" | "ey" | "deb" | "hi" | "sc" | "fs" | "rc" | "cf" | "fy" | "s3" | "p3" | "mf" | "ig" | "pb" | "dl" | "dk";
 export type ColumnId = NumKey | "sp" | "qp" | "stage" | "q" | "ol";
 type Column = { label: string; help?: string; render: (r: ScanRow) => React.ReactNode; sort?: NumKey; text?: (r: ScanRow) => string | number | null };
 
@@ -36,6 +36,8 @@ const COLUMNS: Record<ColumnId, Column> = {
   r1y: { label: "1 year", render: (r) => <Delta value={r.r1y} /> },
   hi: { label: "Below high", help: "How far the price is under its one-year high", render: (r) => ratio(r.hi, "%") },
   vol: { label: "Volume vs usual", render: (r) => ratio(r.vol, "x") },
+  dl: { label: "Delivery", help: "Percent of the day's trading that buyers kept overnight", render: (r) => (r.dl === null ? "—" : `${r.dl}%`) },
+  dk: { label: "Kept vs usual", help: "Money taken for delivery against the average of the 20 sessions before", render: (r) => ratio(r.dk, "x") },
   rsi: { label: "RSI", render: (r) => ratio(r.rsi) },
   q: { label: "Quarter", render: (r) => quarterName(r.q), text: (r) => r.q },
   ry: { label: "Sales growth", help: "Latest quarter against the same quarter last year", render: (r) => <Growth value={r.ry} /> },
@@ -54,11 +56,12 @@ const COLUMNS: Record<ColumnId, Column> = {
   s3: { label: "Sales, 3 years", help: "Sales growth a year over three years", render: (r) => <Growth value={r.s3} /> },
   p3: { label: "Profit, 3 years", help: "Profit growth a year over three years", render: (r) => <Growth value={r.p3} /> },
   ig: { label: "Growth priced in", help: "Profit growth a year the price assumes, for ten years", render: (r) => ratio(r.ig, "%") },
+  pb: { label: "Promoters", help: "Percent of the company promoters bought on the exchange in six months, less what they sold", render: (r) => (r.pb === null ? "—" : `${r.pb > 0 ? "+" : r.pb < 0 ? "−" : ""}${Math.abs(r.pb).toFixed(2)}%`) },
   mf: { label: "Magic place", help: "Place in the Magic Formula ranking", render: (r) => r.mf ?? "—" },
   mc: { label: "Market cap", render: (r) => (r.mc === null ? "—" : formatCompactINR(r.mc)) },
 };
 const ALL_COLUMNS = Object.keys(COLUMNS) as ColumnId[];
-const SORTABLE = new Set<ColumnId>(["m", "c", "p", "d", "r1m", "r3m", "r6m", "r1y", "pe", "mc", "vol", "rsi", "roe", "dy", "st", "ry", "ey", "deb", "hi", "sc", "fs", "rc", "cf", "fy", "s3", "p3", "mf", "ig"]);
+const SORTABLE = new Set<ColumnId>(["m", "c", "p", "d", "r1m", "r3m", "r6m", "r1y", "pe", "mc", "vol", "rsi", "roe", "dy", "st", "ry", "ey", "deb", "hi", "sc", "fs", "rc", "cf", "fy", "s3", "p3", "mf", "ig", "pb"]);
 
 const CAPS = [
   { id: "all", label: "Any size", test: () => true },
@@ -67,7 +70,8 @@ const CAPS = [
   { id: "small", label: "Small (under ₹10,000 Cr)", test: (mc: number) => mc > 0 && mc < 10_000e7 },
 ];
 
-const PAGE = 50;
+/** A screenful first, then more on request. */
+const FIRST = 12, STEP = 38;
 const control = "h-9 rounded-md border border-border bg-card px-2.5 text-sm outline-none focus:border-brand";
 
 export function ScanTable({
@@ -101,7 +105,7 @@ export function ScanTable({
   const isNew = useMemo(() => new Set(fresh), [fresh]);
   const [sector, setSector] = useState("all");
   const [cap, setCap] = useState("all");
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(FIRST);
 
   // Column choices are remembered per kind of table, on this device only.
   const storageKey = `stockaar:columns:${columns.join(",")}`;
@@ -171,7 +175,7 @@ export function ScanTable({
           <div className="ml-auto flex gap-2">
             <details className="group relative">
               <summary className="btn-ghost cursor-pointer list-none"><Columns3 className="h-4 w-4" /> Columns</summary>
-              <fieldset className="absolute right-0 z-20 mt-1 grid w-[min(22rem,90vw)] grid-cols-2 gap-x-3 rounded-lg border border-border bg-card p-3 shadow-e4">
+              <fieldset className="absolute right-0 z-20 mt-1 grid w-[min(22rem,90vw)] grid-cols-2 gap-x-3 card bg-card p-3 shadow-e4">
                 <legend className="sr-only">Choose columns</legend>
                 {ALL_COLUMNS.map((c) => (
                   <label key={c} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
@@ -187,7 +191,7 @@ export function ScanTable({
           </div>
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto card">
         <table className="data-table">
           <thead>
             <tr>
@@ -235,7 +239,7 @@ export function ScanTable({
         {!shown.length && <p className="p-6 text-sm t-muted">{rows.length ? "No stocks match these filters." : empty}</p>}
       </div>
       {shown.length > limit && (
-        <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="btn-ghost mt-3">
+        <button type="button" onClick={() => setLimit((l) => l + STEP)} className="btn-ghost mt-3">
           Show more ({shown.length - limit} left)
         </button>
       )}

@@ -25,16 +25,16 @@ export default async function PricedInPage({ searchParams }: { searchParams: Pro
         <p className="mt-1 text-sm t-mid">Every share price is a bet on future profit. This works out how big that bet is, so you can judge whether it sounds possible. Analysts call it a reverse DCF.</p>
       </div>
       <div className="max-w-md"><PricedInPicker current={entry.symbol} /></div>
-      <section className="mt-8">
+      <section className="card mt-4 p-4 sm:p-6">
         <h2 className="mb-4 t-h2"><Link href={`/stock/${entry.symbol}`} className="underline-offset-4 hover:underline">{entry.name}</Link></h2>
         <Suspense key={entry.symbol} fallback={<div className="h-64 rounded-lg shimmer" />}><Answer symbol={entry.symbol} name={entry.name} /></Suspense>
       </section>
-      <section className="mt-12 max-w-2xl">
-        <h2 className="t-h2">Find companies where little is expected</h2>
+      <section className="card mt-4 p-4 sm:p-6">
+        <h2 className="t-h3">Find companies where little is expected</h2>
         <p className="mt-1 text-sm t-mid">A low bar is easier to clear, but sometimes the bar is low for a good reason.</p>
         <Link href="/screener?impliedMax=8&profit3Min=12&roceMin=15" className="btn-ghost mt-4">See companies growing faster than their price assumes</Link>
       </section>
-      <PageFooter kind="market" page="priced-in" />
+      <PageFooter page="priced-in" />
     </main>
   );
 }

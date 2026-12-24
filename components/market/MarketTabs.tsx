@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { Activity, BadgeIndianRupee, Gauge, Grid2x2, Landmark, LayoutGrid, Layers, List, PackageCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { id: "market", href: "/market", label: "Health", icon: Activity },
+  { id: "mood", href: "/mood", label: "Mood", icon: Gauge },
+  { id: "rotation", href: "/rotation", label: "Rotation", icon: Grid2x2 },
+  { id: "valuation", href: "/valuation", label: "Valuation", icon: BadgeIndianRupee },
+  { id: "indices", href: "/indices", label: "Indices", icon: List },
+  { id: "volume", href: "/volume", label: "Volume and delivery", icon: PackageCheck },
+  { id: "map", href: "/map", label: "Map", icon: LayoutGrid },
+  { id: "sectors", href: "/sectors", label: "Sectors", icon: Layers },
+  { id: "etfs", href: "/etfs", label: "ETFs", icon: Landmark },
+] as const;
+export type MarketTab = (typeof TABS)[number]["id"];
+
+/** The pages that read the whole market, one tap apart. */
+export function MarketTabs({ active }: { active: MarketTab }) {
+  return (
+    <nav aria-label="Market pages" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+      <ul className="flex w-max gap-1.5">
+        {TABS.map(({ id, href, label, icon: Icon }) => (
+          <li key={id}>
+            <Link href={href} aria-current={id === active ? "page" : undefined}
+              className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors", id === active ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:border-border-strong hover:text-fg")}>
+              <Icon aria-hidden className="h-4 w-4" />{label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

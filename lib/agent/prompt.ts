@@ -45,7 +45,7 @@ export function buildSystemMessage(opts: {
 
 \`get_quote\`, \`get_fundamentals\`, \`get_scorecard\`, \`get_news\` (materialOnly=true), \`get_guidance\`, \`get_history_stats\` (1y), \`get_inst_flows\`, \`get_peers\`.
 
-Add when relevant: \`get_technicals\`, \`get_ai_brief\`, \`get_reddit_buzz\`, \`get_corporate_actions\`, \`get_shareholding\`.
+Add when relevant: \`get_technicals\`, \`get_ai_brief\`, \`get_reddit_buzz\`, \`get_corporate_actions\`, \`get_shareholding\` (who owns it), \`get_business_and_accounts\` (segments, red flags).
 
 ## Community edge (use aggressively for depth)
 

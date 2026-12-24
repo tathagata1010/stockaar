@@ -34,6 +34,10 @@ export type GlanceInput = {
   outlook: Outlook | null | undefined;
   call: Concall | null | undefined;
   changes?: { raised: number; cut: number };
+  /** The newest call filing when there is no summary, such as a recording. */
+  callHeld?: { at: string; transcript: boolean } | null;
+  /** What another filing to investors said, for companies with no call. */
+  told?: { kind: string; at: string; gist: string } | null;
   lender: boolean;
   /** P/E of each same-industry peer with one, and the name of the group. */
   peers: { pe: number[]; group: string } | null;
@@ -114,6 +118,10 @@ export function atAGlance(i: GlanceInput): Answer[] {
       parts.push(`The price assumes profit grows ${pct(m.implied)} a year; it grew ${pct(m.profit3)} over three years.`);
       good = m.implied <= m.profit3 ? true : m.implied > Math.max(m.profit3 * 1.5, m.profit3 + 8) ? false : undefined;
     }
+    // Past growth cannot excuse any price: nothing keeps growing fast enough for a P/E this far above its peers.
+    const usual = i.peers && i.peers.pe.length >= 3 ? median(i.peers.pe) : null;
+    if (pe !== null && (pe > 100 || (usual !== null && pe > 40 && pe > usual * 3))) good = false;
+    else if (good && pe !== null && usual !== null && pe > usual * 1.5) good = undefined;
     out.push({
       question: "Is the price high?",
       answer: parts.join(" "),
@@ -126,7 +134,10 @@ export function atAGlance(i: GlanceInput): Answer[] {
   // 4. What did management say last?
   {
     const { call, outlook, changes } = i;
-    let answer = "We have not found a recent earnings call for this company.";
+    let answer = i.callHeld
+      ? `Held an earnings call around ${new Date(i.callHeld.at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}. ${i.callHeld.transcript ? "The transcript is out, but we have not summarised it yet." : "We have the recording but not the transcript yet, so there is no summary."}`
+      : i.told ? `No earnings call found. Its ${i.told.kind.toLowerCase()} of ${new Date(i.told.at).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })} said: ${i.told.gist}`
+      : "No earnings call filing found in the past few months.";
     let good: boolean | undefined;
     if (call || outlook) {
       const tone = outlook?.view ? `${outlook.view[0].toUpperCase()}${outlook.view.slice(1)} on the outlook.` : "";
@@ -154,7 +165,7 @@ export function atAGlance(i: GlanceInput): Answer[] {
       question: "How is the share price doing?",
       answer: parts.join(" ") || "Too new to rate.",
       good: num(t.strength) ? (t.strength >= 60 && t.stage === "rising" ? true : t.strength < 30 || t.stage === "falling" ? false : undefined) : undefined,
-      href: "#overview",
+      href: "#price",
       visual: t.spark?.length >= 3 ? { kind: "spark", values: t.spark } : undefined,
     });
   }
@@ -164,7 +175,7 @@ export function atAGlance(i: GlanceInput): Answer[] {
     const de = num(f?.debtToEquity) ? f.debtToEquity : null;
     const cover = num(m?.icov) ? m.icov : null;
     let answer = de === null ? "Debt not reported." : de < 1 ? "Owes almost nothing." : `Owes ₹${Math.round(de).toLocaleString("en-IN")} for every ₹100 of shareholders' money.`;
-    if (cover !== null && de !== null && de >= 1) answer += cover > 999 ? "" : ` Operating profit covers interest ${cover.toFixed(cover < 10 ? 1 : 0)} times.`;
+    if (cover !== null && de !== null && de >= 1) answer += cover > 999 ? "" : cover <= 0 ? " There is no operating profit to pay the interest from." : ` Operating profit covers interest ${cover.toFixed(cover < 10 ? 1 : 0)} times.`;
     out.push({
       question: "Does it owe too much?",
       answer,

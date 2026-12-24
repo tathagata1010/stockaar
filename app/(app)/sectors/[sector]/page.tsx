@@ -2,13 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getSector } from "@/lib/sectors";
-import { ALL_SECTORS, type Sector } from "@/lib/nse-symbols";
+import { ALL_SECTORS, NSE_SYMBOLS, type Sector } from "@/lib/nse-symbols";
+import { asOfLabel, getScanData } from "@/lib/scan-data";
+import { GroupPicture } from "@/components/scans/GroupPicture";
+import { ScanTable } from "@/components/scans/ScanTable";
 import { Preparing } from "@/components/scans/Preparing";
 import { StockTable } from "@/components/StockTable";
 import { PageFooter } from "@/components/PageFooter";
 import { Delta } from "@/components/ui/StockCells";
 import { formatCompactINR } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
@@ -28,15 +30,11 @@ export default async function SectorDetailPage(
 
   return (
     <main>
-      <Link href="/sectors" className="mb-4 inline-flex items-center gap-1.5 t-caption t-muted hover:text-brand">
-        <ArrowLeft className="h-3.5 w-3.5" />
-        All sectors
-      </Link>
-
       <section className="page-head">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="t-hero">
+            <Link href="/sectors" className="text-sm t-muted hover:text-fg hover:underline">All sectors</Link>
+            <h1 className="mt-1 t-hero">
               {decoded} stocks
             </h1>
             <Suspense fallback={<div className="mt-3 h-4 w-64 shimmer rounded" />}>
@@ -49,14 +47,14 @@ export default async function SectorDetailPage(
         </div>
       </section>
 
-      <section className="mt-8">
+      <section>
         <h2 className="sr-only">All {decoded} stocks</h2>
         <Suspense fallback={<SectionSkeleton h={400} />}>
           <SectorTable sector={decoded} />
         </Suspense>
       </section>
 
-      <PageFooter kind="sector" page="sectors" sector={decoded} />
+      <PageFooter page="sectors" />
     </main>
   );
 }
@@ -92,6 +90,18 @@ function HeroStatsSkeleton() {
 }
 
 async function SectorTable({ sector }: { sector: Sector }) {
+  const scans = await getScanData().catch(() => null);
+  const symbols = NSE_SYMBOLS.filter((s) => s.sector === sector && s.exchange === "NSE").map((s) => s.symbol), known = symbols.flatMap((s) => scans?.results.rows[s] ?? []);
+  if (scans && known.length) {
+    return (
+      <>
+        <GroupPicture name={sector} symbols={symbols} data={scans} upbeatHref={`/screener?sector=${encodeURIComponent(sector)}&outlook=upbeat`} />
+        <h2 className="mb-3 mt-10 t-h2">The companies</h2>
+        <ScanTable rows={known} columns={["sp", "st", "p", "d", "r3m", "r1y", "ey", "pe", "sc", "mc"]} sortBy="mc" filename={`${sector.toLowerCase()}-stocks`} />
+        <p className="mt-3 t-caption">Prices up to {asOfLabel(scans.snap.asOf)}.</p>
+      </>
+    );
+  }
   const data = await getSector(sector);
   if (!data) return <Preparing what="stocks" />;
   const rows = [...data.rows].sort((a, b) => (b.fundamentals?.marketCap ?? 0) - (a.fundamentals?.marketCap ?? 0));
@@ -99,5 +109,5 @@ async function SectorTable({ sector }: { sector: Sector }) {
 }
 
 function SectionSkeleton({ h = 256, w }: { h?: number; w?: number }) {
-  return <div className="shimmer rounded-2xl" style={{ height: h, width: w }} />;
+  return <div className="shimmer rounded-lg" style={{ height: h, width: w }} />;
 }

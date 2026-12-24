@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { AIBrief } from "@/components/AIBrief";
 import { useSession } from "@/components/useSession";
 import type { AIBrief as Brief } from "@/lib/ai-brief";
-import { cn } from "@/lib/utils";
 
 // The AI summary is for signed-in people, so it is fetched in the browser and the rest of
 // the stock page can be cached for everyone. The main block and the side card share one
@@ -41,7 +40,7 @@ export function AIBriefBlock({ symbol, exchange }: { symbol: string; exchange: "
   if (!ready) return <div className="h-40 rounded-lg shimmer" />;
   if (!allowed) {
     return (
-      <div className="surface p-6">
+      <div className="card p-4 sm:p-5">
         <p className="t-body t-mid">The AI brief summarises recent news and the main positives and risks for {symbol}. It is free with an account.</p>
         <Link href={`/auth/login?next=${encodeURIComponent(`/stock/${symbol}`)}`} className="btn-brand mt-4 inline-flex">Sign in to read it</Link>
       </div>
@@ -57,23 +56,10 @@ export function AIBriefTeaser({ symbol, exchange }: { symbol: string; exchange: 
   if (!allowed || brief === undefined) return null;
   const line = brief?.takeaway || brief?.summary || "";
   return (
-    <a href="#ai-brief" className="surface group relative block overflow-hidden p-3.5 shadow-soft">
-      <div className="mb-2 text-sm font-semibold text-fg group-hover:underline">AI summary</div>
-      {line ? (
-        <>
-          <p className="line-clamp-3 text-xs leading-snug text-fg">{line}</p>
-          {brief?.riskLevel && (
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
-              <span>Risk</span>
-              <span className={cn("chip text-[11px]", brief.riskLevel === "Low" && "chip-accent", brief.riskLevel === "Medium" && "chip-warning", brief.riskLevel === "High" && "chip-danger")}>{brief.riskLevel}</span>
-              {brief.horizon && <span className="chip text-[11px]">{brief.horizon}-term</span>}
-            </div>
-          )}
-          <div className="mt-2 text-[11px] font-semibold text-brand">Read full brief →</div>
-        </>
-      ) : (
-        <div className="text-xs text-muted">AI Brief not generated yet.</div>
-      )}
+    <a href="#ai-brief" className="card block p-4">
+      <span className="flex items-center justify-between gap-2 text-sm font-semibold">AI summary{brief?.riskLevel && <span className="chip font-medium">{brief.riskLevel} risk</span>}</span>
+      <span className="mt-1.5 line-clamp-3 text-xs leading-snug t-mid">{line || "Not written yet for this stock."}</span>
+      {line && <span className="mt-2 block text-xs underline underline-offset-4">Read the rest</span>}
     </a>
   );
 }

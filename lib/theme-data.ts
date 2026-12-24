@@ -2,8 +2,9 @@ import type { ScanResults, ScanRow } from "./scans";
 import type { TechnicalSnapshot } from "./technical-universe";
 import type { Theme } from "./themes";
 
-export type ThemeStats = {
-  theme: Theme;
+/** One group's figures. `theme` is whatever was asked about, so lists keep their names. */
+export type ThemeStats<T = Theme> = {
+  theme: T;
   rows: ScanRow[];
   r1m: number | null; r3m: number | null; r1y: number | null;
   /** Share of its companies in a rising trend. */
@@ -14,7 +15,7 @@ export type ThemeStats = {
 const mean = (v: (number | null)[]) => { const k = v.filter((x): x is number => x !== null); return k.length ? k.reduce((a, b) => a + b, 0) / k.length : null; };
 
 /** Every company counts the same, so one giant cannot speak for the whole theme. */
-export function themeStats(theme: Theme, results: ScanResults): ThemeStats {
+export function themeStats<T extends Pick<Theme, "symbols">>(theme: T, results: ScanResults): ThemeStats<T> {
   const rows = theme.symbols.flatMap((s) => results.rows[s] ?? []);
   return {
     theme, rows,

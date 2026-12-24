@@ -6,9 +6,12 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DISCOVER, PRIMARY, TOOLS, activeHref, type NavItem } from "@/components/nav-items";
+import { MENU, PRIMARY, activeHref, type NavGroup } from "@/components/nav-items";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { signOut } from "@/app/auth/actions";
+import { LOOKS } from "@/components/desk/looks";
+import { FEATURES } from "@/lib/journeys";
+import { favourites, readUsage } from "@/lib/usage";
 
 export function MobileNavDrawer({ email, onClose }: { email: string | null; onClose: () => void }) {
   const pathname = usePathname();
@@ -32,9 +35,11 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
   }, [pathname, onClose]);
 
   const active = activeHref(pathname);
+  // The menu opens on a tap, so this runs in the browser only.
+  const mine: NavGroup = { title: "You use these most", tint: "--mark", items: favourites(readUsage()).slice(0, 4).map((id) => ({ href: FEATURES.find((f) => f.id === id)!.href, label: LOOKS[id].name, icon: LOOKS[id].icon })) };
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[85] overflow-y-auto bg-bg lg:hidden">
+    <div role="dialog" aria-modal="true" aria-label="Menu" className="sheet-in fixed inset-0 z-[85] overflow-y-auto overscroll-contain bg-bg lg:hidden">
       <div className="sticky top-0 flex h-14 items-center justify-between border-b border-border bg-bg px-4">
         <span className="font-semibold">Menu</span>
         <span className="flex items-center gap-1">
@@ -45,9 +50,9 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
         </span>
       </div>
       <div className="space-y-6 p-4 pb-10">
-        <Group label="Main" items={PRIMARY} active={active} />
-        <Group label="Markets" items={DISCOVER} active={active} />
-        <Group label="Tools" items={TOOLS} active={active} />
+        {mine.items.length > 1 && <Group group={mine} active={active} />}
+        <Group group={{ title: "Main", tint: "--brand", items: PRIMARY }} active={active} />
+        {MENU.map((g) => <Group key={g.title} group={g} active={active} />)}
         {email ? (
           <div className="border-t border-border pt-4">
             <p className="truncate text-sm">{email}</p>
@@ -70,18 +75,19 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
   );
 }
 
-function Group({ label, items, active }: { label: string; items: NavItem[]; active: string | null }) {
+function Group({ group: { title, tint, items }, active }: { group: NavGroup; active: string | null }) {
   return (
-    <section>
-      <h2 className="t-label">{label}</h2>
+    <section style={{ ["--tint" as string]: `var(${tint})` }}>
+      <h2 className="t-label">{title}</h2>
       <ul className="mt-1 grid grid-cols-2 gap-x-4">
         {items.map((i) => (
           <li key={i.href}>
             <Link
               href={i.href}
               aria-current={active === i.href ? "page" : undefined}
-              className={cn("flex min-h-11 items-center border-b border-hairline text-sm", active === i.href && "font-semibold")}
+              className={cn("flex min-h-12 items-center gap-2.5 border-b border-hairline text-sm", active === i.href && "font-semibold")}
             >
+              {i.icon && <span aria-hidden className="icon-tile !h-8 !w-8 !rounded-lg"><i.icon className="h-4 w-4" /></span>}
               {i.label}
             </Link>
           </li>

@@ -20,7 +20,7 @@ export default function ReaderLoading() {
           </div>
         </aside>
         <main className="min-w-0">
-          <article className="overflow-hidden rounded-2xl border border-border bg-card">
+          <article className="overflow-hidden card ">
             <div className="h-[240px] w-full animate-pulse bg-white/5 sm:h-[320px]" />
             <div className="space-y-4 p-5 sm:p-8">
               <div className="h-8 w-4/5 animate-pulse rounded bg-white/10" />
@@ -46,7 +46,7 @@ export default function ReaderLoading() {
         </main>
         <aside className="hidden lg:block">
           <div className="flex h-full flex-col gap-4">
-            <div className="rounded-2xl border border-border bg-card/60 p-4">
+            <div className="card p-4">
               <div className="mb-3 h-3 w-32 animate-pulse rounded-full bg-white/10" />
               <div className="space-y-2">
                 <div className="h-3 w-full animate-pulse rounded bg-white/5" />
@@ -54,7 +54,7 @@ export default function ReaderLoading() {
                 <div className="h-3 w-2/3 animate-pulse rounded bg-white/5" />
               </div>
             </div>
-            <div className="flex-1 min-h-[520px] rounded-2xl border border-border bg-card/60 p-4">
+            <div className="flex-1 min-h-[520px] card p-4">
               <div className="space-y-2">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="h-3 w-full animate-pulse rounded bg-white/5" />

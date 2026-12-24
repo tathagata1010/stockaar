@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
 
 const EXAMPLES = ["Defence stocks where management expects strong growth", "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", "sasti railway stocks jinka profit badh raha hai"];
 
-type Answer = { params: Record<string, string>; rules: string[]; missing: string[] };
+type Answer = { params: Record<string, string>; rules: string[]; missing: string[]; stock?: string };
 
 /** Type a scan in plain words. The filters it picked are always shown, so nothing is hidden. */
 export function AskScan({ examples = true }: { examples?: boolean }) {
@@ -29,6 +29,7 @@ export function AskScan({ examples = true }: { examples?: boolean }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error);
       const data = body.data as Answer;
+      if (data.stock) { router.push(`/stock/${encodeURIComponent(data.stock)}`); return; }
       setAnswer(data);
       // A new question replaces the old one. Leaving earlier filters on would show an answer to something else.
       const filters = new URLSearchParams(data.params).toString();
@@ -39,6 +40,14 @@ export function AskScan({ examples = true }: { examples?: boolean }) {
       setBusy(false);
     }
   }
+
+  // The search box in the header passes a sentence on as ?ask=.
+  const asked = useRef(false);
+  useEffect(() => {
+    const words = onScreener && !asked.current && new URLSearchParams(window.location.search).get("ask");
+    if (words) { asked.current = true; void ask(words); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div>

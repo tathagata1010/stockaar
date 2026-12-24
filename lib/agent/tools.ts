@@ -15,6 +15,15 @@ import { getAIBrief } from "@/lib/ai-brief";
 import { getRedditBuzz } from "@/lib/reddit-buzz";
 import { fetchCorporateActions } from "@/lib/events";
 import { getShareholdingPattern } from "@/lib/shareholding";
+import { getOwners, type Holding } from "@/lib/owners";
+import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { getFiled } from "@/lib/filed-results";
+import { getStakes, howWords, promoterNet } from "@/lib/stake-changes";
+import { getStatements } from "@/lib/statements";
+import { segmentView } from "@/lib/segments";
+import { effectWords, getMaterials, materialsFor, moveWords } from "@/lib/materials";
+import { accountChecks } from "@/lib/red-flags";
+import { isLender, withSales } from "@/lib/company-metrics";
 import { computeSMA, computeRsiSeries } from "@/lib/technicals";
 import { PLANS, type PlanId } from "@/lib/constants";
 import { getServiceClient } from "@/lib/supabase/service";
@@ -407,24 +416,57 @@ TOOL_META.get_corporate_actions = { risk: "read" };
 
 const getShareholdingTool = tool(
   async ({ symbol }) => {
-    const s = await getShareholdingPattern(symbol);
-    if (!s) return { error: `no shareholding pattern available for ${symbol}` };
+    const [s, owners, stakes] = await Promise.all([getShareholdingPattern(symbol), getOwners(), getStakes()]);
+    const notices = Object.prototype.hasOwnProperty.call(stakes, symbol) ? stakes[symbol] : [];
+    const named = Object.prototype.hasOwnProperty.call(owners, symbol) ? owners[symbol] : undefined;
+    if (!s && !named && !notices.length) return { error: `no shareholding pattern available for ${symbol}` };
+    const row = (h: Holding) => ({ name: h.name, type: h.kind, pct: h.pct, pctQuarterEarlier: h.was });
     return {
       symbol,
-      asOnDate: s.asOnDate,
-      promoterPct: s.promoterPct,
-      publicPct: s.publicPct,
-      employeeTrustsPct: s.employeeTrustsPct,
+      ...(notices.length ? { promotersOnExchangeSixMonths: promoterNet(notices, named)?.net ?? null, recentNotices: notices.slice(0, 6).map((n) => ({ who: n.who, promoter: n.promoter, changePct: n.change, nowHoldsPct: n.after, how: howWords(n), upTo: n.on })) } : {}),
+      ...(s ? { asOnDate: s.asOnDate, promoterPct: s.promoterPct, publicPct: s.publicPct, employeeTrustsPct: s.employeeTrustsPct } : {}),
+      ...(named ? {
+        namedOwnersAsOn: named.at,
+        largestOutsiders: named.holders.filter((h) => h.kind !== "promoter").slice(0, 10).map(row),
+        largestPromoters: named.holders.filter((h) => h.kind === "promoter").slice(0, 6).map(row),
+        noLongerNamed: named.gone.slice(0, 5).map((g) => ({ name: g.name, pctQuarterEarlier: g.was })),
+        note: "Outsiders are named only from 1%. A missing earlier figure means not named then.",
+      } : {}),
     };
   },
   {
     name: "get_shareholding",
     description:
-      "Quarterly shareholding pattern for a symbol (from NSE filings): promoter / public / employee-trust split. Use for ownership questions.",
+      "Quarterly shareholding pattern for a symbol (from NSE filings): promoter / public / employee-trust split, the largest named outsiders and promoters, how each changed in a quarter, and recent notices of promoters and large holders buying or selling. Use for ownership questions.",
     schema: z.object({ symbol: SymbolField }),
   },
 );
 TOOL_META.get_shareholding = { risk: "read" };
+
+const getBusinessAndAccountsTool = tool(
+  async ({ symbol }) => {
+    const entry = NSE_SYMBOLS.find((e) => e.symbol === symbol);
+    if (!entry) return { error: `${symbol} is not covered` };
+    const [filed, statements, f] = await Promise.all([getFiled(), getStatements().catch(() => null), getFundamentals(symbol).catch(() => null)]);
+    const own = Object.prototype.hasOwnProperty.call(filed, symbol) ? filed[symbol] : undefined;
+    const segments = segmentView(own, entry.name);
+    const checks = accountChecks(withSales(statements?.[symbol] ?? [], f), own, isLender(entry.sector));
+    if (!segments && !checks) return { error: `no segment or accounts data for ${symbol}` };
+    return {
+      symbol,
+      segments: segments ? { period: segments.period, inWords: segments.words, rows: segments.rows.map((r) => ({ name: r.name, shareOfSalesPct: Math.round(r.share), growthPct: r.growth === null ? null : Math.round(r.growth), keepsPer100: r.keeps === null ? null : Number(r.keeps.toFixed(1)) })), source: own?.url ?? null } : null,
+      materials: materialsFor(symbol, await getMaterials()).map((l) => ({ material: l.material.name, move: `${moveWords(l.price)}, in rupees`, why: l.why, effect: effectWords(l.pays, l.price.m3) })),
+      accountChecks: checks ? { flagged: checks.filter((c) => c.flagged).map((c) => ({ check: c.title, found: c.found, rule: c.rule })), passed: checks.filter((c) => c.flagged === false).map((c) => c.title), note: "A flag is a question to ask, never proof that something is wrong." } : null,
+    };
+  },
+  {
+    name: "get_business_and_accounts",
+    description:
+      "Where a company's sales and profit come from by business segment (as filed with NSE), the raw material prices that affect it, and ten fixed-rule checks on its yearly accounts. Use for questions about segments, revenue mix, input costs, red flags or quality of accounts.",
+    schema: z.object({ symbol: SymbolField }),
+  },
+);
+TOOL_META.get_business_and_accounts = { risk: "read" };
 
 const SearchSourceSchema = z
   .enum(["general", "news", "x", "valuepickr", "concall", "presentation"])
@@ -657,6 +699,7 @@ export const AGENT_TOOLS = [
   getQuotesBatchTool,
   getFundamentalsTool,
   getScorecardTool,
+  getBusinessAndAccountsTool,
   getNewsTool,
   getInstFlowsTool,
   getGuidanceTool,

@@ -46,16 +46,34 @@
 - A theme or business group: one entry in `lib/themes.ts`. The page, filter, typed search, connector and sitemap follow.
 - A figure people can use in their own rule: one entry in `FIELDS` in `lib/formula.ts`.
 - What management said: never store words a model wrote. `lib/guidance/transcripts.ts` lets it pick sentence numbers only, and copies the quote from the filing.
+- Quote only management. `lib/guidance/speakers.ts` works out who is speaking on a call; an analyst's figure is often a guess or about something else, so it must never appear as the company's. After changing the reading rules, run `npm run concalls -- --all`.
+- A line in a call summary is kept only if its amounts appear as whole numbers in the sentence it cites and the two share a subject (`amountsIn`, `onSubject` in `lib/guidance/concall.ts`). A wrong sentence number is put right when another sentence proves the line, otherwise the line is dropped. Loosen these only after reading a hundred real lines.
+- Many companies file a one-page letter that links to the transcript on their own website. `fetchTranscript` in `lib/guidance/pdf.ts` follows it, and accepts a document only if it reads like a call and is dated within two months of the letter.
+- When no model answers, a call stays unread until the next run. Never show an older call in its place: "it had a call but the site says it did not" is the complaint this rule comes from.
+- "Raised", "cut" and "kept" come from `targetChange`, never from the model, which only says which earlier target a line belongs to. Both figures need the same unit, year and subject; otherwise no label is shown. A scan and the marketing posts count these labels.
+- The guidance job rereads one older day of NSE filings on every run, so it repairs gaps of up to three weeks. After a longer outage, run `npm run filings -- <from> <to> --save`, then `npm run concalls` and `npm run documents`.
 - After each results season, run `npm run concalls` to summarise every company's newest call. It can be stopped and restarted, and keeps a line only when its figures appear in the sentences it cites. The hourly guidance job summarises calls filed after that.
 - Public pages must be the same for every visitor: never read cookies or the session on the server in a public page or a layout above one. The CDN caches them (`next.config.js`); per-person parts read the session in the browser (`components/useSession.ts`). Personal pages are listed in `PUBLIC_PAGES`' exclusions.
 - Peers come from `lib/peer-group.ts`: NSE's basic industry, then its broad industry, never a whole sector when NSE's classification covers the company. When no group is big enough, say there is no fair comparison. Refresh `lib/industries.json` with `npm run industries` when companies are added.
 - Press releases and presentations: `npm run documents` summarises each company's newest ones into `lib/doc-notes-seed.json`; the hourly guidance job adds new filings. A point is kept only when its figures appear in the lines it cites.
 - Results in plain words (`lib/results-in-words.ts`) are fixed rules over the reported figures. Do not hand them to a model.
 - Dividend yield is what was paid in the past twelve months over the price (`paidYield` in `lib/fundamentals.ts`). Yahoo's own yield fields are wrong for some companies.
+- Quarterly and yearly sales and profit come from what the company filed with NSE (`lib/filed-results.ts`); Yahoo's are sometimes wrong and only fill gaps. A share of a total is shown only when every part of it is known.
+- Filings contain slips. `fixUnits` in `lib/filed-results.ts` corrects a filing typed in lakh instead of crore, but only when sales and a steady cost are both off by the same unit; `quartersWithin` works out a quarter filed only as a half-year. A year NSE never published in readable form stays missing: bars stop at the gap and no growth is worked out across it.
+- A material price says which way it pushes a company's costs or income, never by how much profit will change. Add a company by hand to `lib/materials.ts` only when its industry says too little.
+- An accounting flag is a question, never an accusation. Every rule states its limit on the page, a missing figure is "not known" and never a pass, and lenders are not judged by these rules.
+- Owners are joined only when their names hold the same words. Never join names that merely look alike: it would credit one person with another's shares. A private person's single holding is kept out of search engines (`mayBeListed`).
+- Promoter buying counts only trades on the exchange. Companies write "open market" for takeovers and family transfers too, so `promoterNet` drops purchases above 5% and never reports more than the change in what all promoters hold. A fund or insurer is never a promoter, whatever its notice says.
+- Bulk scripts reach NSE only through `scripts/nse-queue.mts`: it spaces requests out and is shared, so two scripts side by side still ask one at a time. A file that was refused or did not load is left for the next run, never recorded as "nothing filed". Three refusals in a row stop every script for an hour. Never go round a refusal by another address.
+- After each results season (mid-February, May, August, November), one after another: `npm run concalls`, `npm run results`, `npm run documents`. After the ownership filings (from the 21st of January, April, July and October): `npm run owners`. Notices by large holders arrive by themselves; `npm run stakes` rebuilds the year. In October: `npm run annual-reports`. Each can be stopped and started again.
 - After changing a data source, run `npm run check:data`. It compares market cap, P/E, ROE and dividend yield with screener.in for 30 companies.
 - The tab icon is drawn from the क of the wordmark. Edit `app/icon.svg` or the two SVGs in `public/`, then run `npm run icons`.
 - After changing the typed search, run `npm run check:ask`. It asks every model the same ten questions.
-- Big data sets built by a job: `lib/snapshot-store.ts`. Change the key's version when the shape changes.
+- Big data sets built by a job: `lib/snapshot-store.ts`. Change the key's version when the shape changes. When Redis has no copy or is over its limit, pages use the copy in `lib/snapshots/`. A GitHub job (`.github/workflows/snapshots.yml`) publishes a fresh one after each session; `npm run snapshots -- --ship` writes the ones that ship with a release.
+- Local development does not touch Redis, so that testing never uses up the free allowance. Set `REDIS_IN_DEV=1` when you need it.
+- Day-by-day prices, volume, delivery and index values come from NSE's daily files (`npm run days`, then the site adds each new day itself). Check the date inside a file, not only its name: NSE sometimes serves the day before. A fall that matches an exact unit split is adjusted by `unitSplits` in `lib/stock-days.ts`.
+- The change on an index comes from Yahoo's stated previous close or NSE's own file, never from the last two points of a chart: Yahoo leaves days blank.
+- Use of the tools is counted in the browser only (`lib/usage.ts`). The desk on the dashboard (`components/desk/`) puts the most used tool first and suggests what goes with it (`lib/journeys.ts`). Nothing about it is sent to the server.
 - A new page: add it to `components/nav-items.ts` and `app/sitemap.ts`.
 - Logos: run `npm run logos` after adding companies.
 - Run `npm test` before pushing. GitHub runs the same checks.
@@ -69,9 +87,20 @@
 ## Styling
 - Tailwind utility classes. Custom CSS only in `app/globals.css` for resets.
 - Light is the default theme, and dark must work too. Check both.
-- The design rules sit at the top of `app/globals.css`: flat, plain, no gradients, glow or entrance animation.
+- The design rules sit at the top of `app/globals.css`: white cards on warm paper, one simple chart or picture in each, plain words. No gradients, glow or uppercase labels.
+- **Motion has to say something.** The dots on the home page move to answer a question, a chart draws itself in the direction it is read, and a section arrives from the side it was swiped from. Nothing moves for decoration, nothing loops for ever, and all of it stops for people who ask for less motion.
+- **Charts draw themselves with one small set of classes** (`globals.css`, "Charts draw themselves"): `bar-in` for a bar that runs across (add `from-right` when it runs left), `col-in` for one that stands up (`from-top` when it hangs), `line-in` for a line, `lines-in` on the box around a Recharts chart, `dot-in`, `slide-in` for a marker on a range, `needle-in`, `arc-in`, `tile-in`, `num-in`. Set `--i` to 0, 1, 2 to stagger neighbours. A new chart uses these and adds none. `lib/motion-script.ts` makes a chart further down wait until it is reached; without it the chart is simply there.
+- **Every page ends the same way.** `<PageFooter page="…" />` shows the disclaimer, three tools that follow from the page with what each says today, the company last looked at with every tool that takes it along, and the five steps from the market to a decision with this page marked. A new page needs a `PageId`, its three steps in `NEXT` and its place in `ALSO` (`lib/journeys.ts`). Pass `cards` to `NextSteps` when the page has better ones, as the stock page does.
+- **A company's name is always a link to `/stock/SYMBOL`.** `StockPeek` opens a small card over any such link when the mouse rests on it. Put `data-nopeek` on a list where that gets in the way.
+- **A comparison is two bars, not a strip of dots.** `PairBars` shows this company beside a typical rival, under a headline that gives the answer. Readers could not make sense of dots along a line.
+- **Phones first for reading.** Rows swipe sideways (`.swipe`), sections and daily cards turn with a flick (`useSwipe`), and anything tapped is at least 40 px tall. A chart that reads the finger itself sets `touch-action` or `data-noswipe`.
+- One card answers one question. Use `Panel` (`components/ui/Panel.tsx`), `ViewPanel` when the same thing has a chart and a table, and the small pictures in `components/ui/Visuals.tsx` (`StatTile`, `MoveList`, `CountBars`, `SplitBar`, `Faces`) before drawing a new one.
+- **Fonts live in `app/fonts/`** (IBM Plex Sans, open licence beside them) and load through `next/font/local`. Do not go back to `next/font/google`: a build that asks Google fails when Google changes its addresses, as it did on 24 December 2026.
+- **Keep pages short.** A page with several sections shows one at a time: `StickyScrollLayout` for a whole page, `Tabbed` for part of one, `Parts` for a second level inside a tab. Tables open with 12 to 15 rows (`ScanTable`, or `MoreRows` and `MoreItems` in `components/ui/More.tsx`). Aim for under 2,400 px on a desktop and 4,000 px on a phone.
+- A closed tab stays in the page, so search engines read it. Link to it with its id (`/stock/TCS#outlook`); `useOpenByHash` opens the tab that holds the target.
+- Data colours are `d1` to `d4` (`bg-d1`, `rgb(var(--d-1))`), in that order. Icon tiles use the `--t-*` tints.
 - Green and red mean price direction only. The marigold `--mark` colour is only for the logo, the current page and "this one" on a chart.
-- A list of stocks is always a table. Use `ScanTable`, with `toolbar={false}` for short lists.
+- A list of stocks people compare is a table: `ScanTable`, with `toolbar={false}` for short lists. A handful of movers is a `MoveList`.
 - Use `cn()` from `lib/utils.ts` to merge classes.
 - Color palette in `tailwind.config.ts`: `bg`, `fg`, `muted`, `accent` (green), `danger` (red), `card`, `border`.
 

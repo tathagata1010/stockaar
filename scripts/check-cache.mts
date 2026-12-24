@@ -23,3 +23,44 @@ assert.equal(await redis.get("p"), 5);
 await redis.del("k");
 assert.equal(await redis.get("k"), null);
 console.log(`cache checks passed (50 misses in ${ms}ms)`);
+
+// --- without Redis, memory still answers and daily limits still count
+delete process.env.UPSTASH_REDIS_REST_URL;
+delete (globalThis as { __stockaarLru?: unknown }).__stockaarLru;
+const alone = (await import(`../lib/redis.ts?alone=${1}`)).redis as typeof redis;
+await alone.set("k", 7, { ex: 60 });
+assert.equal(await alone.get("k"), 7);
+assert.deepEqual([await alone.incr("d"), await alone.incr("d")], [1, 2]);
+
+// --- prices read after the last close stay current until the market opens again
+const { isMarketOpen, marketDay, sinceLastClose } = await import("../lib/constants");
+const ist = (s: string) => Date.parse(`${s}+05:30`);
+const cases: [string, string, boolean][] = [
+  ["2026-12-23T16:10", "2026-12-23T23:00", true], ["2026-12-23T16:10", "2026-12-24T09:00", true], ["2026-12-23T16:10", "2026-12-24T09:20", false],
+  ["2026-12-23T15:00", "2026-12-23T17:00", false], ["2026-12-18T16:10", "2026-12-20T12:00", true], ["2026-12-18T16:10", "2026-12-21T08:00", true],
+  ["2026-12-18T16:10", "2026-12-21T10:00", false], ["2026-12-17T16:10", "2026-12-19T12:00", false],
+  // Christmas 2026 is a Friday: Thursday's close is still the latest on Sunday, and on Monday before nine.
+  ["2026-12-24T16:10", "2026-12-25T11:00", true], ["2026-12-24T16:10", "2026-12-27T12:00", true], ["2026-12-24T16:10", "2026-12-28T10:00", false],
+];
+for (const [at, now, want] of cases) assert.equal(sinceLastClose(ist(at), ist(now)), want, `read ${at}, now ${now}`);
+assert.deepEqual(["2026-12-24T11:00", "2026-12-25T11:00", "2026-12-27T11:00", "2026-12-24T09:14", "2026-12-24T15:31"].map((t) => isMarketOpen(new Date(ist(t)))), [true, false, false, false, false]);
+assert.deepEqual(marketDay(ist("2026-12-24T14:10")), { open: true, at: 295 / 375, minutes: 80 });
+assert.deepEqual(marketDay(ist("2026-12-24T08:45")), { open: false, opens: "today at 9:15", minutes: 30 });
+assert.equal((marketDay(ist("2026-12-24T16:00")) as { opens: string }).opens, "on Monday at 9:15");
+assert.equal((marketDay(ist("2026-12-27T20:00")) as { opens: string }).opens, "tomorrow at 9:15");
+
+// --- market data: a recent published copy is used; without one the shipped copy answers
+const { gzipSync } = await import("node:zlib");
+const { loadSnapshot, publishedName } = await import("../lib/snapshot-store");
+process.env.SNAPSHOT_URL = "http://data.test";
+const asked: string[] = [];
+globalThis.fetch = (async (u: unknown) => {
+  asked.push(String(u));
+  return String(u).endsWith(publishedName("technicals:v4")) ? new Response(gzipSync(JSON.stringify({ at: Date.now(), value: { builtAt: 5 } }))) : new Response("no", { status: 404 });
+}) as typeof fetch;
+const both = await Promise.all([loadSnapshot<{ builtAt: number }>("technicals:v4"), loadSnapshot("technicals:v4")]);
+assert.equal(both[0]?.builtAt, 5);
+assert.equal(asked.length, 1, "two parts of a page share one download");
+assert.equal(await loadSnapshot("not-published:v1"), null);
+assert.equal(asked.length, 1, "other snapshots are never looked for there");
+console.log("published copies and market hours passed");

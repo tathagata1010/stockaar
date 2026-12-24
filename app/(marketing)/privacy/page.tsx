@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
+import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
 
 export const revalidate = 86400;
 
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <p className="mt-3 text-sm text-muted">Last updated: 19 December 2026</p>
       </section>
 
-      <article className="surface p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:num-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
+      <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
         <p>
           This policy describes what {APP_NAME} (&quot;we&quot;) collects, how we use it, and your rights under Indian
           law, including the Digital Personal Data Protection Act, 2023.
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <h2>3. Cookies and browser storage</h2>
           <p>
             We set only the cookies needed to sign you in and keep you signed in. Your browser also stores
-            preferences such as theme, recent searches and visit streak. We count page visits with Vercel Web Analytics, which sets no cookies and does not follow you to other sites. We do not use advertising cookies.
+            preferences such as theme, the stocks you opened recently, your visit streak, and how long you use each tool, which decides what your desk shows first. That stays on your device and is not sent to us. You can clear it from the desk. If you tap the microphone to ask by voice, your browser turns your speech into text, which for some browsers happens on Google's or Apple's servers. We receive only the text. We count page visits with Vercel Web Analytics, which sets no cookies and does not follow you to other sites. We do not use advertising cookies.
           </p>
         </section>
 

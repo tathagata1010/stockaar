@@ -17,7 +17,7 @@ export async function CompactCorpActions({ symbol, exchange }: { symbol: string;
   return (
     <a
       href="#corporate-actions"
-      className="block rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:border-brand/40"
+      className="block card p-4 transition "
     >
       <div className="mb-3 flex items-center gap-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand/15 text-brand">

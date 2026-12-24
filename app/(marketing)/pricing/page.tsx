@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Check, ArrowRight } from "lucide-react";
-import { APP_NAME, PLANS } from "@/lib/constants";
+import { Check } from "lucide-react";
+import { BRAND_ASCII as APP_NAME, PLANS } from "@/lib/constants";
 import { SCANS } from "@/lib/scans";
 import { FILTERS } from "@/lib/screen";
 
@@ -67,14 +67,14 @@ export default function PricingPage() {
     <main className="space-y-8">
       <section className="page-head">
         <h1 className="t-hero">Pricing</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
+        <p className="mt-2 max-w-3xl text-lg leading-relaxed">
           Everything is free today, and market pages need no login. Pro will come later for people who need more room. Nobody is charged until they choose it.
         </p>
       </section>
 
       <section className="grid gap-5 md:grid-cols-2">
         {/* Free card */}
-        <div className="surface-strong relative p-6">
+        <div className="card p-5 sm:p-6">
           <div className="chip mb-4">Free</div>
           <div className="num-display flex items-baseline gap-1 text-4xl font-bold tabular-nums">
             ₹{PLANS.free.priceMonthly}
@@ -85,14 +85,14 @@ export default function PricingPage() {
           </p>
           <Link
             href="/auth/signup"
-            className="mt-5 inline-flex w-full items-center justify-center rounded-xl border border-border-strong bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:border-brand/50"
+            className="btn-brand mt-5 w-full"
           >
             Start free
           </Link>
           <ul className="mt-6 space-y-3">
             {FREE_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2 text-sm">
-                <Check className="mt-0.5 h-4 w-4 flex-none text-brand" />
+                <Check className="mt-0.5 h-4 w-4 flex-none text-d3" />
                 <span>{f}</span>
               </li>
             ))}
@@ -100,8 +100,8 @@ export default function PricingPage() {
         </div>
 
         {/* Pro card */}
-        <div className="surface-strong relative p-6 ring-1 ring-brand/40">
-          <div className="chip chip-brand mb-4">
+        <div className="card p-5 sm:p-6">
+          <div className="chip mb-4">
             Coming soon
           </div>
           <div className="num-display flex items-baseline gap-1 text-4xl font-bold tabular-nums">
@@ -120,14 +120,14 @@ export default function PricingPage() {
           </p>
           <Link
             href="/auth/signup"
-            className="btn-brand mt-5 inline-flex w-full items-center justify-center gap-2"
+            className="btn-ghost mt-5 w-full"
           >
             Not on sale yet. Start free
           </Link>
           <ul className="mt-6 space-y-3">
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2 text-sm">
-                <Check className="mt-0.5 h-4 w-4 flex-none text-brand" />
+                <Check className="mt-0.5 h-4 w-4 flex-none text-d3" />
                 <span>{f}</span>
               </li>
             ))}
@@ -136,12 +136,12 @@ export default function PricingPage() {
       </section>
 
       <section>
-        <h2 className="num-display mb-4 text-2xl font-bold">
+        <h2 className="mb-3 t-h2">
           Questions
         </h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {FAQ.map((item) => (
-            <div key={item.q} className="surface p-5">
+            <div key={item.q} className="card p-5">
               <h3 className="text-sm font-semibold">{item.q}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 {item.a}
@@ -149,21 +149,6 @@ export default function PricingPage() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="surface-strong relative overflow-hidden p-8 text-center">
-        <h2 className="num-display text-2xl font-bold">
-          Every feature is free right now
-        </h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
-          Paid plans have not launched yet. Create an account to use everything at no cost.
-        </p>
-        <Link
-          href="/auth/signup"
-          className="btn-brand mt-5 inline-flex items-center gap-2"
-        >
-          Get started <ArrowRight className="h-4 w-4" />
-        </Link>
       </section>
     </main>
   );

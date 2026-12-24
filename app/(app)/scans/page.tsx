@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight } from "lucide-react";
 import { PageFooter } from "@/components/PageFooter";
 import { AskScan } from "@/components/scans/AskScan";
 import { Preparing } from "@/components/scans/Preparing";
+import { MoreItems } from "@/components/ui/More";
+import { Tabbed } from "@/components/ui/Tabbed";
+import { ScanCard } from "@/components/scans/ScanCard";
 import { SavedScans } from "@/components/scans/SavedScans";
-import { StockLogo } from "@/components/StockLogo";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { SCANS, SCAN_GROUPS } from "@/lib/scans";
 
@@ -30,15 +31,15 @@ export default function ScansPage() {
           <Link href="/screener" className="btn-ghost">All filters</Link>
         </div>
       </div>
-      <section className="mb-10 max-w-3xl">
-        <h2 className="mb-2 t-h2">Looking for something else?</h2>
+      <section className="mb-6 max-w-3xl">
+        <h2 className="sr-only">Describe what you want</h2>
         <AskScan />
       </section>
       <SavedScans />
       <Suspense fallback={<ScanList data={null} />}>
         <LoadedList />
       </Suspense>
-      <PageFooter kind="market" page="scans" />
+      <PageFooter page="scans" />
     </main>
   );
 }
@@ -56,40 +57,14 @@ async function LoadedList() {
 
 function ScanList({ data }: { data: Awaited<ReturnType<typeof getScanData>> }) {
   return (
-    <div className="space-y-10">
-      {SCAN_GROUPS.map(({ group, intro }) => (
-        <section key={group} aria-labelledby={`g-${group}`} className="grid gap-x-8 gap-y-3 lg:grid-cols-[180px_1fr]">
-          <div>
-            <h2 id={`g-${group}`} className="t-h2">{group}</h2>
-            <p className="mt-0.5 text-sm t-muted">{intro}</p>
-          </div>
-          <ul className="border-t border-border">
-            {SCANS.filter((s) => s.group === group).map((s) => {
-              const symbols = data?.results.byScan[s.id] ?? [];
-              const rows = data?.results.rows ?? {};
-              const past = data?.snap.record.scans[s.id];
-              const any = data?.snap.record.any;
-              const top = [...symbols].sort((a, b) => (rows[b]?.mc ?? 0) - (rows[a]?.mc ?? 0)).slice(0, 4);
-              return (
-                <li key={s.id} className="border-b border-hairline">
-                  <Link href={`/scans/${s.id}`} className="flex items-center gap-4 py-3 hover:bg-bg-2 sm:px-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium">{s.name}</span>
-                      <span className="block text-sm t-muted">{s.finds}</span>
-                      {past && any && <span className="mt-0.5 block t-caption">{past.beat}% beat the Nifty over the next month. Any stock: {any.beat}%.</span>}
-                    </span>
-                    <span className="hidden shrink-0 gap-1 md:flex" aria-hidden>
-                      {top.map((sym) => <StockLogo key={sym} symbol={sym} size="xs" />)}
-                    </span>
-                    <span className="w-10 shrink-0 text-right text-lg font-semibold tabular-nums">{data ? symbols.length : "–"}</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 t-muted" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <Tabbed label="Kinds of scan" items={SCAN_GROUPS.map(({ group, intro }) => {
+      const scans = SCANS.filter((s) => s.group === group);
+      return { id: `g-${group}`, label: group, count: scans.length, content: (
+        <>
+          <p className="mb-4 text-sm t-muted">{intro}</p>
+          <MoreItems first={8} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{scans.map((s) => <li key={s.id}><ScanCard scan={s} data={data} /></li>)}</MoreItems>
+        </>
+      ) };
+    })} />
   );
 }

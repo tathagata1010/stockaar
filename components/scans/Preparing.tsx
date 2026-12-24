@@ -19,7 +19,7 @@ export function Preparing({ what = "scans" }: { what?: string }) {
   }, [tries, router]);
 
   return (
-    <div role="status" className="rounded-lg border border-border bg-bg-2 p-5 text-sm">
+    <div role="status" className="card bg-bg-2 p-5 text-sm">
       {tries < TRIES ? (
         <>
           <p className="font-medium">Reading a year of prices for every stock</p>

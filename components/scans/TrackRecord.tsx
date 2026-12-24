@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { MIN_CASES, verdict, type ScanRecord, type TrackRecord as Record_ } from "@/lib/track-record";
 
 const month = (t: number) => new Date(t).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -46,7 +47,7 @@ export function TrackRecord({ id, record, priceRule }: { id: string; record: Rec
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <section aria-labelledby="record" className="mb-8 rounded-lg border border-border p-5">
+    <section aria-labelledby="record" className="mb-8 card p-5">
       <h2 id="record" className="t-h2">What happened next</h2>
       <div className="mt-2">{children}</div>
     </section>
@@ -58,7 +59,7 @@ function Bar({ label, value, strong }: { label: string; value: number; strong?: 
     <div className="grid grid-cols-[72px_1fr_40px] items-center gap-3 text-sm">
       <span className={strong ? "font-medium" : "t-muted"}>{label}</span>
       <span aria-hidden className="relative h-3 bg-bg-2">
-        <span className={strong ? "block h-full bg-brand" : "block h-full bg-border-strong"} style={{ width: `${value}%` }} />
+        <span className={cn("bar-in", strong ? "block h-full bg-brand" : "block h-full bg-border-strong")} style={{ width: `${value}%` }} />
         <span className="absolute inset-y-0 left-1/2 w-px bg-muted" />
       </span>
       <span className="text-right font-medium tabular-nums">{value}%</span>
@@ -79,8 +80,8 @@ function Range({ r, any }: { r: ScanRecord; any: ScanRecord }) {
           <span className={strong ? "font-medium" : "t-muted"}>{label}</span>
           <span role="img" aria-label={`${label}: middle result ${signed(x.median)}, usually between ${signed(x.low)} and ${signed(x.high)}`} className="relative h-5">
             <span className="absolute inset-y-0 w-px bg-border-strong" style={{ left: `${at(0)}%` }} />
-            <span className={strong ? "absolute top-2 h-1 bg-brand" : "absolute top-2 h-1 bg-border-strong"} style={{ left: `${at(x.low)}%`, width: `${at(x.high) - at(x.low)}%` }} />
-            <span className="absolute top-0.5 h-4 w-1 bg-fg" style={{ left: `calc(${at(x.median)}% - 2px)` }} />
+            <span className={cn("bar-in", strong ? "absolute top-2 h-1 bg-brand" : "absolute top-2 h-1 bg-border-strong")} style={{ left: `${at(x.low)}%`, width: `${at(x.high) - at(x.low)}%` }} />
+            <span className="slide-in absolute top-0.5 h-4 w-1 bg-fg" style={{ left: `calc(${at(x.median)}% - 2px)` }} />
           </span>
         </div>
       ))}

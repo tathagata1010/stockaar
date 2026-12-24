@@ -15,7 +15,7 @@ export function Sparkline({ points, width = 88, height = 26 }: { points: number[
       aria-label={`One-year price, ${up ? "up" : "down"} overall`}
       className={up ? "inline-block text-accent" : "inline-block text-danger"}
     >
-      <path d={points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d={points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" className="line-in" />
     </svg>
   );
 }

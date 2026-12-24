@@ -25,7 +25,7 @@ export default async function ReturnsPage({ searchParams }: Props) {
       <p className="mt-4 max-w-3xl t-caption">
         Uses weekly closing prices adjusted for splits and bonuses. Leaves out dividends, brokerage and tax. A monthly investment buys on the first price of each month. Past returns do not predict future ones.
       </p>
-      <PageFooter kind="market" page="returns" />
+      <PageFooter page="returns" />
     </main>
   );
 }

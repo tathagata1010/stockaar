@@ -1,3 +1,4 @@
+import { getVolumeView } from "@/lib/volume-store";
 import { Suspense } from "react";
 import { PageFooter } from "@/components/PageFooter";
 import { ScreenerControls } from "@/components/ScreenerControls";
@@ -37,7 +38,7 @@ export default async function ScreenerPage({ searchParams }: Props) {
           <Results params={params} />
         </Suspense>
       </ScreenerControls>
-      <PageFooter kind="market" page="screener" />
+      <PageFooter page="screener" />
     </main>
   );
 }
@@ -48,10 +49,10 @@ const COLUMN_FOR: Record<string, ColumnId> = {
   rsiMin: "rsi", rsiMax: "rsi", volMin: "vol", peMin: "pe", peMax: "pe", divMin: "dy", roeMin: "roe", deMax: "deb", revGrowMin: "ry", earnGrowMin: "ey", scoreMin: "sc", stage: "stage", outlook: "ol",
   roceMin: "rc", fscoreMin: "fs", cashMin: "cf", fcfyMin: "fy", impliedMax: "ig", sales3Min: "s3", profit3Min: "p3",
 };
-const USUAL: ColumnId[] = ["sp", "st", "p", "d", "r3m", "r1y", "pe", "roe", "ey", "mc"];
+const USUAL: ColumnId[] = ["sp", "st", "p", "d", "r1y", "pe", "ey", "mc"];
 
 async function Results({ params }: { params: ScreenParams }) {
-  const [universe, snap, flows] = await Promise.all([getUniverse(), getTechnicals(), getInstFlows().catch(() => null)]);
+  const [universe, snap, flows, { latest: volume }] = await Promise.all([getUniverse(), getTechnicals(), getInstFlows().catch(() => null), getVolumeView()]);
   if (!universe.length || !snap) return <Preparing what="screener" />;
   const rows = screen(universe, snap.rows, flows?.bySymbol ?? null, params);
   const rule = params.rule ? readRule(params.rule) : null;
@@ -67,7 +68,7 @@ async function Results({ params }: { params: ScreenParams }) {
       </h2>
       <ScanTable
         key={columns.join()}
-        rows={rows.map((r) => toScanRow(r, snap.rows[r.entry.symbol] ?? null, scansFor(r, snap)))}
+        rows={rows.map((r) => toScanRow(r, snap.rows[r.entry.symbol] ?? null, scansFor(r, snap, volume), volume[r.entry.symbol]))}
         columns={columns}
         sortBy={sortBy}
         filters={false}

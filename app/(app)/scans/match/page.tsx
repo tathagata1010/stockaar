@@ -32,7 +32,7 @@ export default async function ScanMatchPage({ searchParams }: Props) {
       <Suspense key={symbol} fallback={<div className="h-96 rounded-lg shimmer" />}>
         <Body symbol={symbol} />
       </Suspense>
-      <PageFooter kind="market" page="scan-match" />
+      <PageFooter page="scan-match" />
     </main>
   );
 }

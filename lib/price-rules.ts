@@ -26,5 +26,11 @@ export const PRICE_RULES: Record<string, (c: PriceInput) => boolean> = {
   "volume-surge": ({ t }) => num(t.volRatio) >= 3,
   "rising-interest": ({ t }) => num(t.volTrend) >= 1.5 && num(t.r1m) > 0,
   "strong-day": ({ t, day }) => num(day) >= 4 && num(day) <= 25 && num(t.volRatio) >= 1.5,
+  "bullish-engulfing": ({ t }) => t.candles.includes("bullish-engulfing"),
+  hammer: ({ t }) => t.candles.includes("hammer"),
+  "morning-star": ({ t }) => t.candles.includes("morning-star"),
+  "bearish-engulfing": ({ t }) => t.candles.includes("bearish-engulfing"),
+  "shooting-star": ({ t }) => t.candles.includes("shooting-star"),
+  "narrowest-day": ({ t }) => t.candles.includes("narrowest-day"),
   "in-a-downtrend": ({ t }) => t.close < num(t.sma200) && num(t.r3m) < -20,
 };

@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { ScanTable } from "@/components/scans/ScanTable";
+import { Tabbed } from "@/components/ui/Tabbed";
+import { Panel } from "@/components/ui/Panel";
+import { SplitBar } from "@/components/ui/Visuals";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +29,7 @@ export default function RsiPage() {
       <Suspense fallback={<div className="h-96 rounded-lg shimmer" />}>
         <Results />
       </Suspense>
-      <PageFooter kind="market" page="rsi" />
+      <PageFooter page="rsi" />
     </main>
   );
 }
@@ -38,18 +41,14 @@ async function Results() {
   const low = rows.filter((r) => r.rsi! < 30);
   const high = rows.filter((r) => r.rsi! > 70);
   return (
-    <div className="space-y-12">
-      <p className="text-sm t-mid">
-        Of {rows.length} stocks, {low.length} are below 30, {high.length} are above 70, and {rows.length - low.length - high.length} are in between.
-      </p>
-      <section>
-        <h2 className="mb-3 t-h2">Oversold: RSI below 30</h2>
-        <ScanTable rows={low} columns={COLUMNS} sortBy="rsi" ascending filename="rsi-below-30" />
-      </section>
-      <section>
-        <h2 className="mb-3 t-h2">Overbought: RSI above 70</h2>
-        <ScanTable rows={high} columns={COLUMNS} sortBy="rsi" filename="rsi-above-70" />
-      </section>
+    <div className="space-y-6">
+      <Panel title={`Where ${rows.length} stocks stand`} lead="Below 30, selling has been unusually one-sided. Above 70, buying has.">
+        <SplitBar parts={[{ label: "below 30", count: low.length, tone: "bg-d1" }, { label: "in between", count: rows.length - low.length - high.length, tone: "bg-border-strong" }, { label: "above 70", count: high.length, tone: "bg-d2" }]} />
+      </Panel>
+      <Tabbed label="Which list" items={[
+        { id: "low", label: "Below 30, sold heavily", count: low.length, content: <ScanTable rows={low} columns={COLUMNS} sortBy="rsi" ascending filename="rsi-below-30" /> },
+        { id: "high", label: "Above 70, bought heavily", count: high.length, content: <ScanTable rows={high} columns={COLUMNS} sortBy="rsi" filename="rsi-above-70" /> },
+      ]} />
       <p className="t-caption">14-day RSI, using prices up to {asOfLabel(data.snap.asOf)}.</p>
     </div>
   );

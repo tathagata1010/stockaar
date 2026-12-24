@@ -50,9 +50,22 @@ export async function getAllArticles(): Promise<LearnArticleMeta[]> {
   return out.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
 }
 
+const plain = (t: string) => t.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+/** Markdown to HTML. remark leaves tables as raw "|" lines without another package, so those are drawn here. */
+export async function toHtml(markdown: string): Promise<string> {
+  const parts = markdown.replace(/\r\n/g, "\n").split(/((?:^\|.*\|[ \t]*(?:\n|$)){2,})/m);
+  const html = await Promise.all(parts.map(async (part) => {
+    const rows = part.trim().split("\n").map((l) => l.trim().replace(/^\||\|$/g, "").split("|"));
+    if (!part.startsWith("|") || !rows[1]?.every((x) => /^\s*:?-+:?\s*$/.test(x))) return String(await remark().use(remarkHtml).process(part));
+    const line = (cells: string[], tag: "th" | "td") => `<tr>${cells.map((x) => `<${tag}>${plain(x)}</${tag}>`).join("")}</tr>`;
+    return `<table><thead>${line(rows[0], "th")}</thead><tbody>${rows.slice(2).map((r) => line(r, "td")).join("")}</tbody></table>`;
+  }));
+  return html.join("\n");
+}
+
 export async function getArticle(slug: string): Promise<LearnArticle | null> {
   const parsed = readArticleFile(slug);
   if (!parsed) return null;
-  const processed = await remark().use(remarkHtml).process(parsed.content);
-  return { ...asMeta(slug, parsed.data), html: String(processed) };
+  return { ...asMeta(slug, parsed.data), html: await toHtml(parsed.content) };
 }
