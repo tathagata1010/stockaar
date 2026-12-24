@@ -61,7 +61,11 @@ export type ChannelPost = {
 
 export type Post = Story & { channels: Record<Channel, ChannelPost> };
 
+/** Raise this when the posts' wording or channels change, so saved ones are written again. */
+export const BUNDLE_VERSION = 2;
+
 export type Bundle = {
+  version: number;
   /** Which run made it: "daily", "weekly", "whats-new" or "monthly". */
   task: string;
   date: string;
