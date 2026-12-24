@@ -101,8 +101,9 @@ D.scenes.forEach((s,i)=>{
   if(dark){
     const pic=E("div","pic",el);
     if(s.show==="hook"&&s.big){pic.style.cssText="top:330px;height:420px;justify-content:flex-end";
-      const b=E("div","huge "+(s.big.tone||""),pic);b.style.fontSize=Math.min(320,1500/(num(s.big.value,s.big.digits)+s.big.unit).length)+"px";
-      step=t=>{const v=s.big.value*(.35+.65*out(t/.8));b.textContent=(s.big.tone==="down"?"\\u2212":"+")+num(v,s.big.digits)+s.big.unit;b.style.transform="scale("+(1.06-.06*out(t/.5))+")";b.style.transformOrigin="0 100%"};}
+      const b=E("div","huge "+(s.big.tone||""),pic);b.style.fontSize=Math.min(280,1240/(num(s.big.value,s.big.digits)+s.big.unit).length)+"px";
+      // The true figure from the first frame, which networks also use as the cover.
+      b.textContent=(s.big.tone==="down"?"\\u2212":"+")+num(s.big.value,s.big.digits)+s.big.unit;b.style.transformOrigin="0 100%";step=t=>{b.style.transform="scale("+(.86+.14*out(t/.35))+")"};}
     const h=E("div","hooktext",el);if(s.show==="end")h.style.top="430px";
     const spans=s.words.map((w,k)=>k<(s.skip||0)?null:E("span","",h,esc(w.text)));const base=step;
     let after=null;if(s.show==="end"){after=E("div","",el);after.style.cssText="position:absolute;left:80px;right:80px;top:1130px;font-size:52px;font-weight:600;line-height:1.4";after.innerHTML="Look it up free, no login<br><span style='color:#ffc46b'>"+esc(D.site)+"</span>";}
@@ -199,8 +200,10 @@ export async function makeShort(plan: ShortPlan, opts: { voice: string; baseUrl:
     }
 
     const mp4 = path.join(opts.outDir, `${name}.mp4`);
+    // The frames are JPEG (full range); phones expect video range, or every colour turns harsher.
+    const colour = ["-vf", "scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"];
     const sound = voice ? ["-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100"] : ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"];
-    const ff = spawn(ffmpegBin(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", ...sound, "-map", "0:v", "-map", "1:a", "-t", String(at), "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-movflags", "+faststart", mp4], { stdio: ["pipe", "ignore", "pipe"] });
+    const ff = spawn(ffmpegBin(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", ...sound, "-map", "0:v", "-map", "1:a", "-t", String(at), "-c:v", "libx264", "-preset", "medium", "-crf", "19", ...colour, "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-movflags", "+faststart", mp4], { stdio: ["pipe", "ignore", "pipe"] });
     let said = "";
     ff.stderr.on("data", (d) => (said += d));
     // ffmpeg stopping early is reported through its exit code below, not as a broken pipe.
