@@ -1,5 +1,5 @@
 // Writes one Story out for each network, inside the length each one allows. The
-// disclaimer goes on every version; for threads it opens and closes the thread
+// disclaimer goes on every version; for Bluesky's threads it opens and closes the thread
 // (and the picture on the first post carries it too).
 import { campaignFor, displayLink, utmLink } from "./links";
 import { DISCLAIMER, clip, graphemes, mastodonLength, problems, tag, xLength } from "./text";
@@ -84,8 +84,11 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
 
   switch (channel) {
     case "x": {
-      const [text, ...rest] = thread(s, link, LIMITS.x, xLength, hashtags(s.tags, 2));
-      return { text, thread: rest, link };
+      // One post, not a thread: Buffer's free plan is not made for threads, and X's own API
+      // charges for every reply. The picture carries the details.
+      const tail = `${link}\n\n${DISCLAIMER}`;
+      const head = fit(s.headline, LIMITS.x - xLength(`\n\n${tail}`), xLength);
+      return { text: linesWithin(head, plain, tail, LIMITS.x, xLength), link };
     }
     case "bluesky": {
       const [text, ...rest] = thread(s, link, LIMITS.bluesky, blueskyMeasure(link), hashtags(s.tags, 2));

@@ -51,7 +51,7 @@ export type Story = {
 export type ChannelPost = {
   /** One post, or the first of a thread. */
   text: string;
-  /** Replies that follow the first post, for X and Bluesky. */
+  /** Replies that follow the first post, for Bluesky. */
   thread?: string[];
   /** Reddit needs a title apart from the body. */
   title?: string;

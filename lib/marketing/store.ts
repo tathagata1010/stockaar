@@ -48,9 +48,9 @@ export async function loadBundle(task: string, date: string, dir?: string): Prom
   return isCurrent(local) ? local : null;
 }
 
-/** False for posts saved by an older version of the engine, which may lack a channel added since. */
+/** False for posts saved by an older version of the engine: one may lack a channel added since, or hold X as a thread. */
 export function isCurrent(b: Bundle | null | undefined): b is Bundle {
-  return !!b?.posts && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string"));
+  return !!b?.posts && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string") && !p.channels.x.thread?.length);
 }
 
 export async function saveBundle(b: Bundle, dir?: string): Promise<void> {
