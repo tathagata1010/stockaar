@@ -2,6 +2,7 @@
 // environment and is skipped when they are missing. Errors never include keys.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { usesBuffer } from "./buffer";
 import { displayLink } from "./links";
 import type { AutoChannel, Post } from "./types";
 
@@ -10,7 +11,7 @@ type Image = { png: Buffer; width: number; height: number } | null;
 
 const env = (k: string) => (process.env[k] ?? "").trim();
 
-/** Which channels have keys. X also needs X_POSTING=on, because its API charges for every post. */
+/** Which channels have keys. Buffer's key covers X and LinkedIn. X's own API also needs X_POSTING=on, because it charges for every post. */
 export function configured(channel: AutoChannel): boolean | string {
   switch (channel) {
     case "telegram": return !!(env("TELEGRAM_BOT_TOKEN") && env("TELEGRAM_CHANNEL_ID")) || "TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID not set";
@@ -18,10 +19,12 @@ export function configured(channel: AutoChannel): boolean | string {
     case "bluesky": return !!(env("BLUESKY_HANDLE") && env("BLUESKY_APP_PASSWORD")) || "BLUESKY_HANDLE and BLUESKY_APP_PASSWORD not set";
     case "mastodon": return !!(env("MASTODON_INSTANCE") && env("MASTODON_ACCESS_TOKEN")) || "MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN not set";
     case "x":
-      if (!(env("X_API_KEY") && env("X_API_SECRET") && env("X_ACCESS_TOKEN") && env("X_ACCESS_SECRET"))) return "X keys not set";
+      if (usesBuffer()) return true;
+      if (!(env("X_API_KEY") && env("X_API_SECRET") && env("X_ACCESS_TOKEN") && env("X_ACCESS_SECRET"))) return "BUFFER_API_KEY not set (nor X's own keys)";
       return env("X_POSTING") === "on" || "X_POSTING is not 'on' (X charges per post)";
     case "linkedin":
-      return !!(env("LINKEDIN_ACCESS_TOKEN") && env("LINKEDIN_AUTHOR_URN")) || "LINKEDIN_ACCESS_TOKEN and LINKEDIN_AUTHOR_URN not set";
+      if (usesBuffer()) return true;
+      return !!(env("LINKEDIN_ACCESS_TOKEN") && env("LINKEDIN_AUTHOR_URN")) || "BUFFER_API_KEY not set (nor LINKEDIN_ACCESS_TOKEN and LINKEDIN_AUTHOR_URN)";
     case "instagram":
       if (!(env("INSTAGRAM_USER_ID") && env("INSTAGRAM_ACCESS_TOKEN"))) return "INSTAGRAM_USER_ID and INSTAGRAM_ACCESS_TOKEN not set";
       return !!env("MARKETING_MEDIA_BASE_URL") || "MARKETING_MEDIA_BASE_URL not set (Instagram fetches pictures and videos from a public address)";

@@ -3,6 +3,7 @@
 // it stopped instead of posting twice.
 import { CARD_FORMATS } from "./card";
 import { remember } from "./compose";
+import { postViaBuffer, usesBuffer } from "./buffer";
 import { configured, postBluesky, postDiscord, postInstagram, postLinkedIn, postMastodon, postTelegram, postX, postYouTube, type PostResult, type Video } from "./posters";
 import { postedKey, type Memory } from "./store";
 import { AUTO_CHANNELS, type AutoChannel, type Post } from "./types";
@@ -43,6 +44,7 @@ export async function publishPost(post: Post, media: PostMedia, memory: Memory, 
       : channel === "discord" ? await postDiscord(post, image)
       : channel === "bluesky" ? await postBluesky(post, image)
       : channel === "mastodon" ? await postMastodon(post, image, `stockaar-${key}`)
+      : (channel === "x" || channel === "linkedin") && usesBuffer() ? await postViaBuffer(channel, post, image)
       : channel === "linkedin" ? await postLinkedIn(post, image)
       : channel === "instagram" ? await postInstagram(post, { videoUrl: video?.mime === "video/mp4" ? media.publicVideoUrl : null, imageUrl: media.publicImageUrl })
       : channel === "youtube" ? await postYouTube(post, video!)

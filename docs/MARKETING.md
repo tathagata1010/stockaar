@@ -123,10 +123,10 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
 | Discord | Yes | In your server, open a channel's settings, Integrations, Webhooks, New Webhook. Copy its address |
 | Bluesky | Yes | Create the account. Settings, Privacy and security, App passwords, add one. Never use the real password |
 | Mastodon | Yes | Join an instance whose rules allow automated posting, and tick "This is an automated account" in the profile. Preferences, Development, New application with `write:statuses` and `write:media`. Copy the access token |
-| X | No, pay per post | Since 2026 X charges for every post through its API (about US$0.20 for a post with a link, by third-party reports). It stays off unless you set `X_POSTING=on` and add keys from an app with read and write access. The threads are still written for you to post by hand |
+| X | Yes, through Buffer | See "X and LinkedIn" below |
 | YouTube (Shorts) | Yes, videos only | See "YouTube" below |
 | Instagram (Reels and feed) | Yes | See "Instagram" below |
-| LinkedIn | Yes, from your own profile | See "LinkedIn" below |
+| LinkedIn page | Yes, through Buffer | See "X and LinkedIn" below |
 | Reddit, WhatsApp channel | No | Copy from the run's summary. Post on Reddit only where the rules allow it, after asking a moderator; the write-up already says you built the site |
 
 #### YouTube
@@ -143,11 +143,18 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
    Check it without posting: `node node_modules/tsx/dist/cli.mjs scripts/marketing/instagram-check.mts` (reads the account and its daily publishing allowance; never prints the token).
 3. Instagram fetches pictures and videos from a public address (pictures must be JPEG; the run makes a JPEG of the square card). Turn on GitHub Pages for this repository: Settings, Pages, deploy from the `gh-pages` branch (the first posting run that has `MARKETING_MEDIA_BASE_URL` set creates the branch, and GitHub usually turns Pages on by itself when that branch appears). Then set `MARKETING_MEDIA_BASE_URL` to `https://<user>.github.io/<repo>/media`. The branch keeps only the last two weeks, in one commit.
 
-#### LinkedIn
+#### X and LinkedIn, through Buffer
 
-1. At linkedin.com/developers, create an app (it needs a LinkedIn page, which can be Stockaar's own; LinkedIn will not let a new profile create a page until it has some connections) and add the products "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect".
-2. Get a token for the scopes `openid profile w_member_social` (the app's OAuth token tool does this). It lasts 60 days. Read your member ID from `https://api.linkedin.com/v2/userinfo` (the `sub` value) and set `LINKEDIN_AUTHOR_URN` to `urn:li:person:<that id>`.
-3. Posting as the company page instead (`urn:li:organization:<id>`) needs LinkedIn to approve the "Community Management API" for the app, which they grant to registered businesses. Until then, posts come from your profile and you can reshare them to the page.
+X charges for every post through its own API (US$0.015, or US$0.20 with a link), and LinkedIn lets an app post as a company page only after approving it, which it does for registered businesses. Buffer already has access to both, and its free plan includes an API key.
+
+1. Create the X account, and the Stockaar page on LinkedIn (LinkedIn will not let a new profile create a page until it has some connections; anyone you trust with an established profile can create it and make you an admin).
+2. Create a free Buffer account and connect the X account and the LinkedIn **page** to it. The free plan takes three accounts. Posts never go to a personal LinkedIn profile, even if one is connected.
+3. In Buffer: Settings, API, create a key with the permissions `account:read`, `posts:read`, `posts:write`, `assets:read` and `assets:write`. Put it in `.env.local` as `BUFFER_API_KEY=`. A key works for everything in the Buffer account, so treat it like a password.
+4. Check it without publishing: `node node_modules/tsx/dist/cli.mjs scripts/marketing/buffer-check.mts` lists the accounts and says where posts would go. Add `--draft` to save today's feature post as a draft in Buffer.
+
+Limits of the free plan: 10 waiting posts per account (ours go out at once), and 1,000 requests per account every 30 days, of which we use two to four per post, for about 150 posts a month. Past a limit Buffer refuses the request and charges nothing; the run tries again later that day, the other channels carry on, and the summary says so. X gets one whole post with the picture, not a thread, because the free plan is not made for threads.
+
+Without Buffer, each network's own API still works: X with its four keys and `X_POSTING=on` (paid), LinkedIn with `LINKEDIN_ACCESS_TOKEN` (scope `w_member_social`, 60 days) and `LINKEDIN_AUTHOR_URN` (`urn:li:person:<id>`, so posts come from your own profile).
 
 ### Step 2: put the keys in GitHub
 
@@ -171,15 +178,16 @@ powershell -ExecutionPolicy Bypass -File scripts\marketing\add-github-secrets.ps
 | `BLUESKY_APP_PASSWORD` | Secret | The app password |
 | `MASTODON_INSTANCE` | Variable | For example `https://mastodon.social` |
 | `MASTODON_ACCESS_TOKEN` | Secret | The application's token |
-| `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | Secret | Only if you pay for X |
+| `BUFFER_API_KEY` | Secret | From the Buffer steps. Covers X and LinkedIn |
+| `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | Secret | Only without Buffer, if you pay for X |
 | `X_POSTING` | Variable | `on` only if you pay for X |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Secret | From the YouTube steps |
 | `INSTAGRAM_ACCESS_TOKEN` | Secret | From the Instagram steps (unified login: never expires) |
 | `INSTAGRAM_USER_ID` | Variable | The account's ID |
 | `INSTAGRAM_GRAPH_HOST` | Variable | `graph.facebook.com` for a unified-login token; leave unset for an Instagram-login token |
 | `MARKETING_MEDIA_BASE_URL` | Variable | `https://<user>.github.io/<repo>/media`, once GitHub Pages is on |
-| `LINKEDIN_ACCESS_TOKEN` | Secret | From the LinkedIn steps; renew every 60 days |
-| `LINKEDIN_AUTHOR_URN` | Variable | `urn:li:person:<id>` |
+| `LINKEDIN_ACCESS_TOKEN` | Secret | Only without Buffer; renew every 60 days |
+| `LINKEDIN_AUTHOR_URN` | Variable | Only without Buffer: `urn:li:person:<id>` |
 | `NEXT_PUBLIC_SITE_URL` | Variable | Your own domain once you have one. Defaults to `https://stockaar.vercel.app` |
 | `MARKETING_POST` | Variable | `on`, after step 3 |
 

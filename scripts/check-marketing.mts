@@ -14,6 +14,7 @@ import { figuresFrom } from "../lib/marketing/explain";
 import type { MarketingInputs } from "../lib/marketing/inputs";
 import { displayLink, utmLink } from "../lib/marketing/links";
 import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
+import { pickAccount, postViaBuffer, type BufferAccount } from "../lib/marketing/buffer";
 import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader } from "../lib/marketing/posters";
 import { OFFERINGS, offeringFor } from "../lib/marketing/offerings";
 import { buildOffering } from "../lib/marketing/compose";
@@ -234,7 +235,7 @@ const h1 = oauthHeader("POST", "https://api.x.com/2/tweets", keys, "nonce", "170
 assert(h1.startsWith("OAuth ") && h1.includes('oauth_signature="') && h1.includes('oauth_signature_method="HMAC-SHA1"'));
 assert.equal(h1, oauthHeader("POST", "https://api.x.com/2/tweets", keys, "nonce", "1700000000"));
 assert.notEqual(h1, oauthHeader("POST", "https://api.x.com/2/tweets", { ...keys, secret: "other" }, "nonce", "1700000000"));
-for (const k of ["TELEGRAM_BOT_TOKEN", "DISCORD_WEBHOOK_URL", "BLUESKY_APP_PASSWORD", "MASTODON_ACCESS_TOKEN", "X_API_KEY", "X_POSTING"]) delete process.env[k];
+for (const k of ["BUFFER_API_KEY", "TELEGRAM_BOT_TOKEN", "DISCORD_WEBHOOK_URL", "BLUESKY_APP_PASSWORD", "MASTODON_ACCESS_TOKEN", "X_API_KEY", "X_POSTING"]) delete process.env[k];
 for (const c of ["telegram", "discord", "bluesky", "mastodon", "x"] as const) assert.equal(typeof configured(c), "string", `${c} counts as set up without keys`);
 Object.assign(process.env, { X_API_KEY: "a", X_API_SECRET: "b", X_ACCESS_TOKEN: "c", X_ACCESS_SECRET: "d" });
 assert.match(String(configured("x")), /X_POSTING/, "X stays off until X_POSTING=on, because it charges per post");
@@ -342,5 +343,73 @@ assert(!/[<>]/.test(about.channels.youtube.title! + about.channels.youtube.text)
 assert(isCurrent(daily) && !isCurrent(null));
 const { youtube: _gone, ...older } = daily.posts[0].channels;
 assert(!isCurrent({ ...daily, posts: [{ ...daily.posts[0], channels: older as typeof daily.posts[0]["channels"] }] }));
+
+// --- X is one whole post, and a saved thread from before is written again
+for (const p of daily.posts) {
+  const x = p.channels.x;
+  assert(!x.thread && x.text.includes(DISCLAIMER) && x.text.includes("utm_source=x") && xLength(x.text) <= LIMITS.x, `${p.id}: X is one post with its link and disclaimer`);
+}
+assert(!isCurrent({ ...daily, posts: [{ ...daily.posts[0], channels: { ...daily.posts[0].channels, x: { ...daily.posts[0].channels.x, thread: ["2/2"] } } }] }));
+
+// --- Buffer: posts to the right account, once, and says why when it does not
+const acc = (over: Partial<BufferAccount>): BufferAccount => ({ id: "c1", organizationId: "o1", name: "stockaar", service: "twitter", type: "profile", isDisconnected: false, isLocked: false, ...over });
+assert.deepEqual(pickAccount("x", [acc({})]), { account: acc({}) });
+assert.match(JSON.stringify(pickAccount("x", [])), /no X account/);
+assert.match(JSON.stringify(pickAccount("x", [acc({}), acc({ id: "c2" })])), /keep only the one/);
+assert.match(JSON.stringify(pickAccount("x", [acc({ isDisconnected: true })])), /connected again/);
+assert.match(JSON.stringify(pickAccount("linkedin", [acc({ service: "linkedin", type: "profile" })])), /personal LinkedIn profile/, "a personal profile is never posted to");
+const liPage = acc({ id: "p1", service: "linkedin", type: "page" });
+assert.deepEqual(pickAccount("linkedin", [acc({ service: "linkedin", type: "profile" }), liPage]), { account: liPage });
+
+const realFetch = globalThis.fetch;
+type Call = { url: string; body: { query: string; variables: { input?: Record<string, unknown> } } | null };
+/** A stand-in for Buffer: `create` answers a new post, `looks` answer each later look at it. */
+async function withBuffer(id: string, create: () => Response, looks: (object | null)[], channel: "x" | "linkedin", opts: { draft?: boolean } = {}) {
+  process.env.BUFFER_API_KEY = `secret-${id}`;
+  const calls: Call[] = [];
+  const data = (d: object) => Response.json({ data: d });
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    assert.equal((init?.headers as Record<string, string>).Authorization, `Bearer secret-${id}`);
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Call["body"]) : null;
+    calls.push({ url: String(url), body });
+    if (String(url).startsWith("https://uploads.buffer.com/")) return Response.json({ id: "asset1", status: "ready" }, { status: 201 });
+    assert.equal(String(url), "https://api.buffer.com");
+    if (body!.query.includes("organizations")) return data({ account: { organizations: [{ id: "o1" }] } });
+    if (body!.query.includes("channels(")) return data({ channels: [acc({}), liPage, acc({ id: "me", service: "linkedin", type: "profile" })] });
+    if (body!.query.includes("createPost")) return create();
+    const next = looks.shift();
+    if (!next) throw new Error("network down");
+    return data({ post: next });
+  }) as typeof fetch;
+  try {
+    return { result: await postViaBuffer(channel, daily.posts[0], { png: Buffer.from("png") }, { ...opts, looks: [0, 0, 0] }), calls };
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.BUFFER_API_KEY;
+  }
+}
+const bufferPost = (status: string, over: object = {}) => ({ id: "post1", status, externalLink: null, error: null, ...over });
+const made = (status = "sending") => () => Response.json({ data: { createPost: { post: bufferPost(status) } } });
+const inputOf = (calls: Call[]) => calls.find((c) => c.body?.query.includes("createPost"))!.body!.variables.input!;
+
+const good = await withBuffer("a", made(), [bufferPost("sending"), bufferPost("sent", { externalLink: "https://x.com/stockaar/status/1" })], "x");
+assert.deepEqual(good.result, { channel: "x", ok: true, url: "https://x.com/stockaar/status/1" });
+assert.deepEqual(inputOf(good.calls), { channelId: "c1", text: daily.posts[0].channels.x.text, mode: "shareNow", schedulingType: "automatic", assets: [{ image: { id: "asset1", metadata: { altText: daily.posts[0].alt } } }] });
+assert.equal((await withBuffer("b", made(), [bufferPost("sent")], "linkedin").then((r) => inputOf(r.calls))).channelId, "p1", "LinkedIn goes to the page");
+const refused = await withBuffer("c", made(), [bufferPost("error", { error: { message: "Status is a duplicate" } })], "x");
+assert(!refused.result.ok && /X refused it: Status is a duplicate/.test(refused.result.error!));
+const lost = await withBuffer("d", made(), [null, null, null], "x");
+assert(lost.result.ok && /still sending/.test(lost.result.url!), "a post Buffer accepted is not sent again because the look-up failed");
+const full = await withBuffer("e", () => Response.json({ data: { createPost: { message: "You have reached the limit of scheduled posts" } } }), [], "x");
+assert(!full.result.ok && /reached the limit/.test(full.result.error!));
+const limited = await withBuffer("f", () => new Response("{}", { status: 429, headers: { "Retry-After": "600" } }), [], "x");
+assert(!limited.result.ok && /request limit is reached; free again in 10 min/.test(limited.result.error!));
+const leaky = await withBuffer("g", () => Response.json({ errors: [{ message: "bad key secret-g", extensions: { code: "UNAUTHORIZED" } }] }), [], "x");
+assert(!leaky.result.ok && !leaky.result.error!.includes("secret-g"), "errors never hold the key");
+const draft = await withBuffer("h", made("draft"), [], "x", { draft: true });
+assert(draft.result.ok && inputOf(draft.calls).saveToDraft === true);
+process.env.BUFFER_API_KEY = "k";
+assert(configured("x") === true && configured("linkedin") === true, "Buffer's key covers X and LinkedIn");
+delete process.env.BUFFER_API_KEY;
 
 console.log("marketing checks passed");
