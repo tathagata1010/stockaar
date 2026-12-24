@@ -6,10 +6,17 @@ import { explainStock, rewriteChanges } from "./explain";
 import type { MarketingInputs } from "./inputs";
 import type { Memory } from "./store";
 import { businessLines, buzzStory, callsStory, pickStock, scansStory, stockStory, trackRecordStory, weekStory, whatsNewStory, wrapStory } from "./stories";
+import { shortStory } from "./short";
+import type { Today } from "./today";
 import { offeringFor, offeringStory } from "./offerings";
 import { BUNDLE_VERSION, type Bundle, type Post, type Story } from "./types";
 
 type Opts = { ai?: boolean };
+
+/** The day's video, written out for each network. The video itself is made from the plan by film.ts. */
+export function buildShort(today: Today): Bundle {
+  return { ...finish("short", today.plan.date, [shortStory(today.plan, today.voice)], today.notes, today.modelCalls), film: { plan: today.plan, voice: today.voice } };
+}
 
 function finish(task: string, date: string, stories: (Story | null)[], notes: string[], modelCalls: number): Bundle {
   const posts: Post[] = [];
@@ -75,9 +82,11 @@ export async function buildWhatsNew(changes: string[], date: string, opts: Opts 
 /** Once a post is out, remember what it used so tomorrow's posts pick something else. */
 export function remember(memory: Memory, post: Post): Memory {
   const stock = post.covers?.stock;
+  const short = post.covers?.short;
   return {
     ...memory,
     featuredStocks: stock && !memory.featuredStocks.includes(stock) ? [...memory.featuredStocks, stock] : memory.featuredStocks,
+    shorts: short && !memory.shorts.some((s) => s.date === post.date && s.symbol === short) ? [...memory.shorts, { date: post.date, symbol: short }] : memory.shorts,
     featuredCalls: { ...memory.featuredCalls, ...(post.covers?.calls ?? {}) },
   };
 }

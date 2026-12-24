@@ -6,7 +6,9 @@ import { usesBuffer } from "./buffer";
 import { displayLink } from "./links";
 import type { AutoChannel, Post } from "./types";
 
-export type PostResult = { channel: AutoChannel; ok: boolean; skipped?: string; url?: string; error?: string };
+export type PostResult = { channel: AutoChannel; ok: boolean; skipped?: string; url?: string; error?: string;
+  /** The network's own id for the post, for reading its results later. */
+  ref?: string };
 type Image = { png: Buffer; width: number; height: number } | null;
 
 const env = (k: string) => (process.env[k] ?? "").trim();
@@ -157,7 +159,7 @@ export async function postBluesky(post: Post, image: Image): Promise<PostResult>
       root ??= ref;
       parent = ref;
     }
-    return { channel: "bluesky", ok: true, url: root ? `https://bsky.app/profile/${handle}/post/${root.uri.split("/").pop()}` : undefined };
+    return { channel: "bluesky", ok: true, ref: root?.uri, url: root ? `https://bsky.app/profile/${handle}/post/${root.uri.split("/").pop()}` : undefined };
   } catch (e) {
     return { channel: "bluesky", ok: false, error: (e as Error).message };
   }
@@ -165,21 +167,23 @@ export async function postBluesky(post: Post, image: Image): Promise<PostResult>
 
 // ---------------------------------------------------------------- Mastodon
 
-export async function postMastodon(post: Post, image: Image, idempotencyKey: string): Promise<PostResult> {
+export async function postMastodon(post: Post, image: Image, idempotencyKey: string, video: Video = null): Promise<PostResult> {
   const base = env("MASTODON_INSTANCE").replace(/\/+$/, "");
   const auth = { Authorization: `Bearer ${env("MASTODON_ACCESS_TOKEN")}` };
   try {
     const mediaIds: string[] = [];
-    if (image) {
+    const clip = video?.mime === "video/mp4" ? video : null;
+    if (clip || image) {
       const form = new FormData();
-      form.set("file", pngBlob(image.png), "card.png");
+      if (clip) form.set("file", videoBlob(clip), "video.mp4");
+      else form.set("file", pngBlob(image!.png), "card.png");
       form.set("description", post.alt.slice(0, 1500));
       const up = await fetch(`${base}/api/v2/media`, { method: "POST", headers: auth, body: form });
-      if (!up.ok) throw new Error(`picture: ${await failText(up)}`);
+      if (!up.ok) throw new Error(`${clip ? "video" : "picture"}: ${await failText(up)}`);
       const media = (await up.json()) as { id: string; url: string | null };
-      // 202 means the server is still processing the picture; wait for it briefly.
-      for (let i = 0; i < 5 && up.status === 202 && !media.url; i++) {
-        await new Promise((r) => setTimeout(r, 1000));
+      // 202 means the server is still processing the file; wait for it. A video takes longer.
+      for (let i = 0; i < (clip ? 30 : 5) && up.status === 202 && !media.url; i++) {
+        await new Promise((r) => setTimeout(r, clip ? 3000 : 1000));
         const check = await fetch(`${base}/api/v1/media/${media.id}`, { headers: auth });
         if (check.status === 200) break;
       }
@@ -192,8 +196,8 @@ export async function postMastodon(post: Post, image: Image, idempotencyKey: str
       body: JSON.stringify({ status: post.channels.mastodon.text, media_ids: mediaIds, visibility: "public", language: "en" }),
     });
     if (!res.ok) throw new Error(await failText(res));
-    const json = (await res.json()) as { url?: string };
-    return { channel: "mastodon", ok: true, url: json.url };
+    const json = (await res.json()) as { id?: string; url?: string };
+    return { channel: "mastodon", ok: true, ref: json.id, url: json.url };
   } catch (e) {
     return { channel: "mastodon", ok: false, error: (e as Error).message };
   }
@@ -275,7 +279,7 @@ export async function postYouTube(post: Post, video: NonNullable<Video>): Promis
     const json = (await put.json()) as { id?: string; status?: { privacyStatus?: string } };
     // A Google project that has not passed YouTube's audit may have its uploads locked to private.
     const note = json.status?.privacyStatus && json.status.privacyStatus !== (env("YOUTUBE_PRIVACY") || "public") ? ` (YouTube set it to ${json.status.privacyStatus})` : "";
-    return { channel: "youtube", ok: true, url: json.id ? `https://youtube.com/shorts/${json.id}${note}` : undefined };
+    return { channel: "youtube", ok: true, ref: json.id, url: json.id ? `https://youtube.com/shorts/${json.id}${note}` : undefined };
   } catch (e) {
     return { channel: "youtube", ok: false, error: (e as Error).message };
   }
@@ -312,7 +316,7 @@ export async function postInstagram(post: Post, media: { videoUrl?: string | nul
     }
     const published = (await call(`${user}/media_publish`, { method: "POST", body: new URLSearchParams({ creation_id: container.id, access_token: token }) })) as { id: string };
     const link = (await call(`${published.id}?fields=permalink&access_token=${encodeURIComponent(token)}`).catch(() => ({}))) as { permalink?: string };
-    return { channel: "instagram", ok: true, url: link.permalink };
+    return { channel: "instagram", ok: true, ref: published.id, url: link.permalink };
   } catch (e) {
     return { channel: "instagram", ok: false, error: (e as Error).message.replace(token, "***") };
   }

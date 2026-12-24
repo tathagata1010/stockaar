@@ -7,8 +7,11 @@
 // Slots: morning (market wrap + stock of the day), midday (one feature of the site, with a
 // screen recording), evening (scans, earnings calls, most-discussed stocks), weekly (the
 // week in numbers), whats-new (what changed on the site), monthly (scan track record).
+//        short (the day's most talked-about topic as a voiced vertical video).
 // Flags: --post, --force (ignore the trading-day check), --no-ai, --no-video, --fresh
 //        (rebuild the bundle), --channels telegram,bluesky, --today YYYY-MM-DD, --out <folder>.
+// --topic YESBANK (or MARKET) makes the short about that, if it is in today's news.
+// --voice hm_omega makes it with that voice (the names are in lib/marketing/voice.ts).
 // --keep-run adds to this-run/ instead of clearing it. Exit code 3: the data was not there
 // yet, try again later (scripts/marketing/due.mjs does).
 // Instagram needs public media addresses: set MARKETING_PAGES_DIR (a clone of the
@@ -31,8 +34,11 @@ const value = (name: string) => {
 // Imported after the environment is loaded, because some modules read it when they load.
 const { decideSlot, SLOT_POSTS } = await import("../../lib/marketing/calendar");
 const { changesFromGitLog, changesFromProgress } = await import("../../lib/marketing/changelog");
-const { buildDaily, buildMonthly, buildOffering, buildWeekly, buildWhatsNew, remember } = await import("../../lib/marketing/compose");
+const { buildDaily, buildMonthly, buildOffering, buildShort, buildWeekly, buildWhatsNew, remember } = await import("../../lib/marketing/compose");
 const { recordDemo } = await import("../../lib/marketing/demo");
+const { makeShort } = await import("../../lib/marketing/film");
+const { planToday } = await import("../../lib/marketing/today");
+const { learn, readResults, resultsTable } = await import("../../lib/marketing/results");
 const { offeringFor } = await import("../../lib/marketing/offerings");
 const { renderCard } = await import("../../lib/marketing/card");
 const { gatherInputs, sessionDates } = await import("../../lib/marketing/gather");
@@ -46,7 +52,7 @@ type Bundle = import("../../lib/marketing/types").Bundle;
 type Slot = import("../../lib/marketing/types").Slot;
 type AutoChannel = import("../../lib/marketing/types").AutoChannel;
 
-const SLOTS: Slot[] = ["morning", "midday", "evening", "weekly", "whats-new", "monthly"];
+const SLOTS: Slot[] = ["morning", "midday", "evening", "short", "weekly", "whats-new", "monthly"];
 const slot = (value("slot") ?? "") as Slot;
 if (!SLOTS.includes(slot)) {
   console.error(`--slot must be one of: ${SLOTS.join(", ")}`);
@@ -88,7 +94,7 @@ async function bundleFor(): Promise<Bundle | null> {
   if (slot === "midday") return (!flag("fresh") && (await loadBundle("offering", today, out))) || buildOffering(today);
 
   let session: string | null = null;
-  if (slot === "morning" || slot === "evening") {
+  if (slot === "morning" || slot === "evening" || slot === "short") {
     const sessions = await sessionDates();
     const decision = decideSlot(slot, today, sessions[0] ?? null, sessions[1] ?? null);
     if (!sessions.length) tryAgain = true;
@@ -99,7 +105,7 @@ async function bundleFor(): Promise<Bundle | null> {
     }
     session = decision.go ? decision.session : sessions[0] ?? null;
     if (session && !flag("fresh")) {
-      const saved = await loadBundle("daily", session, out);
+      const saved = await loadBundle(slot === "short" ? "short" : "daily", session, out);
       if (saved) {
         log(`using the posts already written for ${session}`);
         return saved;
@@ -110,6 +116,17 @@ async function bundleFor(): Promise<Bundle | null> {
       summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing to post: this run started after the market opened, and no posts had been written for ${session}.`);
       return null;
     }
+  }
+
+  if (slot === "short") {
+    const chosen = await planToday(session ?? today, memory, { ai, only: value("topic"), log });
+    if (!chosen) {
+      tryAgain = true;
+      log("no topic with enough news and figures yet; nothing written");
+      summary.push(`### Marketing · ${slot} · ${today}`, "", "No topic had enough news and figures, so nothing was written.");
+      return null;
+    }
+    return buildShort(chosen);
   }
 
   const inputs = await gatherInputs({ warm: true, freshQuotes: slot === "morning" || slot === "evening", log });
@@ -182,6 +199,14 @@ async function toJpeg(png: Buffer): Promise<Buffer | null> {
 
 async function main() {
   prune();
+  // How earlier posts did, before today's choices are made. Reading only; a network that will not say is skipped.
+  let memory = await loadMemory(out);
+  if (memory.sent.length) {
+    const read = await readResults(memory.sent).catch((e: Error) => ({ sent: memory.sent, notes: [e.message] }));
+    if (read.sent.some((s, i) => s !== memory.sent[i])) await saveMemory((memory = { ...memory, sent: read.sent }), out);
+    read.notes.forEach((n) => log(n));
+    summary.push(...resultsTable(learn(memory.sent)));
+  }
   const bundle = await bundleFor();
   if (!bundle) return finishRun(tryAgain ? TRY_AGAIN : 0);
   await saveBundle(bundle, out);
@@ -231,6 +256,22 @@ async function main() {
     }
   }
 
+  // The day's short: drawn from its plan, with a computer-made voice where there is one.
+  if (slot === "short" && posts.length && !flag("no-video")) {
+    const file = path.join(dir, "short.mp4");
+    if (!fs.existsSync(file) || flag("fresh")) {
+      if (!bundle.film) throw new Error("the saved posts have no video plan");
+      const { plan } = bundle.film;
+      const voice = value("voice") ?? bundle.film.voice;
+      const film = await makeShort(plan, { voice, baseUrl: siteUrl(), outDir: dir, log });
+      log(`made a ${film.seconds}-second short, ${film.voice ? `voice ${voice}` : "captions only"}${film.mp4 ? "" : " (stills)"}`);
+      if (!film.voice) bundle.notes.push("the video has captions but no voice");
+    }
+    if (fs.existsSync(file)) videos.set("short", { file, mime: "video/mp4" });
+    // A short is its video: without one there is nothing to send.
+    else if (post) throw new Error("the short's video was not made");
+  }
+
   // The file a person reads: every post, for every channel, ready to copy.
   const md: string[] = [
     `# Stockaar posts · ${slot} · ${shortDay(bundle.date)}`,
@@ -272,7 +313,7 @@ async function main() {
     return files.filter((f) => fs.existsSync(f));
   }));
 
-  let memory = await loadMemory(out);
+  memory = await loadMemory(out);
   let failed = 0;
   const rows: string[] = ["", "### Posting results", "", "| Post | Channel | Result |", "| --- | --- | --- |"];
   for (const p of posts) {

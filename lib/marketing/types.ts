@@ -1,6 +1,8 @@
 // Shapes shared by the marketing engine. A Story is what a post says; channels.ts
 // writes it out for each network; card.tsx draws its picture.
 
+import type { ShortPlan } from "./short";
+
 /** Where a post can go. AUTO_CHANNELS post by themselves once their keys are set; Reddit and WhatsApp are copied by hand. */
 export const CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "instagram", "youtube", "reddit", "whatsapp"] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -8,9 +10,9 @@ export const AUTO_CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x",
 export type AutoChannel = (typeof AUTO_CHANNELS)[number];
 
 /** When a post goes out. Morning: the last session's wrap. Evening: what today's close turned up. */
-export type Slot = "morning" | "midday" | "evening" | "weekly" | "whats-new" | "monthly";
+export type Slot = "morning" | "midday" | "evening" | "short" | "weekly" | "whats-new" | "monthly";
 
-export type StoryKind = "wrap" | "stock" | "scans" | "calls" | "buzz" | "offering" | "week" | "whats-new" | "track-record";
+export type StoryKind = "wrap" | "stock" | "scans" | "calls" | "buzz" | "short" | "offering" | "week" | "whats-new" | "track-record";
 
 export type Tone = "up" | "down" | null;
 
@@ -45,7 +47,9 @@ export type Story = {
   /** Describes the card for screen readers. */
   alt: string;
   /** What this post used up, remembered once it is published so later posts do not repeat it. */
-  covers?: { stock?: string; calls?: Record<string, string>; offering?: string };
+  covers?: { stock?: string; calls?: Record<string, string>; offering?: string; short?: string };
+  /** Choices made for this post (its opening, topic, voice), so results can be compared by them. */
+  traits?: Record<string, string>;
 };
 
 export type ChannelPost = {
@@ -74,4 +78,6 @@ export type Bundle = {
   /** Model calls this bundle used. Kept so a reader can see the engine stays frugal. */
   modelCalls: number;
   notes: string[];
+  /** What the day's video is made from. */
+  film?: { plan: ShortPlan; voice: string };
 };

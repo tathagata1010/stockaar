@@ -5,6 +5,7 @@ import { CARD_FORMATS } from "./card";
 import { remember } from "./compose";
 import { postViaBuffer, usesBuffer } from "./buffer";
 import { configured, postBluesky, postDiscord, postInstagram, postLinkedIn, postMastodon, postTelegram, postX, postYouTube, type PostResult, type Video } from "./posters";
+import type { Sent } from "./results";
 import { postedKey, type Memory } from "./store";
 import { AUTO_CHANNELS, type AutoChannel, type Post } from "./types";
 
@@ -43,15 +44,17 @@ export async function publishPost(post: Post, media: PostMedia, memory: Memory, 
       channel === "telegram" ? await postTelegram(post, image, video)
       : channel === "discord" ? await postDiscord(post, image)
       : channel === "bluesky" ? await postBluesky(post, image)
-      : channel === "mastodon" ? await postMastodon(post, image, `stockaar-${key}`)
-      : (channel === "x" || channel === "linkedin") && usesBuffer() ? await postViaBuffer(channel, post, image)
+      : channel === "mastodon" ? await postMastodon(post, image, `stockaar-${key}`, video)
+      : (channel === "x" || channel === "linkedin") && usesBuffer() ? await postViaBuffer(channel, post, image, { video })
       : channel === "linkedin" ? await postLinkedIn(post, image)
       : channel === "instagram" ? await postInstagram(post, { videoUrl: video?.mime === "video/mp4" ? media.publicVideoUrl : null, imageUrl: media.publicImageUrl })
       : channel === "youtube" ? await postYouTube(post, video!)
       : await postX(post);
     results.push(r);
     if (r.ok && !r.skipped) {
-      mem = remember({ ...mem, posted: { ...mem.posted, [key]: new Date().toISOString() } }, post);
+      const at = new Date().toISOString();
+      const entry: Sent = { date: post.date, post: post.id, channel, ref: r.ref ?? "", ...(r.url ? { url: r.url } : {}), at, traits: { kind: post.id, ...post.traits } };
+      mem = remember({ ...mem, sent: [...mem.sent, entry], posted: { ...mem.posted, [key]: at } }, post);
       await opts.save(mem);
     }
   }

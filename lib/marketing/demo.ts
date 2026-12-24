@@ -12,7 +12,7 @@ import type { DemoStep, Offering } from "./offerings";
 
 export type DemoVideo = { webm: string; mp4: string | null; seconds: number };
 
-const ffmpegBin = () => process.env.FFMPEG_PATH || "ffmpeg";
+export const ffmpegBin = () => process.env.FFMPEG_PATH || "ffmpeg";
 export function hasFfmpeg(): boolean {
   try {
     execFileSync(ffmpegBin(), ["-version"], { stdio: "ignore" });
@@ -33,7 +33,7 @@ async function scrollGently(page: Page, px: number) {
 /** Text the site shows while its market data is still being built. A video of that would advertise a broken page. */
 const NOT_READY = /appear here by themselves|Reading a year of prices|being prepared/i;
 
-async function ensureReady(page: Page) {
+export async function ensureReady(page: Page) {
   for (let i = 0; i < 20; i++) {
     const text = await page.locator("main").innerText({ timeout: 5000 }).catch(() => "");
     if (!NOT_READY.test(text)) return;

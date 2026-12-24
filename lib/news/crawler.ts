@@ -127,6 +127,22 @@ async function fetchFeed(feed: PublisherFeed): Promise<ParsedItem[]> {
   }
 }
 
+export type LiveHeadline = { title: string; publisher: string; publishedAt: number };
+
+/** The day's headlines straight from the publishers' feeds, for places without the news table. A feed that fails is left out. */
+export async function liveHeadlines(maxAgeMs = 86_400_000): Promise<LiveHeadline[]> {
+  const lists = await Promise.allSettled(PUBLISHERS.map(async (feed) => ({ feed, items: await fetchFeed(feed) })));
+  const seen = new Set<string>();
+  return lists
+    .flatMap((l) => (l.status === "fulfilled" ? l.value.items.map((i) => ({ title: stripTags(i.title), publisher: l.value.feed.name, publishedAt: i.publishedAt })) : []))
+    .filter((h) => {
+      const key = `${h.publisher}:${h.title.toLowerCase()}`;
+      if (Date.now() - h.publishedAt > maxAgeMs || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 function normalizeUrl(raw: string): string | null {
   try {
     const u = new URL(raw);

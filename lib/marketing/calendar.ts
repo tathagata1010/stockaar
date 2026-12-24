@@ -14,6 +14,7 @@ export type SlotDecision =
  *          After a holiday the latest session is older than the previous weekday, and was wrapped already.
  *          Started late, with the market open, it may still send the wrap written the evening before.
  * evening: today's scans and calls, only if the market traded today.
+ * short: the day's talked-about topic as a video, on the same days as the evening posts.
  * midday, weekly, whats-new, monthly: always (midday is about the site, not the market).
  */
 export function decideSlot(slot: Slot, today: string, latestSession: string | null, sessionBefore: string | null = null): SlotDecision {
@@ -23,7 +24,7 @@ export function decideSlot(slot: Slot, today: string, latestSession: string | nu
     if (latestSession === today) return { go: false, why: "the market is already open today; the morning post goes out before the open" };
     return latestSession === previousWeekday(today) ? { go: true, session: latestSession } : { go: false, why: `the latest session (${latestSession}) was wrapped on an earlier morning` };
   }
-  if (slot === "evening") return latestSession === today ? { go: true, session: today } : { go: false, why: `the market did not trade today (latest session ${latestSession})` };
+  if (slot === "evening" || slot === "short") return latestSession === today ? { go: true, session: today } : { go: false, why: `the market did not trade today (latest session ${latestSession})` };
   return { go: true, session: latestSession };
 }
 
@@ -32,6 +33,7 @@ export const SLOT_POSTS: Record<Slot, string[]> = {
   morning: ["wrap", "stock"],
   midday: ["offering"],
   evening: ["scans", "calls", "buzz"],
+  short: ["short"],
   weekly: ["week"],
   "whats-new": ["whats-new"],
   monthly: ["track-record"],
