@@ -59,8 +59,8 @@ export default async function MoodPage() {
           <div className="mt-8">
             <Tabbed label="Look closer" items={[
               { id: "past", label: "Mood over the years", content: <div className="grid gap-4 lg:grid-cols-2">
-              <div className="card p-4"><h3 className="mb-2 t-label">Mood, 0 to 100</h3><HistoryChart filled middle={50} domain={[0, 100]} points={history.map((h) => ({ t: Date.parse(h.week), mood: h.mood.score }))} series={[{ key: "mood", label: "Mood", tone: "brand" }]} /></div>
-              <div className="card p-4"><h3 className="mb-2 t-label">Nifty 500</h3><HistoryChart points={history.map((h) => ({ t: Date.parse(h.week), nifty: Math.round(file.rows[MARKET].w[h.i] ?? 0) }))} series={[{ key: "nifty", label: "Nifty 500", tone: "muted" }]} /></div>
+              <div className="card p-4"><h3 className="t-h3">Mood, 0 to 100</h3><p className="mb-3 mt-0.5 text-sm t-mid">Today is greedier than {Math.round((history.filter((h) => h.mood.score < now.score).length / history.length) * 100)}% of the weeks since {monthOf(history[0].week)}</p><HistoryChart filled middle={50} domain={[0, 100]} points={history.map((h) => ({ t: Date.parse(h.week), mood: h.mood.score }))} series={[{ key: "mood", label: "Mood", tone: "brand" }]} /></div>
+              <div className="card p-4"><h3 className="t-h3">Nifty 500</h3><p className="mb-3 mt-0.5 text-sm t-mid">₹100 at the start of this chart is now ₹{Math.round(((file.rows[MARKET].w[history.at(-1)!.i] ?? 0) / (file.rows[MARKET].w[history[0].i] || 1)) * 100).toLocaleString("en-IN")}, before dividends</p><HistoryChart points={history.map((h) => ({ t: Date.parse(h.week), nifty: Math.round(file.rows[MARKET].w[h.i] ?? 0) }))} series={[{ key: "nifty", label: "Nifty 500", tone: "muted" }]} /></div>
             </div> },
               ...(record.any ? [{ id: "next", label: "What came next, after each mood", content: (
                 <>

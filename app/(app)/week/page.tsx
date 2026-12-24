@@ -37,6 +37,7 @@ async function Body() {
   const data = await getScanData();
   if (!data) return <Preparing what="summary" />;
   const w = summariseWeek(data.snap, data.results);
+  const best = [...w.sectors].sort((a, b) => b.r - a.r)[0];
   const list = (items: WeekMove[]) => items.map((m) => ({ label: m.n, href: `/stock/${encodeURIComponent(m.s)}`, move: m.r, symbol: m.s }));
   return (
     <div className="space-y-4">
@@ -47,7 +48,7 @@ async function Body() {
         <Panel title="Rose the most"><MoveList items={list(w.up)} /></Panel>
         <Panel title="Fell the most"><MoveList items={list(w.down)} /></Panel>
       </div>
-      <Panel title="Sector by sector" lead="Average change over the week">
+      <Panel title="Sector by sector" lead={`${w.sectors.filter((s) => s.r > 0).length} of ${w.sectors.length} sectors rose${best ? `. ${best.name} did best, ${best.r >= 0 ? "up" : "down"} ${Math.abs(best.r).toFixed(1)}% on average` : ""}`}>
         <MoveList items={w.sectors.map((s) => ({ label: s.name, href: `/sectors/${encodeURIComponent(s.name)}`, move: s.r }))} className="sm:columns-2 sm:gap-12 sm:[&>li]:break-inside-avoid" />
       </Panel>
       <section className="pt-8">

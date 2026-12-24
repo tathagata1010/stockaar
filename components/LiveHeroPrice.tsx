@@ -1,92 +1,51 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { formatINR, formatPct, cn } from "@/lib/utils";
-import type { Quote } from "@/lib/upstox";
+import { useEffect, useState } from "react";
+import { PricesAt } from "@/components/anim/Live";
+import { Roll } from "@/components/anim/Roll";
 import { isMarketOpen } from "@/lib/constants";
-import { FlashNumber } from "@/components/anim/FlashNumber";
+import { useTick } from "@/lib/live";
+import type { Quote } from "@/lib/upstox";
+import { cn, formatINR, formatPct } from "@/lib/utils";
 
-const POLL_MS = 30_000;
+const POLL_MS = 60_000;
 
-export function LiveHeroPrice({
-  initial,
-  symbol,
-  exchange,
-}: {
-  initial: Quote;
-  symbol: string;
-  exchange: "NSE" | "BSE";
-}) {
-  const [quote, setQuote] = useState<Quote>(initial);
-  const [updatedAgo, setUpdatedAgo] = useState<number>(0);
-  const updatedAtRef = useRef<number>(initial.updatedAt);
+/** The price at the head of a stock page. It follows the shared price file, and asks for itself only when a company is not in it. */
+export function LiveHeroPrice({ initial, symbol, exchange, open: wasOpen }: { initial: Quote; symbol: string; exchange: "NSE" | "BSE"; /** Whether the market was open when the page was made, which can be some minutes ago. */ open: boolean }) {
+  const [own, setOwn] = useState(initial), [open, setOpen] = useState(wasOpen), tick = useTick(exchange === "NSE" ? symbol : ""), shared = !!tick;
 
   useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    async function tick() {
-      if (document.visibilityState !== "visible" || !isMarketOpen()) {
-        timer = setTimeout(tick, POLL_MS);
-        return;
-      }
-      try {
-        const res = await fetch(`/api/quote/${encodeURIComponent(symbol)}?exchange=${exchange}`);
-        if (res.ok) {
-          const json = await res.json();
-          const next = json?.data as Quote | undefined;
-          if (!cancelled && next?.lastPrice) {
-            setQuote((prev) =>
-              prev.lastPrice === next.lastPrice &&
-              prev.change === next.change &&
-              prev.dayHigh === next.dayHigh &&
-              prev.dayLow === next.dayLow
-                ? prev
-                : next,
-            );
-            updatedAtRef.current = next.updatedAt;
-          }
-        }
-      } catch {}
-      if (!cancelled) timer = setTimeout(tick, POLL_MS);
-    }
-
-    timer = setTimeout(tick, POLL_MS);
-    const onVis = () => {
-      if (document.visibilityState === "visible") tick();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [symbol, exchange]);
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setUpdatedAgo(Math.max(0, Math.floor((Date.now() - updatedAtRef.current) / 1000)));
-    }, 1000);
-    return () => clearInterval(id);
+    const look = () => setOpen(isMarketOpen()), timer = setInterval(look, POLL_MS);
+    look();
+    return () => clearInterval(timer);
   }, []);
 
-  // The short head beside the tabs shows the same price.
-  useEffect(() => { window.dispatchEvent(new CustomEvent("stockaar:price", { detail: { symbol, price: quote.lastPrice, pct: quote.changePct } })); }, [symbol, quote.lastPrice, quote.changePct]);
+  useEffect(() => {
+    if (shared) return;
+    const ask = async () => {
+      if (document.visibilityState !== "visible" || !isMarketOpen()) return;
+      try {
+        const res = await fetch(`/api/quote/${encodeURIComponent(symbol)}?exchange=${exchange}`), next = res.ok ? ((await res.json())?.data as Quote | undefined) : undefined;
+        if (next?.lastPrice) setOwn(next);
+      } catch { /* The price already shown stays. */ }
+    };
+    const timer = setInterval(ask, POLL_MS);
+    return () => clearInterval(timer);
+  }, [symbol, exchange, shared]);
 
-  const up = quote.change >= 0;
+  const price = tick?.[0] ?? own.lastPrice, pct = tick?.[1] ?? own.changePct, change = tick ? price - price / (1 + pct / 100) : own.change;
+  // The short head beside the tabs shows the same price.
+  useEffect(() => { window.dispatchEvent(new CustomEvent("stockaar:price", { detail: { symbol, price, pct } })); }, [symbol, price, pct]);
+
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <span className="text-3xl font-semibold tabular-nums">
-          <FlashNumber value={quote.lastPrice} format={(n) => formatINR(n)} />
-        </span>
-        <span className={cn("font-medium tabular-nums", up ? "text-accent" : "text-danger")}>
-          {quote.change > 0 ? "+" : ""}{quote.change.toFixed(2)} (<FlashNumber value={quote.changePct} format={(n) => formatPct(n)} flashOn="sign" />)
+        <Roll value={price} text={formatINR(price)} tint className="text-3xl font-semibold tabular-nums" />
+        <span className={cn("font-medium tabular-nums", change >= 0 ? "text-accent" : "text-danger")}>
+          <Roll value={change} text={`${change > 0 ? "+" : ""}${change.toFixed(2)}`} /> (<Roll value={pct} text={formatPct(pct)} />)
         </span>
       </div>
-      <p className="mt-1 t-caption">
-        {isMarketOpen() ? "Market open" : "Market closed"} · checked {updatedAgo < 60 ? `${updatedAgo}s` : `${Math.floor(updatedAgo / 60)}m`} ago · may be 15 min late
-      </p>
+      <p className="mt-1 t-caption">{open ? "Market open" : "Market closed"} · <PricesAt>prices may be 15 min late</PricesAt></p>
     </div>
   );
 }

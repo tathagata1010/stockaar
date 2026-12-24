@@ -328,7 +328,7 @@ API Routes <> Razorpay: subscribe / webhook
 | **Auth** | Supabase Auth (email/password + Google OAuth) gated by RLS | RLS is the authz model — no app-layer policy code, no chance of accidentally returning another user's row. |
 | **Payments** | Razorpay subscriptions (currently paused) | India-first: UPI / cards / netbanking / GST invoicing built in. Currently 503-stubbed while we run free-for-all. |
 | **AI** | NVIDIA NIM (Llama 3.3 70B free tier) for AI brief; Anthropic later for premium | Free tier first to validate demand without burning ₹. |
-| **UI system** | Tailwind + design tokens; reusable `surface` / `chip` / `btn-brand` / `mesh-hero` primitives; CSS-only animation library (`FlashNumber`, `CountUp`, `Stagger`, `PageTransition`) | No framer-motion → bundle stays under 90 KB shared JS. Dense data still feels alive (prices flash, pages slide in). |
+| **UI system** | Tailwind + design tokens; reusable `surface` / `chip` / `btn-brand` / `mesh-hero` primitives; CSS-only animation library (`Roll`, `Live`, `Carry`, `PageTransition`) | No framer-motion → bundle stays under 90 KB shared JS. Dense data still feels alive (changed digits turn over, charts draw themselves). |
 | **Accessibility** | Global `:focus-visible` ring + `prefers-reduced-motion` overrides on every keyframe | Tab navigation works everywhere; motion-sensitive users get instant transitions. |
 
 ---

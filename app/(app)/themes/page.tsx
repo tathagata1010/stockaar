@@ -38,12 +38,13 @@ async function Body() {
   if (!data) return <Preparing what="themes" />;
   const stats = THEMES.map((t) => themeStats(t, data.results)).sort((a, b) => (b.r3m ?? -999) - (a.r3m ?? -999));
   const lead = [...stats].filter((s) => s.r1m !== null).sort((a, b) => b.r1m! - a.r1m!);
+  const words = (v: number) => `${v >= 0 ? "up" : "down"} ${Math.abs(v).toFixed(1)}%`;
   const item = (s: ThemeStats) => ({ label: s.theme.name, href: `/themes/${s.theme.id}`, move: s.r1m!, note: `${s.rows.length} companies` });
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Gaining this month" lead="Average change of every company in the theme"><MoveList items={lead.slice(0, 5).map(item)} /></Panel>
-        <Panel title="Losing this month" lead="The same measure, weakest first"><MoveList items={lead.slice(-5).reverse().map(item)} /></Panel>
+        <Panel title="Gaining this month" lead={lead[0] && `${lead[0].theme.name} did best, ${words(lead[0].r1m!)} on average`}><MoveList items={lead.slice(0, 5).map(item)} /></Panel>
+        <Panel title="Losing this month" lead={lead[0] && `${lead.at(-1)!.theme.name} did worst, ${words(lead.at(-1)!.r1m!)} on average`}><MoveList items={lead.slice(-5).reverse().map(item)} /></Panel>
       </div>
       <Tabbed label="Group by" items={(["theme", "group"] as const).map((k) => { const list = stats.filter((s) => s.theme.kind === k); return { id: `by-${k}`, label: k === "theme" ? "Themes" : "Business groups", count: list.length, content: <ThemeTable stats={list} /> }; })} />
       <p className="t-caption">Average change up to {asOfLabel(data.snap.asOf)}, best three months first. Lists are picked by hand from the companies covered here, so a theme can have more listed companies than shown.</p>

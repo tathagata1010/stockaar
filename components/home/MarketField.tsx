@@ -4,15 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { useBreadth } from "@/components/anim/Live";
+import { Roll } from "@/components/anim/Roll";
 import { StockLogo } from "@/components/StockLogo";
 import { hear, spellTime, tell } from "@/lib/ask-event";
 import { gathered, ring, worthOf, type Field, type FieldAsk } from "@/lib/field";
+import { usePulse } from "@/lib/live";
 import logos from "@/lib/logo-index.json";
 import { cn, formatPct } from "@/lib/utils";
 
 const SMALL = new Set(logos.small.split(" ")), KNOWN = new Set([...SMALL, ...logos.full.split(" ")]);
 /** How long the dots take to move, and how long each question stays up while the picture plays by itself. */
 const MOVE = 900, SPREAD = 260, STAY = 4800;
+/** A dot whose price has just moved swells once and takes its new colour, spread out so that the market seems to stir. */
+const STIR = 700, STIR_SPREAD = 1800;
+/** Under the pointer the picture is magnified, so that the smallest company can still be picked out. */
+const LENS = 0.36, ZOOM = 1.5;
+
 /** Logos asked for at a time. Everyone else stays a dot, so a phone loads little. */
 const LOGOS = 22;
 
@@ -21,6 +29,14 @@ type Paper = { up: string; down: string; dust: string; fg: string };
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const late = (i: number) => ((i * 0.618034) % 1) * SPREAD;
+/** Where a dot shows with the magnifier over it: near the middle things spread out and grow. */
+function through(L: { x: number; y: number; k: number }, d: Dot): Dot {
+  if (L.k < 0.01 || d.dim > 0.5) return d;
+  const dx = d.x - L.x, dy = d.y - L.y, far = Math.hypot(dx, dy) / LENS;
+  if (far >= 1) return d;
+  const z = ZOOM * L.k, out = (z + 1) / (z * far + 1);
+  return { x: L.x + dx * out, y: L.y + dy * out, r: d.r * Math.max(0.75, (z + 1) / (z * far + 1) ** 2), dim: d.dim };
+}
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Where every dot belongs when question `ask` is up. -1 is everyone, close together. */
@@ -45,9 +61,9 @@ export function MarketField({ field, className }: { field: Field; className?: st
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const [touch, setTouch] = useState(false);
-  const pills = useRef<HTMLDivElement>(null), down = useRef<{ x: number; y: number } | null>(null);
+  const pills = useRef<HTMLDivElement>(null), tip = useRef<HTMLSpanElement>(null), mouse = useRef<{ clientX: number; clientY: number } | null>(null), seek = useRef<(() => void) | null>(null), down = useRef<{ x: number; y: number } | null>(null);
   // What is on the canvas lives outside React: it changes sixty times a second.
-  const s = useRef({ now: [] as Dot[], from: [] as Dot[], to: [] as Dot[], start: 0, raf: 0, ask: -1, pick: null as number | null, own: null as FieldAsk | null, img: new Map<string, HTMLImageElement | null>(), paper: null as Paper | null });
+  const s = useRef({ now: [] as Dot[], from: [] as Dot[], to: [] as Dot[], start: 0, raf: 0, ask: -1, pick: null as number | null, own: null as FieldAsk | null, img: new Map<string, HTMLImageElement | null>(), paper: null as Paper | null, move: { from: [] as number[], to: [] as number[], hot: [] as number[], start: -1e6 }, lens: { x: 0, y: 0, tx: 0, ty: 0, k: 0, on: false } });
 
   const draw = useCallback(() => {
     const c = canvas.current, g = c?.getContext("2d"), v = s.current;
@@ -57,16 +73,24 @@ export function MarketField({ field, className }: { field: Field; className?: st
       v.paper = { up: rgb("--accent"), down: rgb("--danger"), dust: rgb("--border-strong"), fg: rgb("--fg") };
     }
     const { up, down, dust, fg } = v.paper, dpr = c.width / c.clientWidth || 1, w = c.clientWidth, h = c.clientHeight, R = Math.min(w, h) / 2 - 3;
-    const t = performance.now() - v.start;
+    const t = performance.now() - v.start, stir = performance.now() - v.move.start, L = v.lens;
     let moving = false;
+    if (L.k !== (L.on ? 1 : 0) || L.x !== L.tx || L.y !== L.ty) {
+      const near = (a: number, b: number, by: number) => (Math.abs(b - a) < 0.002 ? b : a + (b - a) * by);
+      L.k = near(L.k, L.on ? 1 : 0, 0.16); L.x = near(L.x, L.tx, 0.35); L.y = near(L.y, L.ty, 0.35);
+      moving = true;
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    for (let i = v.to.length - 1; i >= 0; i--) {
+    const paint = (i: number) => {
       const a = v.from[i], b = v.to[i], p = Math.max(0, Math.min(1, (t - late(i)) / MOVE)), k = ease(p), bend = Math.sin(Math.PI * p) * 0.14;
       if (p < 1) moving = true;
       const dx = b.x - a.x, dy = b.y - a.y, d = v.now[i];
       d.x = a.x + dx * k - dy * bend; d.y = a.y + dy * k + dx * bend; d.r = a.r + (b.r - a.r) * k; d.dim = a.dim + (b.dim - a.dim) * k;
-      const x = w / 2 + d.x * R, y = h / 2 + d.y * R, r = Math.max(0.7, d.r * R), move = field.move[i] / 10, tone = move > 0 ? up : move < 0 ? down : dust;
+      const q = Math.max(0, Math.min(1, (stir - late(i) * (STIR_SPREAD / SPREAD)) / STIR)), hot = v.move.hot[i] ?? 0;
+      if (hot && q < 1) moving = true;
+      const seen = through(L, d), swell = hot && q < 1 ? 1 + Math.sin(Math.PI * q) * hot : 1;
+      const x = w / 2 + seen.x * R, y = h / 2 + seen.y * R, r = Math.max(0.7, seen.r * R * swell, v.pick === i ? 12 * L.k : 0), move = v.move.from[i] + (v.move.to[i] - v.move.from[i]) * ease(q), tone = move > 0 ? up : move < 0 ? down : dust;
       const strong = 0.3 + Math.min(Math.abs(move), 3) / 3 * 0.7, img = d.dim < 0.5 && r > 8 ? v.img.get(field.symbols[i]) : null;
       g.beginPath(); g.arc(x, y, r, 0, 7);
       g.fillStyle = d.dim > 0.5 ? `rgba(${dust},0.55)` : `rgba(${tone},${move ? strong : 0.7})`;
@@ -78,22 +102,31 @@ export function MarketField({ field, className }: { field: Field; className?: st
         g.drawImage(img, x - side / 2, y - side / 2, side, side); g.restore();
       }
       if (v.pick === i) { g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.lineWidth = 2; g.strokeStyle = `rgb(${fg})`; g.stroke(); }
+    };
+    for (let i = v.to.length - 1; i >= 0; i--) paint(i);
+    // The one pointed at lies on top of its neighbours.
+    if (v.pick !== null) {
+      paint(v.pick);
+      if (tip.current) Object.assign(tip.current.style, above(c, through(L, v.now[v.pick])));
     }
     v.raf = moving ? requestAnimationFrame(draw) : 0;
+    // The dots have come to rest under a mouse that did not move.
+    if (!moving && L.on) seek.current?.();
   }, [field]);
   const redraw = useCallback(() => { if (!s.current.raf) s.current.raf = requestAnimationFrame(draw); }, [draw]);
 
+  const logoOf = useCallback((sym: string) => {
+    if (!KNOWN.has(sym) || s.current.img.has(sym)) return;
+    s.current.img.set(sym, null);
+    const img = new Image();
+    img.onload = () => { s.current.img.set(sym, img); redraw(); };
+    img.src = `/api/logo/${encodeURIComponent(sym)}`;
+  }, [redraw]);
   /** Fetches the logos a view shows, the largest companies first. */
   const fetchLogos = useCallback((a: FieldAsk | null) => {
     const list = (a ? a.hits.map((i) => field.symbols[i]) : field.symbols).filter((x) => KNOWN.has(x)).slice(0, LOGOS);
-    for (const sym of list) {
-      if (s.current.img.has(sym)) continue;
-      s.current.img.set(sym, null);
-      const img = new Image();
-      img.onload = () => { s.current.img.set(sym, img); redraw(); };
-      img.src = `/api/logo/${encodeURIComponent(sym)}`;
-    }
-  }, [field, redraw]);
+    list.forEach(logoOf);
+  }, [field, logoOf]);
 
   const go = useCallback((n: number) => {
     const v = s.current, a = n < 0 ? null : field.asks[n] ?? v.own;
@@ -111,6 +144,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
     const c = canvas.current, v = s.current;
     if (!c) return;
     v.now = field.symbols.map(() => ({ x: 0, y: 0, r: 0, dim: 0 }));
+    v.move = { from: field.move.map((m) => m / 10), to: field.move.map((m) => m / 10), hot: [], start: -1e6 };
     const fit = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); redraw(); };
     fit(); go(-1);
     const size = new ResizeObserver(fit); size.observe(c);
@@ -121,6 +155,18 @@ export function MarketField({ field, className }: { field: Field; className?: st
     seen.observe(c);
     return () => { size.disconnect(); theme.disconnect(); seen.disconnect(); cancelAnimationFrame(v.raf); v.raf = 0; };
   }, [field, go, redraw]);
+
+  // Newer prices: every company that moved since the last ones takes its turn.
+  const pulse = usePulse();
+  useEffect(() => {
+    const m = s.current.move;
+    if (!pulse || !m.to.length) return;
+    m.from = m.to;
+    m.to = field.symbols.map((x, i) => pulse.stocks[x]?.[1] ?? m.from[i]);
+    m.hot = m.to.map((v, i) => { const by = Math.abs(v - m.from[i]); return by < 0.02 ? 0 : 0.18 + Math.min(by, 1.5) * 0.3; });
+    m.start = still() ? -1e6 : performance.now();
+    redraw();
+  }, [pulse, field, redraw]);
 
   // While it plays, the box beside it spells out each question before the dots answer.
   useEffect(() => {
@@ -158,17 +204,39 @@ export function MarketField({ field, className }: { field: Field; className?: st
     if (row && pill) row.scrollTo({ left: pill.offsetLeft - row.clientWidth / 2 + pill.clientWidth / 2, behavior: still() ? "auto" : "smooth" });
   }, [ask]);
 
+  /** The magnifier as it will be once it has caught up with the pointer. */
+  const settled = () => { const L = s.current.lens; return L.on ? { x: L.tx, y: L.ty, k: 1 } : { x: 0, y: 0, k: 0 }; };
   const find = (e: { clientX: number; clientY: number }, slack: number): number | null => {
     const c = canvas.current!, box = c.getBoundingClientRect(), R = Math.min(box.width, box.height) / 2 - 3, x = (e.clientX - box.left - box.width / 2) / R, y = (e.clientY - box.top - box.height / 2) / R;
+    const L = settled();
     let best: number | null = null, near = Infinity;
-    s.current.now.forEach((d, i) => { if (d.dim > 0.5) return; const far = Math.hypot(d.x - x, d.y - y) - d.r; if (far < slack / R && far < near) { near = far; best = i; } });
+    s.current.now.forEach((dot, i) => { if (dot.dim > 0.5) return; const d = through(L, dot); const far = Math.hypot(d.x - x, d.y - y) - d.r; if (far < slack / R && far < near) { near = far; best = i; } });
     return best;
   };
-  const point = (i: number | null) => { if (s.current.pick === i) return; s.current.pick = i; setPick(i); redraw(); };
+  const point = (i: number | null) => { if (s.current.pick === i) return; s.current.pick = i; setPick(i); if (i !== null) logoOf(field.symbols[i]); redraw(); };
+  useEffect(() => { seek.current = () => { if (mouse.current) point(find(mouse.current, 3)); }; });
+  // Someone who stops to read one company is not hurried on to the next question.
+  useEffect(() => {
+    if (pick === null || !playing) return;
+    const t = setTimeout(() => setPlaying(false), 900);
+    return () => clearTimeout(t);
+  }, [pick, playing]);
+  /** Moves the magnifier, or puts it away. */
+  const magnify = (e: { clientX: number; clientY: number } | null) => {
+    const L = s.current.lens;
+    L.on = !!e && !still();
+    mouse.current = e && { clientX: e.clientX, clientY: e.clientY };
+    if (e) {
+      const c = canvas.current!, box = c.getBoundingClientRect(), R = Math.min(box.width, box.height) / 2 - 3;
+      L.tx = (e.clientX - box.left - box.width / 2) / R; L.ty = (e.clientY - box.top - box.height / 2) / R;
+      if (L.k < 0.02) { L.x = L.tx; L.y = L.ty; }
+    }
+    redraw();
+  };
 
-  const on = ask < 0 ? null : field.asks[ask] ?? own, { rose, fell } = field;
+  const on = ask < 0 ? null : field.asks[ask] ?? own, { up: rose, down: fell } = useBreadth(field.rose, field.fell);
   const pillsShown = [{ n: -1, label: "Everyone" }, ...(own ? [{ n: field.asks.length, label: own.label }] : []), ...field.asks.map((a, n) => ({ n, label: a.label }))];
-  const spot = pick === null ? null : s.current.now[pick];
+  const spot = pick === null ? null : through(settled(), s.current.now[pick]);
 
   return (
     <div className={cn("min-w-0", className)}>
@@ -176,7 +244,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
         <p className="text-balance text-lg leading-snug sm:text-xl"><Count to={on ? on.hits.length : field.symbols.length} className="text-[1.75rem] font-semibold tracking-tight sm:text-[2rem]" /> <span className="font-medium">{on ? on.says : "companies, one dot each"}</span></p>
         {on ? (
           <Link href={on.href} className="group mt-0.5 inline-flex max-w-full items-center gap-1 text-sm t-mid hover:text-fg"><span className="truncate underline-offset-4 group-hover:underline">{on.hits.slice(0, 2).map((i) => field.names[i]).join(on.hits.length > 2 ? ", " : " and ")}{on.hits.length > 2 && ` and ${on.hits.length - 2} more`}</span><ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0" /></Link>
-        ) : <p className="mt-0.5 text-sm t-mid"><span className="font-medium text-accent">{rose} rose</span> and <span className="font-medium text-danger">{fell} fell</span> in the latest session</p>}
+        ) : <p className="mt-0.5 text-sm t-mid"><span className="font-medium text-accent"><Roll value={rose} text={String(rose)} /> rose</span> and <span className="font-medium text-danger"><Roll value={fell} text={String(fell)} /> fell</span> in the latest session</p>}
       </div>
 
       <div className="relative mx-auto h-[min(88vw,360px)] w-full sm:h-[400px] lg:h-[430px]">
@@ -184,7 +252,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
           ref={canvas}
           aria-hidden
           className={cn("block h-full w-full touch-pan-y", pick !== null && "cursor-pointer")}
-          onPointerMove={(e) => { if (e.pointerType === "mouse") { setTouch(false); point(find(e, 3)); } }}
+          onPointerMove={(e) => { if (e.pointerType === "mouse") { setTouch(false); magnify(e); point(find(e, 3)); } }}
           onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }}
           onPointerUp={(e) => {
             // A sideways swipe asks the next question, or goes back one.
@@ -194,7 +262,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
             const at = pillsShown.findIndex((p) => p.n === ask) + (dx < 0 ? 1 : -1);
             choose(pillsShown[(at + pillsShown.length) % pillsShown.length].n);
           }}
-          onPointerLeave={(e) => { if (e.pointerType === "mouse") point(null); }}
+          onPointerLeave={(e) => { if (e.pointerType === "mouse") { magnify(null); point(null); } }}
           onClick={(e) => {
             if (!down.current) return;
             const i = find(e, (e.nativeEvent as PointerEvent).pointerType === "mouse" ? 3 : 10);
@@ -206,11 +274,11 @@ export function MarketField({ field, className }: { field: Field; className?: st
         {pick !== null && spot && (touch ? (
           <Link href={`/stock/${encodeURIComponent(field.symbols[pick])}`} className="card sheet-in absolute inset-x-0 bottom-0 mx-auto flex w-fit max-w-full items-center gap-3 px-4 py-3 shadow-[var(--e-4)]">
             <StockLogo symbol={field.symbols[pick]} size="sm" />
-            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{field.names[pick]}</span><Move v={field.move[pick] / 10} /></span>
+            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{field.names[pick]}</span><Move v={(s.current.move.to[pick] ?? field.move[pick] / 10)} /></span>
             <span className="btn-brand !min-h-9 shrink-0 !px-3">Open</span>
           </Link>
         ) : (
-          <span className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-fg px-2.5 py-1.5 text-xs font-medium text-bg" style={above(canvas.current, spot)}>{field.names[pick]} {formatPct(field.move[pick] / 10)}</span>
+          <span ref={tip} className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-fg px-2.5 py-1.5 text-xs font-medium text-bg" style={above(canvas.current, spot)}>{field.names[pick]} {formatPct((s.current.move.to[pick] ?? field.move[pick] / 10))}</span>
         ))}
       </div>
 

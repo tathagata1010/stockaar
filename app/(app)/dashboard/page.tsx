@@ -9,18 +9,20 @@ import { StockLogo } from "@/components/StockLogo";
 import { SinceLastVisit } from "@/components/dashboard/SinceLastVisit";
 import { Preparing } from "@/components/scans/Preparing";
 import { ScanCard } from "@/components/scans/ScanCard";
+import { LiveDelta, LivePrice, PricesAt } from "@/components/anim/Live";
 import { Delta } from "@/components/ui/StockCells";
 import { isMarketOpen } from "@/lib/constants";
 import { QUADRANTS } from "@/lib/index-days";
 import { indexHref } from "@/lib/index-links";
-import { getAllIndices, getTopMovers } from "@/lib/market";
+import { getAllIndices } from "@/lib/market";
+import { getTopMovers } from "@/lib/movers";
 import { getIndexFile } from "@/lib/market-days";
 import { rotationView } from "@/lib/market-view";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
 import { getSectorPerformance } from "@/lib/sectors";
-import { cn, formatINR } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,7 @@ export default function DashboardPage() {
     <main>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="t-hero">Market today</h1>
-        <p className="text-sm t-muted">{today}. {isMarketOpen() ? "Market open until 3:30 pm." : "Market closed. Last traded prices."}</p>
+        <p className="text-sm t-muted">{today}. <PricesAt>{isMarketOpen() ? "Market open until 3:30 pm" : "Market closed. Last traded prices"}</PricesAt></p>
       </div>
 
       <DailyRow className="mt-5" />
@@ -174,8 +176,8 @@ async function Movers() {
                     <Link prefetch={false} href={`/stock/${q.symbol}`} className="flex items-center gap-3 py-2.5 text-sm hover:bg-bg-2">
                       <StockLogo symbol={q.symbol} sector={meta?.sector} size="xs" />
                       <span className="min-w-0 flex-1 truncate font-medium">{meta?.name ?? q.symbol}</span>
-                      <span className="tabular-nums">{formatINR(q.lastPrice)}</span>
-                      <Delta value={q.changePct} className="w-16 text-right" />
+                      <LivePrice symbol={q.symbol} value={q.lastPrice} />
+                      <LiveDelta symbol={q.symbol} value={q.changePct} className="w-16 text-right" />
                     </Link>
                   </li>
                 );

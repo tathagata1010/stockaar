@@ -11,7 +11,6 @@ import { PageFooter } from "@/components/PageFooter";
 import { InPageSearch } from "@/components/InPageSearch";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { LazyMount } from "@/components/LazyMount";
-import { LiveDot } from "@/components/anim/LiveDot";
 import { formatCompactINR } from "@/lib/utils";
 import { Zap, ArrowUp, ArrowDown, TrendingUp, TrendingDown, Calendar, Layers } from "lucide-react";
 

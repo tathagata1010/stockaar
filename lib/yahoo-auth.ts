@@ -1,4 +1,5 @@
 import { redis } from "./redis";
+import { soon } from "./utils";
 
 type CrumbBundle = { cookie: string; crumb: string };
 
@@ -60,7 +61,7 @@ export async function getYahooCrumb(): Promise<CrumbBundle | null> {
 
   if (!inflight) {
     inflight = (async () => {
-      const fresh = await fetchFreshCrumb();
+      const fresh = await soon(fetchFreshCrumb(), 2 * CRUMB_FETCH_TIMEOUT_MS + 2_000);
       if (fresh) {
         inMemory = fresh;
         await redis.set(CRUMB_KEY, fresh, { ex: CRUMB_TTL }).catch(() => {});

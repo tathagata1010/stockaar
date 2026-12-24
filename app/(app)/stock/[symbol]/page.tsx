@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
+import { isMarketOpen } from "@/lib/constants";
 import { getQuote } from "@/lib/upstox";
 import { getFundamentals, type Fundamentals } from "@/lib/fundamentals";
 import { fetchBrokerReports } from "@/lib/trendlyne-brokers";
@@ -126,7 +127,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
     <div className="card grid gap-x-10 gap-y-4 p-4 sm:gap-y-5 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
       <div className="min-w-0">
         <div className="flex items-center gap-3">
-          <StockLogo symbol={symbol} sector={meta.sector} size="md" animated={false} />
+          <span data-hero-logo className="shrink-0"><StockLogo symbol={symbol} sector={meta.sector} size="md" animated={false} /></span>
           <div className="min-w-0 flex-1">
             <h1 className="t-hero max-sm:!text-xl">{meta.name}</h1>
             <p className="truncate text-sm t-muted">
@@ -337,7 +338,7 @@ async function HeroPrice({ symbol, exchange, name }: { symbol: string; exchange:
   if (!quote) return <p className="mt-4 text-sm t-muted">Price unavailable right now.</p>;
   return (
     <div className="mt-3 sm:mt-4">
-      <LiveHeroPrice initial={quote} symbol={symbol} exchange={exchange} />
+      <LiveHeroPrice initial={quote} symbol={symbol} exchange={exchange} open={isMarketOpen()} />
       <SinceLastVisit symbol={symbol} name={name} price={quote.lastPrice} results={f?.quarters?.at(-1)?.end} call={calls[symbol]?.at} />
     </div>
   );

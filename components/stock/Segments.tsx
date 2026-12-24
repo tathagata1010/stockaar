@@ -55,8 +55,15 @@ export function LongGrowth({ years }: { years: Year[] }) {
   const spans = GROWTH_YEARS.filter((n) => rate("s", n) !== null || rate("p", n) !== null);
   if (!spans.length) return null;
   const lines = [["Sales", "s"], ["Net profit", "p"]] as const;
+  const longest = [...spans].reverse().find((n) => rate("s", n) !== null && rate("p", n) !== null), s = longest && rate("s", longest)!, p = longest && rate("p", longest)!;
+  const most = spans.at(-1)!, far = rate("s", most), began = years.find((y) => Number(last.end.slice(0, 4)) - Number(y.end.slice(0, 4)) === most)?.p;
+  const went = (v: number) => `${v >= 0 ? "grew" : "fell"} ${Math.abs(v).toFixed(1)}%`;
+  const says = longest && s !== undefined && p !== undefined
+    ? p! < 0 || s! < 0 ? `Over ${longest} years sales ${went(s!)} and profit ${went(p!)} a year` : `Over ${longest} years profit grew ${Math.abs(p! - s!) < 0.5 ? "in step with" : p! > s! ? "faster than" : "slower than"} sales: ${p!.toFixed(1)}% a year against ${s!.toFixed(1)}%`
+    : far !== null ? `Over ${most} years sales ${went(far)} a year${began !== undefined && began !== null && began <= 0 ? ". Profit began with a loss, so it has no growth rate" : ""}`
+    : `Average yearly growth up to FY${last.end.slice(2, 4)}`;
   return (
-    <ViewPanel title="Growth a year, over the long run" lead={`Average yearly growth up to FY${last.end.slice(2, 4)}`}
+    <ViewPanel title="Growth a year, over the long run" lead={says}
       views={[{
         id: "all", label: "All",
         chart: <Columns unit="percent" labels={spans.map((n) => `${n} years`)} series={[{ name: "Sales", tone: "soft", values: spans.map((n) => rate("s", n)) }, { name: "Net profit", tone: "d1", values: spans.map((n) => rate("p", n)) }]} />,

@@ -196,6 +196,26 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 @keyframes draw-tile { from { opacity: 0; transform: scale(.96); } }
 @keyframes draw-num { from { opacity: 0; transform: translateY(45%); } }
 
+/* ---------- Figures that keep up ----------
+   A price that changes while the page is open turns over digit by digit (components/anim/Roll.tsx): up for a
+   rise, down for a fall. Nothing here repeats, and nothing moves unless a new price has arrived. */
+.turn { display: inline-block; position: relative; clip-path: inset(0 -0.04em); }
+.turn > span { display: inline-block; animation: turn-in 560ms var(--ease-draw); --from: 100%; }
+.turn > span::before { content: attr(data-was); position: absolute; left: 0; bottom: 100%; }
+.turned-down .turn > span { --from: -100%; }
+.turned-down .turn > span::before { bottom: auto; top: 100%; }
+@keyframes turn-in { from { transform: translateY(var(--from)); } }
+.turned-tint.turned-up { animation: tint-up 1600ms; }
+.turned-tint.turned-down { animation: tint-down 1600ms; }
+@keyframes tint-up { 0%, 45% { color: rgb(var(--accent)); } }
+@keyframes tint-down { 0%, 45% { color: rgb(var(--danger)); } }
+/* One beat when newer prices arrive. */
+.beat { position: relative; display: inline-block; width: 6px; height: 6px; flex-shrink: 0; border-radius: 99px; background: rgb(var(--accent)); }
+.beat::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; animation: beat 900ms var(--ease-out); }
+@keyframes beat { from { transform: scale(1); opacity: .6; } to { transform: scale(3.6); opacity: 0; } }
+/* The same beat at the tip of a price line. */
+.tip-beat { transform-box: fill-box; transform-origin: center; opacity: 0; animation: beat 900ms var(--ease-out); }
+
 .caret { animation: caret 1s steps(2) 6; }
 @keyframes caret { 50% { opacity: 0; } }
 .fill-up { transform-origin: left; animation: fill-up linear both; }
@@ -215,7 +235,7 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 }
 @media (prefers-reduced-motion: reduce) { 
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .fill-up, .sheet-in, .caret, [data-way] [data-panel] { animation: none !important; }
+  .fill-up, .sheet-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
 }
 /* A small square behind an icon. Set --tint to one of the --t-* colours. */
 .icon-tile {
@@ -302,10 +322,6 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 .animate-ping { animation: none !important; opacity: 0 !important; }
 @keyframes pulse-load { 50% { opacity: 0.55; } }
 .shimmer { background: rgb(var(--bg-2)); animation: pulse-load 1.6s ease-in-out infinite; }
-@keyframes flashUp { 0% { background: rgb(var(--accent) / 0.2); } }
-@keyframes flashDown { 0% { background: rgb(var(--danger) / 0.2); } }
-.flash-up { animation: flashUp 700ms ease-out; }
-.flash-down { animation: flashDown 700ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

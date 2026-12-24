@@ -128,17 +128,19 @@ type Read = { tone: string | null; quality: string | null; changes: { raised: nu
 
 /** The season in three small charts. Each bar is a filter: click it to see those calls. */
 function Season({ all }: { all: Read[] }) {
-  const groups: { title: string; rows: { label: string; count: number; href: string }[] }[] = [
-    { title: "Management tone", rows: TONES.map((o) => ({ label: o.label, count: all.filter((c) => c.tone === o.value).length, href: `/concalls?tone=${o.value}` })) },
-    { title: "The quarter's results", rows: QUALITIES.map((q) => ({ label: q.label, count: all.filter((c) => c.quality === q.value).length, href: `/concalls?quality=${q.value}` })) },
-    { title: "Targets against the call before", rows: [
+  const count = (test: (c: Read) => boolean) => all.filter(test).length, share = (n: number, of: number) => Math.round((n / (of || 1)) * 100);
+  const toned = count((c) => !!c.tone), graded = count((c) => !!c.quality), raised = count((c) => c.changes.raised > 0), cut = count((c) => c.changes.cut > 0);
+  const groups: { title: string; says: string; rows: { label: string; count: number; href: string }[] }[] = [
+    { title: "Management tone", says: `${share(count((c) => c.tone === "positive" || c.tone === "upbeat"), toned)}% sound positive or upbeat about what comes next`, rows: TONES.map((o) => ({ label: o.label, count: all.filter((c) => c.tone === o.value).length, href: `/concalls?tone=${o.value}` })) },
+    { title: "The quarter's results", says: `${share(count((c) => c.quality === "excellent" || c.quality === "strong"), graded)}% had an excellent or strong quarter`, rows: QUALITIES.map((q) => ({ label: q.label, count: all.filter((c) => c.quality === q.value).length, href: `/concalls?quality=${q.value}` })) },
+    { title: "Targets against the call before", says: raised === cut ? "As many raised a target as cut one" : raised > cut ? "More companies raised a target than cut one" : "More companies cut a target than raised one", rows: [
       { label: "Raised one or more", count: all.filter((c) => c.changes.raised > 0).length, href: "/concalls?change=raised" },
       { label: "Cut one or more", count: all.filter((c) => c.changes.cut > 0).length, href: "/concalls?change=cut" },
     ] },
   ];
   return (
     <section aria-label="This season" className="swipe mb-6 grid gap-4 md:grid-cols-3">
-      {groups.map((g) => <Panel key={g.title} title={g.title}><CountBars rows={g.rows} /></Panel>)}
+      {groups.map((g) => <Panel key={g.title} title={g.title} lead={g.says}><CountBars rows={g.rows} /></Panel>)}
     </section>
   );
 }

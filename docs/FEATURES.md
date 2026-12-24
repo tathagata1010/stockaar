@@ -22,6 +22,7 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | Page | What it does | Main code |
 | --- | --- | --- |
 | `/` | Every company as a dot; tap a question and the ones that pass gather in the middle. Someone who has been here before gets their daily cards and most-used tool first | `lib/field.ts`, `components/home/MarketField.tsx`, `components/desk/` |
+| Every page with prices | Prices, moves, index levels, the map and the home dots update once a minute while the market is open, from one shared file | `lib/pulse.ts`, `lib/live.ts`, `components/anim/Live.tsx` |
 | `/dashboard` | Indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `components/desk/` |
 | `/market` | Breadth over the past year: how many stocks are behind the index | `lib/technical-universe.ts` |
 | `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |

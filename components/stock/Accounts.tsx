@@ -30,6 +30,15 @@ const chartOf = (rows: ReportedPeriod[], name: (end: string) => string, currency
   <Columns tall currency={currency} labels={rows.map((r) => name(r.end))} series={[{ name: "Sales", tone: "soft", values: rows.map((r) => r.sales / CR) }, { name: "Net profit", tone: "d1", values: rows.map((r) => r.profit / CR) }]} />
 );
 
+/** The latest quarter against the same one a year before. */
+function quarterSays(quarters: ReportedPeriod[]): string {
+  const now = quarters.at(-1), before = now && quarters.find((q) => q.end.slice(5, 7) === now.end.slice(5, 7) && Number(now.end.slice(0, 4)) - Number(q.end.slice(0, 4)) === 1);
+  if (!now || !before || before.sales <= 0) return "What came in, and what was left after every cost";
+  const move = (a: number, b: number) => { const v = Math.round((b / a - 1) * 100); return v === 0 ? "held level" : `${v > 0 ? "rose" : "fell"} ${Math.abs(v)}%`; };
+  const profit = now.profit <= 0 ? (before.profit > 0 ? "it slipped into a loss" : "it is still making a loss") : before.profit <= 0 ? "it moved from a loss to a profit" : `profit ${move(before.profit, now.profit)}`;
+  return `Sales ${move(before.sales, now.sales)} on the same quarter last year, and ${profit}`;
+}
+
 /** What came in and what was left, by quarter and by year. */
 export function SalesAndProfit({ quarters, years, statements, currency, lead }: { quarters: ReportedPeriod[]; years: ReportedPeriod[]; statements: YearFigures[]; currency?: string; lead?: React.ReactNode }) {
   const fy = (y: string) => `FY${y.slice(-2)}`;
@@ -38,7 +47,7 @@ export function SalesAndProfit({ quarters, years, statements, currency, lead }: 
     ...(years.length > 1 ? [{ id: "y", label: "Years", chart: chartOf(years, fy, currency), table: statements.length > 1 ? <StatementTable title="Profit and loss" years={statements} /> : <Periods rows={years} name={fy} currency={currency} /> }] : []),
   ];
   if (!views.length) return null;
-  return <ViewPanel id="sales" title="Sales and profit" lead={lead ?? "What came in, and what was left after every cost"} views={views} />;
+  return <ViewPanel id="sales" title="Sales and profit" lead={lead ?? quarterSays(quarters)} views={views} />;
 }
 
 export const has = (years: YearFigures[], ...keys: (keyof YearFigures)[]) => years.filter((y) => keys.every((k) => y[k] !== undefined)).length >= 2;
@@ -93,8 +102,13 @@ export function Ratios({ years, lender }: { years: YearFigures[]; lender: boolea
   ];
   const tiles = all.filter((r) => (!lender || r.lender) && years.filter((y) => r.get(y) !== undefined).length >= 2);
   if (!tiles.length) return null;
+  const known = years.filter((y) => y.profit !== undefined && y.equity !== undefined && y.equity > 0), [first, last] = [known[0], known.at(-1)];
+  const earns = (y: YearFigures) => (y.profit! / y.equity!) * 100, rupees = (v: number) => `₹${Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)}`;
+  const returnSays = first && last && first !== last
+    ? earns(last) > 0 ? `It earns ${rupees(earns(last))} a year on every ₹100 of shareholders' money, ${earns(first) > 0 ? `against ${rupees(earns(first))}` : "after losing money"} in ${yearName(first.y)}` : `It lost ${rupees(earns(last))} on every ₹100 of shareholders' money in ${yearName(last.y)}`
+    : "The latest year in full colour, earlier years fading behind it";
   return (
-    <ViewPanel id="ratios" title="Ratios over the years" lead="The latest year in full colour, earlier years fading behind it"
+    <ViewPanel id="ratios" title="Ratios over the years" lead={returnSays}
       views={[{ id: "y", label: "Years", chart: <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{tiles.map((r) => <RatioTile key={r.name} name={r.name} help={r.help} values={years.map(r.get)} labels={labels} format={r.format} />)}</div>, table: lender ? undefined : <StatementTable title="Ratios" years={years} /> }]} />
   );
 }

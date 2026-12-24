@@ -6,6 +6,8 @@ import {
   ResponsiveContainer, ReferenceLine, ReferenceDot,
 } from "recharts";
 import { cn, formatINR, formatPct } from "@/lib/utils";
+import { startOfIstDay } from "@/lib/constants";
+import { useTick } from "@/lib/live";
 import { CHART_COLORS } from "@/lib/chart-theme";
 import { useChartTheme } from "@/lib/hooks/useChartTheme";
 import { computeSMA, computeRsiSeries } from "@/lib/technicals";
@@ -57,7 +59,13 @@ export function PriceChartAdvanced({
   events?: ChartMarker[];
 }) {
   const [range, setRange] = useState<Range>("1y");
-  const [points, setPoints] = useState<Point[]>([]);
+  const [past, setPoints] = useState<Point[]>([]), tick = useTick(exchange === "NSE" ? symbol : "");
+  // The line ends at the price in the head of the page, so the two always agree.
+  const points = useMemo(() => {
+    const end = past.at(-1), now = Date.now();
+    if (!tick || !end || end.p === tick[0]) return past;
+    return startOfIstDay(end.t) === startOfIstDay(now) ? [...past.slice(0, -1), { ...end, p: tick[0] }] : [...past, { t: now, p: tick[0] }];
+  }, [past, tick]);
   const [prevClose, setPrevClose] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -261,6 +269,7 @@ export function PriceChartAdvanced({
               {toggles.ma200 && !ma200Disabled && (
                 <Line yAxisId="price" type="linear" dataKey="ma200" stroke={colors.warning} strokeWidth={1.5} dot={false} name="200-day average" isAnimationActive={false} connectNulls />
               )}
+              <ReferenceDot yAxisId="price" x={points[points.length - 1].t} y={last} ifOverflow="extendDomain" shape={(p: { cx?: number; cy?: number }) => <Tip cx={p.cx ?? 0} cy={p.cy ?? 0} price={last} live={!!tick} colour={stroke} />} />
               {inRangeMarkers.map((m, i) => (
                 <ReferenceDot
                   key={`${m.kind}-${m.t}-${i}`}
@@ -315,6 +324,16 @@ export function PriceChartAdvanced({
 }
 
 const MARK: Record<ChartMarker["kind"], { letter: string; name: string }> = { call: { letter: "C", name: "Call with investors" }, dividend: { letter: "D", name: "Dividend" }, split: { letter: "S", name: "Split" } };
+
+/** Where the price stands now, at the end of its line. It beats once when a new price arrives. */
+function Tip({ cx, cy, price, live, colour }: { cx: number; cy: number; price: number; live: boolean; colour: string }) {
+  return (
+    <g fill={colour}>
+      {live && <circle key={price} cx={cx} cy={cy} r={4} className="tip-beat" />}
+      <circle cx={cx} cy={cy} r={4} stroke="rgb(var(--card))" strokeWidth={1.5} className="dot-in" />
+    </g>
+  );
+}
 
 /** A lettered dot just above the line, so the price under it stays readable. */
 function Badge({ cx, cy, marker }: { cx: number; cy: number; marker: ChartMarker }) {

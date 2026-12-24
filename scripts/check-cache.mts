@@ -64,3 +64,32 @@ assert.equal(asked.length, 1, "two parts of a page share one download");
 assert.equal(await loadSnapshot("not-published:v1"), null);
 assert.equal(asked.length, 1, "other snapshots are never looked for there");
 console.log("published copies and market hours passed");
+
+// --- the shared price file: what did not change keeps its place, so nothing redraws for it
+const { takePulse, tickNow } = await import("../lib/live");
+takePulse({ at: 1, indices: {}, stocks: { TCS: [100, 1], ITC: [50, -1] } });
+const [tcs, itc] = [tickNow("TCS"), tickNow("ITC")];
+takePulse({ at: 2, indices: {}, stocks: { TCS: [100, 1], ITC: [51, 1] } });
+assert.equal(tickNow("TCS"), tcs);
+assert.notEqual(tickNow("ITC"), itc);
+assert.deepEqual(tickNow("ITC"), [51, 1]);
+assert.equal(tickNow("NOT-COVERED"), null);
+console.log("shared prices passed");
+
+// --- a slow source never holds up a page
+const { soon } = await import("../lib/utils");
+const wait = (ms: number) => new Promise<string>((done) => setTimeout(() => done("late"), ms));
+assert.equal(await soon(Promise.resolve(7), 50), 7);
+assert.equal(await soon(wait(500), 20), null);
+assert.equal(await soon(Promise.reject(new Error("down")), 50), null);
+console.log("slow sources passed");
+
+// --- a request to Yahoo ends at its limit even while memory is being cleaned up
+const { timeLimit } = await import("../lib/yahoo/client");
+const asleep = (signal: AbortSignal) => new Promise<string>((_, no) => signal.addEventListener("abort", () => no(signal.reason)));
+await assert.rejects(asleep(timeLimit(20).signal), { name: "TimeoutError" });
+const caller = new AbortController(), both2 = asleep(timeLimit(5_000, caller.signal).signal);
+caller.abort();
+await assert.rejects(both2, { name: "AbortError" });
+console.log("time limits passed");
+process.exit(0);

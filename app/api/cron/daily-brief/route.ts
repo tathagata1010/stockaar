@@ -2,7 +2,8 @@ import { startOfIstDay } from "@/lib/constants";
 import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
-import { getAllIndices, getTopMovers } from "@/lib/market";
+import { getAllIndices } from "@/lib/market";
+import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
 import { buildBriefHtml } from "@/lib/newsletter";
 

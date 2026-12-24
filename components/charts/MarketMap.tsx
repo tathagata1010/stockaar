@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { usePulse } from "@/lib/live";
 import { treemap } from "@/lib/treemap";
 import { cn, formatCompactINR, formatINR, formatPct } from "@/lib/utils";
 
@@ -34,6 +35,9 @@ export function MarketMap({ stocks }: { stocks: MapStock[] }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [mode, setMode] = useState<Mode>(MODES[0]);
   const [active, setActive] = useState<MapStock | null>(null);
+  const pulse = usePulse();
+  /** The same company at its latest price. Sizes stay put, so no box moves under a finger. */
+  const latest = (s: MapStock): MapStock => { const t = pulse?.stocks[s.s]; return t ? { ...s, p: t[0], d: t[1] } : s; };
 
   useEffect(() => {
     const el = ref.current;
@@ -44,6 +48,8 @@ export function MarketMap({ stocks }: { stocks: MapStock[] }) {
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
+
+  const shown = active && latest(active);
 
   const sectors = useMemo(() => {
     const by = new Map<string, MapStock[]>();
@@ -64,14 +70,15 @@ export function MarketMap({ stocks }: { stocks: MapStock[] }) {
           ))}
         </div>
         <p aria-live="polite" className="min-h-5 text-sm tabular-nums t-mid">
-          {active ? <><span className="font-medium text-fg">{active.n}</span> {active.p !== null && formatINR(active.p)} · {text(active, mode)} · {formatCompactINR(active.mc)}</> : "Point at a box for details. Tap or click to open the stock."}
+          {shown ? <><span className="font-medium text-fg">{shown.n}</span> {shown.p !== null && formatINR(shown.p)} · {text(shown, mode)} · {formatCompactINR(shown.mc)}</> : "Point at a box for details. Tap or click to open the stock."}
         </p>
       </div>
       <div ref={ref} className="relative mt-3 h-[760px] w-full overflow-hidden rounded-lg bg-border sm:h-[680px]" onMouseLeave={() => setActive(null)}>
         {sectors.map((g, i) => (
           <div key={g.name} className="tile-in absolute overflow-hidden bg-bg" style={{ ["--i" as string]: i, left: g.box.x, top: g.box.y, width: g.box.w - 2, height: g.box.h - 2 }}>
             {g.label > 0 && <div className="truncate px-1 text-xs font-medium leading-[18px]">{g.name}</div>}
-            {g.cells.map(({ item: s, box }) => {
+            {g.cells.map(({ item, box }) => {
+              const s = latest(item);
               const t = tone(s, mode);
               const fits = box.w > 44 && box.h > 22;
               return (
@@ -80,10 +87,10 @@ export function MarketMap({ stocks }: { stocks: MapStock[] }) {
                   type="button"
                   tabIndex={fits ? 0 : -1}
                   aria-label={`${s.n}, ${text(s, mode)}`}
-                  onMouseEnter={() => setActive(s)}
-                  onFocus={() => setActive(s)}
+                  onMouseEnter={() => setActive(item)}
+                  onFocus={() => setActive(item)}
                   onClick={() => router.push(`/stock/${s.s}`)}
-                  className={cn("absolute overflow-hidden border border-bg text-left hover:border-fg focus-visible:z-10", t.light ? "text-white dark:text-black" : "text-fg")}
+                  className={cn("absolute overflow-hidden border border-bg text-left transition-[background-color] duration-700 hover:border-fg focus-visible:z-10", t.light ? "text-white dark:text-black" : "text-fg")}
                   style={{ left: box.x, top: box.y, width: box.w, height: box.h, background: t.background }}
                 >
                   {fits && (
