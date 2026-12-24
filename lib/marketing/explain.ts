@@ -22,18 +22,24 @@ function cleanAnswer(raw: string | null): string {
 
 export type Asked = { text: string | null; called: boolean; why?: string };
 
-/** Two sentences on what a company does and why people may be looking at it. */
+/** Words that belong to an opinion on the share, or to a deal, not to what a company does. */
+const STRAYED = /\b(investors?|shareholders?|share price|valuations?|growth|growing|acqui\w+|attractive|leading|largest|best)\b/i;
+export const staysOnBusiness = (text: string) => !STRAYED.test(text);
+
+/** A sentence or two on what a company does. Never why people may be looking at the share: that would be a guess. */
 export async function explainStock(facts: string[], opts: { ai?: boolean } = {}): Promise<Asked> {
   if (opts.ai === false) return { text: null, called: false, why: "model calls turned off" };
+  if (!facts.length) return { text: null, called: false, why: "no description of the company to work from" };
   const factText = facts.join("\n");
   const raw = await runLLM("fast", [
     { role: "system", content: `You write for people in India who bought their first shares recently. ${RULES}` },
-    { role: "user", content: `Facts:\n${factText}\n\nWrite two sentences, at most 55 words in all: what the company does, then why people may be looking at it today. Reply with the two sentences only.` },
+    { role: "user", content: `Facts:\n${factText}\n\nWrite one or two sentences, at most 40 words in all: what the company makes or does, and who uses it if the facts say so. Leave out its shares, results, size, deals and investors. Reply with the sentences only.` },
   ], { maxTokens: 700, temperature: 0.2 }).catch(() => null);
   const text = cleanAnswer(raw);
   if (!text) return { text: null, called: true, why: "no answer" };
   if (text.length > 420) return { text: null, called: true, why: "answer too long" };
   if (!isClean(text)) return { text: null, called: true, why: "answer used advice words" };
+  if (!staysOnBusiness(text)) return { text: null, called: true, why: "answer strayed from what the company does" };
   if (!figuresFrom(text, factText)) return { text: null, called: true, why: "answer used a figure not in the facts" };
   return { text, called: true };
 }

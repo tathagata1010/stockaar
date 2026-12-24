@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { decideSlot } from "../lib/marketing/calendar";
 import { dueSlots, record } from "./marketing/due.mjs";
-import { tradedDays, withMoves } from "../lib/marketing/gather";
+import { tradedDays, withMoves, wordsFor } from "../lib/marketing/gather";
 import { isCurrent } from "../lib/marketing/store";
 import { changesFromGitLog, changesFromProgress } from "../lib/marketing/changelog";
 import { LIMITS, postProblems, writeChannel } from "../lib/marketing/channels";
 import { buildDaily, buildMonthly, buildWeekly, buildWhatsNew, remember } from "../lib/marketing/compose";
-import { figuresFrom } from "../lib/marketing/explain";
+import { figuresFrom, staysOnBusiness } from "../lib/marketing/explain";
 import type { MarketingInputs } from "../lib/marketing/inputs";
 import { displayLink, utmLink } from "../lib/marketing/links";
 import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
@@ -23,7 +23,7 @@ import { BANNERS } from "../lib/marketing/banner";
 import { shortTitle, storyProblems } from "../lib/marketing/channels";
 import { addDays } from "../lib/marketing/text";
 import { emptyMemory } from "../lib/marketing/store";
-import { callsStory, pickStock, scansStory } from "../lib/marketing/stories";
+import { businessLines, callsStory, pickStock, scansStory } from "../lib/marketing/stories";
 import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signed, xLength } from "../lib/marketing/text";
 import { CHANNELS } from "../lib/marketing/types";
 import { SCANS } from "../lib/scans";
@@ -133,10 +133,10 @@ const inputs: MarketingInputs = {
   recordTo: "2026-11-20",
   calls: [
     { symbol: "ABFRL", name: "Aditya Birla Fashion and Retail", sector: "Consumer", at: "2026-12-19T09:00:00+00:00", kind: "call", headline: ["Q2 revenue up 2%"],
-      raised: [], cut: [{ text: "TMRW double-digit growth near-term, faster by FY28", words: "At this point of time, it will be probably only double-digit growth.", before: "20% plus revenue growth rate, for the year" }], dodged: [{ question: "What revenue growth do you expect for FY28?", text: "FY28 targets not given" }] },
+      raised: [], cut: [{ text: "TMRW double-digit growth near-term, faster by FY28", words: "At this point of time, it will be probably only double-digit growth.", before: "20% plus revenue growth rate, for the year" }] },
     { symbol: "SAMHI", name: "Samhi Hotels", sector: "Consumer", at: "2026-12-18T09:00:00+00:00", kind: "call", headline: ["RevPAR up"],
-      raised: [{ text: "Cumulative cash target lifted", words: "What is your price target for the share, analysts asked, and we said we do not give one.", before: null }], cut: [], dodged: [] },
-    { symbol: "OLDCO", name: "Old Company", sector: "Metals", at: "2026-12-10T09:00:00+00:00", kind: "call", headline: ["Flat quarter"], raised: [{ text: "Volume growth raised to 8%", words: null, before: null }], cut: [], dodged: [] },
+      raised: [{ text: "Cumulative cash target lifted", words: "What is your price target for the share, analysts asked, and we said we do not give one.", before: null }], cut: [] },
+    { symbol: "OLDCO", name: "Old Company", sector: "Metals", at: "2026-12-10T09:00:00+00:00", kind: "call", headline: ["Flat quarter"], raised: [{ text: "Volume growth raised to 8%", words: null, before: null }], cut: [] },
   ],
   stocks: [stock("TITAN", "Titan Company", 3.4), stock("TRENT", "Trent", -4.2, { call: { at: "2026-12-19T09:00:00+00:00", kind: "call", headline: ["Store additions on track"] } })],
   week: { asOf: "2026-12-19", nifty: -1.2, rose: 38, above200: { now: 52, before: 55 }, up: [{ symbol: "HINDALCO", name: "Hindalco Industries", r: 8.1 }], down: [{ symbol: "INDUSINDBK", name: "IndusInd Bank", r: -6.3 }], sectors: [{ name: "Metals", r: 3.2 }, { name: "Pharma", r: 0.4 }, { name: "IT", r: -1.1 }, { name: "Banks", r: -2.4 }] },
@@ -181,15 +181,24 @@ assert(!daily.posts[1].headline.includes("1152"), "no absurd figures");
 // A scan record is never shown without the "any stock" figure, and caution scans are left out.
 assert.equal(scansStory({ ...inputs, anyRecord: null }), null);
 const scans = daily.posts[2];
-assert(scans.points.every((p, i) => i === scans.points.length - 1 || p.includes("any stock, 49%")), "every scan line has the baseline");
+assert(scans.points.slice(1).every((p) => p.includes("any stock, 49%")), "every scan line has the baseline");
+assert(scans.points[0].includes("4 busiest") && scans.channels.x.text.includes(scans.points[0]), "X carries the answer to the question it asks");
 assert(scans.card.note?.includes("Any stock: 49%"));
 
 // Calls: a quote that mentions a share price target is never posted, and calls already posted are skipped.
 const calls = daily.posts[3];
-assert(calls.points.some((p) => p.startsWith("Aditya Birla Fashion and Retail cut its outlook")));
+assert(calls.points.some((p) => p.startsWith("Aditya Birla Fashion and Retail cut a goal of its own")));
 assert(calls.points.every((p) => !/price target/i.test(p)), "the price-target quote was left out");
-assert(calls.points.some((p) => p.startsWith("Samhi Hotels raised its outlook: Cumulative cash target lifted.")), "falls back to the summary line");
-assert(calls.headline.includes("2 companies raised their own outlook and 1 company cut it") || calls.headline.includes("raised"), calls.headline);
+assert(calls.points.some((p) => p.startsWith("Samhi Hotels raised a goal of its own: Cumulative cash target lifted.")), "falls back to the summary line");
+assert.equal(calls.headline, "3 company calls read in the past two weeks: 2 companies raised goals of their own and 1 company cut a goal of its own.");
+// We never claim that nobody cut a goal, and a day without a change has no post.
+const onlyRaised = callsStory({ ...inputs, calls: [inputs.calls[1], { ...inputs.calls[2], raised: [], kind: "presentation" as const }] }, memory)!;
+assert.equal(onlyRaised.headline, "2 company calls and presentations read in the past two weeks: 1 company raised a goal of its own.");
+assert.equal(callsStory({ ...inputs, calls: [{ ...inputs.calls[2], raised: [] }] }, memory), null);
+// The quote is the sentence with the goal's figure, not the one before it about last year's.
+assert.equal(wordsFor("Cumulative cash FY26–FY30 ₹3,500 Cr", ["We had given you INR2,800 crores between FY26 and FY30.", "That number is going to INR3,500 crores."]), "That number is going to INR3,500 crores.");
+assert.equal(wordsFor("Margin 25% by FY30", ["Now it looks like 2030."]), null);
+assert.equal(wordsFor("Faster store openings", ["We will open stores faster."]), "We will open stores faster.");
 assert.equal(calls.path, "/concalls?change=cut");
 const after = remember(remember(memory, calls), daily.posts[1]);
 assert.deepEqual(Object.keys(after.featuredCalls).sort(), ["ABFRL", "OLDCO", "SAMHI"]);
@@ -222,6 +231,9 @@ assert.equal((await buildWhatsNew([], "2026-12-20", { ai: false })).posts.length
 assert(figuresFrom("P/E 58.8 against 41.2 for the sector", "P/E: 58.8; typical for its sector: 41.2."));
 assert(!figuresFrom("Profit grew 30% last year", "P/E: 58.8."), "a figure not in the facts sinks the answer");
 assert(figuresFrom("Market value ₹4,14,000 crore", "Market value: ₹414000 crore."));
+assert(staysOnBusiness("Belrise Industries makes parts for cars and motorcycles."));
+assert(!staysOnBusiness("Investors may be looking at it because of its strong growth and recent acquisition."), "no guesses about why people might buy a share");
+assert.deepEqual(businessLines({ ...inputs.stocks[0], about: null }), [], "nothing for a model to make up a business from");
 
 // --- posters, without sending anything
 const rt = blueskyRichText(`₹5 move. See ${tagged} #NSE`, tagged);
@@ -349,7 +361,7 @@ for (const p of daily.posts) {
   const x = p.channels.x;
   assert(!x.thread && x.text.includes(DISCLAIMER) && x.text.includes("utm_source=x") && xLength(x.text) <= LIMITS.x, `${p.id}: X is one post with its link and disclaimer`);
 }
-assert(!isCurrent({ ...daily, posts: [{ ...daily.posts[0], channels: { ...daily.posts[0].channels, x: { ...daily.posts[0].channels.x, thread: ["2/2"] } } }] }));
+assert(!isCurrent({ ...daily, version: daily.version - 1 }), "posts in an older wording are written again");
 
 // --- Buffer: posts to the right account, once, and says why when it does not
 const acc = (over: Partial<BufferAccount>): BufferAccount => ({ id: "c1", organizationId: "o1", name: "stockaar", service: "twitter", type: "profile", isDisconnected: false, isLocked: false, ...over });

@@ -47,7 +47,7 @@ export function wrapStory(inp: MarketingInputs): Story | null {
   if (inp.sectors.length >= 2) {
     const top = inp.sectors[0];
     const low = inp.sectors[inp.sectors.length - 1];
-    points.push(`Strongest sector: ${top.name} (${signed(top.changePct)} on average). Weakest: ${low.name} (${signed(low.changePct)}).`);
+    points.push(`By the plain average of its stocks, ${top.name} was the strongest sector (${signed(top.changePct)}) and ${low.name} the weakest (${signed(low.changePct)}).`);
   }
   const list = (ms: typeof inp.movers.up) => ms.slice(0, 3).map((m) => `${m.name} ${signed(m.changePct)}`).join(", ");
   if (inp.movers.up.length) points.push(`Biggest rises among companies worth over ₹5,000 crore: ${list(inp.movers.up)}.`);
@@ -89,18 +89,9 @@ export function pickStock(inp: MarketingInputs, memory: MemoryForStories): Stock
   return open.find((s) => s.about || s.call) ?? open[0] ?? null;
 }
 
-/** The figures a model may use, as lines it can quote. Also what its answer is checked against. */
-export function stockFactLines(s: StockFacts, inp: MarketingInputs): string[] {
-  return [
-    `Company: ${s.name} (${s.symbol}), sector ${s.sector}${s.industry ? `, industry ${s.industry}` : ""}.`,
-    s.about ? `Business, in the company's words: ${s.about}` : "",
-    s.dayPct !== null ? `Share price move on ${weekday(inp.session)}: ${signed(s.dayPct)}.` : "",
-    s.r1y !== null ? `Share price over the past year: ${signed(s.r1y)}.${inp.nifty.r1y !== null ? ` Nifty 50 over the same year: ${signed(inp.nifty.r1y)}.` : ""}` : "",
-    s.mcap !== null ? `Market value: ${crore(s.mcap)}.` : "",
-    s.pe !== null ? `P/E: ${s.pe.toFixed(1)}${s.sectorPe !== null ? `; typical for its sector: ${s.sectorPe.toFixed(1)}` : ""}.` : "",
-    s.roe !== null ? `Return on equity: ${s.roe.toFixed(1)}%.` : "",
-    s.call ? `Latest ${s.call.kind === "call" ? "earnings call" : "investor presentation"}, ${longDay(s.call.at.slice(0, 10))}: ${s.call.headline.join("; ")}.` : "",
-  ].filter(Boolean);
+/** What a model may read to describe a company: its business only, so it cannot guess why people might buy the share. */
+export function businessLines(s: StockFacts): string[] {
+  return s.about ? [`Company: ${s.name}, sector ${s.sector}${s.industry ? `, industry ${s.industry}` : ""}.`, `Business, in the company's words: ${s.about}`] : [];
 }
 
 /** Yahoo sometimes reports returns on equity in the thousands for companies with tiny or negative equity. */
@@ -176,15 +167,17 @@ export function scansStory(inp: MarketingInputs): Story | null {
     .slice(0, 4);
   if (!busy.length) return null;
 
-  const points = busy.map((s, i) => {
+  const lines = busy.map((s, i) => {
     const size = `${s.name}: ${s.count} stock${s.count === 1 ? "" : "s"}${s.fresh !== null ? `, ${s.fresh} new this week` : ""}.`;
     const names = i === 0 && s.names.length ? ` Largest on it: ${s.names.map((n) => n.name).join(", ")}.` : "";
     return `${size}${names} ${recordLine(s, any)}`;
   });
+  // The answer to the headline goes first: X has room for one line only.
   const better = busy.filter((s) => s.record!.beat - any.beat >= 5).length;
-  points.push(better
-    ? `${better} of these ${busy.length} did better than chance over the past year. The rest did no better than picking any stock, and we show that too.`
-    : `None of these ${busy.length} did clearly better than picking any stock over the past year. We show that on every scan.`);
+  const answer = better === busy.length ? `The ${better} busiest did clearly better than picking any stock over the past year.`
+    : better ? `Of the ${busy.length} busiest, ${better} did clearly better than picking any stock over the past year. The rest did not.`
+    : `None of the ${busy.length} busiest did clearly better than picking any stock over the past year. We show that too.`;
+  const points = [answer, ...lines];
 
   const card: CardSpec = {
     kicker: `Stock scans · ${shortDay(inp.session)}`,
@@ -225,11 +218,9 @@ export function newCalls(inp: MarketingInputs, memory: MemoryForStories): CallSu
 export function callsStory(inp: MarketingInputs, memory: MemoryForStories): Story | null {
   const fresh = newCalls(inp, memory);
   const notable = fresh
-    .map((c) => ({ c, score: (c.cut.length + c.raised.length) * 2 + Math.min(c.dodged.length, 2) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || b.c.at.localeCompare(a.c.at))
-    .slice(0, 4)
-    .map((x) => x.c);
+    .filter((c) => c.cut.length || c.raised.length)
+    .sort((a, b) => b.cut.length + b.raised.length - a.cut.length - a.raised.length || b.at.localeCompare(a.at))
+    .slice(0, 4);
   if (!notable.length) return null;
   const raised = fresh.filter((c) => c.raised.length).length;
   const cut = fresh.filter((c) => c.cut.length).length;
@@ -238,36 +229,36 @@ export function callsStory(inp: MarketingInputs, memory: MemoryForStories): Stor
   const firstClean = (lines: string[]) => lines.find((l) => isClean(l, { quote: true }));
   const shown = notable.flatMap((c) => {
     const o = c.cut[0] ?? c.raised[0];
-    const verb = c.cut.length ? "cut" : "raised";
-    const line = o
-      ? firstClean([`${c.name} ${verb} its outlook: ${quoteOf(o)}`, `${c.name} ${verb} its outlook: ${bare(o.text)}.`])
-      : firstClean(c.dodged.flatMap((d) => d.question.length <= 140 ? [`${c.name} was asked: “${tidyQuote(d.question, 140)}” Management did not give a figure.`] : [`${c.name} left one question without a figure: ${bare(d.text)}.`]));
+    const did = `${c.name} ${c.cut.length ? "cut" : "raised"} a goal of its own`;
+    const line = firstClean([`${did}: ${quoteOf(o)}`, `${did}: ${bare(o.text)}.`]);
     return line ? [{ c, line }] : [];
   });
   if (!shown.length) return null;
   const points = shown.map((x) => x.line);
 
   const since = Object.keys(memory.featuredCalls).length ? "since our last update" : "in the past two weeks";
-  const change = raised && cut ? `${companies(raised)} raised their own outlook and ${companies(cut)} cut it`
-    : raised ? `${companies(raised)} raised ${raised === 1 ? "its" : "their"} own outlook and none cut it`
-    : `${companies(cut)} cut ${cut === 1 ? "its" : "their"} own outlook and none raised it`;
-  const headline = raised || cut
-    ? `${fresh.length} earnings call${fresh.length === 1 ? "" : "s"} read ${since}: ${change}.`
-    : `Questions management did not answer on the latest earnings calls.`;
+  // Only what was found, never "and none cut": a company can move a goal back without our summary marking it as a cut.
+  const own = (n: number) => (n === 1 ? "a goal of its own" : "goals of their own");
+  const change = raised && cut ? `${companies(raised)} raised ${own(raised)} and ${companies(cut)} cut ${own(cut)}`
+    : raised ? `${companies(raised)} raised ${own(raised)}`
+    : `${companies(cut)} cut ${own(cut)}`;
+  const kinds = new Set(fresh.map((c) => c.kind));
+  const read = kinds.size === 2 ? "company calls and presentations" : `company ${kinds.has("call") ? "call" : "presentation"}${fresh.length === 1 ? "" : "s"}`;
+  const headline = `${fresh.length} ${read} read ${since}: ${change}.`;
 
   const card: CardSpec = {
     kicker: `Earnings calls · ${shortDay(inp.session)}`,
-    title: raised && cut ? `${raised} raised, ${cut} cut their outlook` : raised ? `${companies(raised)} raised ${raised === 1 ? "its" : "their"} outlook` : cut ? `${companies(cut)} cut ${cut === 1 ? "its" : "their"} outlook` : "What management did not answer",
+    title: raised && cut ? `${raised} raised a goal, ${cut} cut one` : `${companies(raised || cut)} ${raised ? "raised" : "cut"} ${own(raised || cut)}`,
     table: {
       head: ["Company", "Change", "In short"],
       align: ["left", "left", "left"],
       widths: [1.7, 0.9, 2.6],
       rows: shown.map(({ c }) => {
         const o = c.cut[0] ?? c.raised[0];
-        return { cells: [c.name, c.cut.length ? "Cut" : c.raised.length ? "Raised" : "No answer", o ? o.text : c.dodged[0]?.text ?? ""], tones: [null, c.cut.length ? "down" : c.raised.length ? "up" : null, null] };
+        return { cells: [c.name, c.cut.length ? "Cut" : "Raised", o.text], tones: [null, c.cut.length ? "down" : "up", null] };
       }),
     },
-    note: "Outlook means the company's own goals for sales, margins or orders, never a share price.",
+    note: "Goals are the company's own, for things like sales, margins, cash or orders, never a share price.",
   };
 
   return story({
@@ -277,7 +268,7 @@ export function callsStory(inp: MarketingInputs, memory: MemoryForStories): Stor
     cta: "Every call in three lines, each line opening to the exact words behind it:",
     method: [
       "An AI model summarises each company's own transcript or presentation, and every line keeps the sentences it came from, so you can check it against the company's words.",
-      "\"Raised\" and \"cut\" compare what management expects now with what it said on its previous call. Outlook means the company's own goals, never a view on its share price.",
+      "\"Raised\" and \"cut\" compare a goal with what management said about it before. A company can raise one goal and miss or delay another, so read the whole summary. Goals are the company's own, never a view on its share price.",
     ],
     tags: ["EarningsCall", "Results", "NSE"],
     card,

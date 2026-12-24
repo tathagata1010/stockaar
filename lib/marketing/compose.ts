@@ -5,9 +5,9 @@ import { postProblems, storyProblems, toPost } from "./channels";
 import { explainStock, rewriteChanges } from "./explain";
 import type { MarketingInputs } from "./inputs";
 import type { Memory } from "./store";
-import { buzzStory, callsStory, pickStock, scansStory, stockFactLines, stockStory, trackRecordStory, weekStory, whatsNewStory, wrapStory } from "./stories";
+import { businessLines, buzzStory, callsStory, pickStock, scansStory, stockStory, trackRecordStory, weekStory, whatsNewStory, wrapStory } from "./stories";
 import { offeringFor, offeringStory } from "./offerings";
-import type { Bundle, Post, Story } from "./types";
+import { BUNDLE_VERSION, type Bundle, type Post, type Story } from "./types";
 
 type Opts = { ai?: boolean };
 
@@ -28,7 +28,7 @@ function finish(task: string, date: string, stories: (Story | null)[], notes: st
     }
     posts.push(post);
   }
-  return { task, date, builtAt: Date.now(), posts, modelCalls, notes };
+  return { version: BUNDLE_VERSION, task, date, builtAt: Date.now(), posts, modelCalls, notes };
 }
 
 /** The trading day's posts: market wrap and stock of the day for the next morning, scans and calls for the evening. */
@@ -39,7 +39,7 @@ export async function buildDaily(inp: MarketingInputs, memory: Memory, opts: Opt
   let intro: string | null = null;
   let calls = 0;
   if (pick) {
-    const asked = await explainStock(stockFactLines(pick, inp), opts);
+    const asked = await explainStock(businessLines(pick), opts);
     if (asked.called) calls++;
     if (asked.why) notes.push(`stock explainer from the template: ${asked.why}`);
     intro = asked.text;

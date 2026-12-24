@@ -6,7 +6,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { loadSnapshot, saveSnapshot } from "@/lib/snapshot-store";
 import type { MemoryForStories } from "./stories";
-import { CHANNELS, type Bundle } from "./types";
+import { BUNDLE_VERSION, CHANNELS, type Bundle } from "./types";
 
 const BUNDLE_TTL_SEC = 10 * 86_400;
 const MEMORY_TTL_SEC = 400 * 86_400;
@@ -48,9 +48,9 @@ export async function loadBundle(task: string, date: string, dir?: string): Prom
   return isCurrent(local) ? local : null;
 }
 
-/** False for posts saved by an older version of the engine: one may lack a channel added since, or hold X as a thread. */
+/** False for posts saved by an older version of the engine, whose wording or channels have changed since. */
 export function isCurrent(b: Bundle | null | undefined): b is Bundle {
-  return !!b?.posts && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string") && !p.channels.x.thread?.length);
+  return b?.version === BUNDLE_VERSION && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string"));
 }
 
 export async function saveBundle(b: Bundle, dir?: string): Promise<void> {
