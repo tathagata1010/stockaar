@@ -5,6 +5,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { loadSnapshot, saveSnapshot } from "@/lib/snapshot-store";
+import type { Sent } from "./results";
 import type { MemoryForStories } from "./stories";
 import { BUNDLE_VERSION, CHANNELS, type Bundle } from "./types";
 
@@ -18,11 +19,15 @@ export const bundleKey = (task: string, date: string) => `marketing:${task}:${da
 export type Memory = MemoryForStories & {
   /** "date:post:channel" to when it went out, so a run that is repeated does not post twice. */
   posted: Record<string, string>;
+  /** Companies the daily video was about, so it does not return to one within a week. */
+  shorts: { date: string; symbol: string }[];
+  /** Every post that went out, with its results once they are read. */
+  sent: Sent[];
   /** Outreach rows are tracked in their own file; this is only the posting memory. */
   updatedAt: number;
 };
 
-export const emptyMemory = (): Memory => ({ featuredStocks: [], featuredCalls: {}, posted: {}, updatedAt: 0 });
+export const emptyMemory = (): Memory => ({ featuredStocks: [], featuredCalls: {}, posted: {}, shorts: [], sent: [], updatedAt: 0 });
 
 async function readJson<T>(file: string): Promise<T | null> {
   try {
@@ -70,7 +75,7 @@ export async function loadMemory(dir?: string): Promise<Memory> {
 export async function saveMemory(m: Memory, dir?: string): Promise<void> {
   const cutoff = Date.now() - POSTED_KEEP_MS;
   const posted = Object.fromEntries(Object.entries(m.posted).filter(([, at]) => Date.parse(at) > cutoff));
-  const next: Memory = { ...m, posted, featuredStocks: m.featuredStocks.slice(-60), updatedAt: Date.now() };
+  const next: Memory = { ...m, posted, featuredStocks: m.featuredStocks.slice(-60), shorts: m.shorts.slice(-60), sent: m.sent.slice(-600), updatedAt: Date.now() };
   await saveSnapshot(MEMORY_KEY, next, MEMORY_TTL_SEC, 60).catch(() => {});
   if (dir) await writeJson(path.join(dir, "memory.json"), next);
 }
