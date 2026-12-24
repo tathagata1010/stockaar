@@ -12,7 +12,7 @@ export function Strength({ value, change }: { value: number | null; change?: num
         </span>
       )}
       <span className="w-6 text-right font-medium">{value}</span>
-      <span aria-hidden className="h-1.5 w-10 bg-border"><span className="block h-full bg-brand" style={{ width: `${value}%` }} /></span>
+      <span aria-hidden className="h-1.5 w-10 bg-border"><span className="bar-in block h-full bg-brand" style={{ width: `${value}%` }} /></span>
     </span>
   );
 }

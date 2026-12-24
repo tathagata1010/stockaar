@@ -23,10 +23,10 @@ export default function PortfolioPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="t-hero">
-              Portfolio Analyzer
+              Portfolio analyzer
             </h1>
             <p className="mt-1 text-sm t-mid">
-              Paste your holdings to see live P/L, sector concentration, and risk warnings — nothing leaves your browser except live price lookups.
+              See your profit, your sectors and where you hold too much. Your holdings stay in this browser; only the symbols are sent, to fetch prices.
             </p>
           </div>
         </div>
@@ -34,7 +34,7 @@ export default function PortfolioPage() {
 
       <PortfolioAnalyzer sectorBySymbol={sectorBySymbol} />
 
-      <PageFooter kind="market" page="portfolio" />
+      <PageFooter page="portfolio" />
     </AppShell>
   );
 }

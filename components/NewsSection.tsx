@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getStockNews, type NewsItem } from "@/lib/news";
-import { Newspaper, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { SourceBadge } from "@/components/ui/SourceBadge";
 import { FreshnessStamp } from "@/components/ui/FreshnessStamp";
 import { smartReaderHref, externalLinkProps } from "@/lib/news/href";
@@ -25,15 +25,9 @@ export async function NewsSection({
   const restTail = rest.slice(INITIAL_REST);
 
   return (
-    <div className="surface overflow-hidden">
+    <div className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-hairline px-4 py-3 sm:px-5 sm:py-3.5">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand/15 text-brand">
-            <Newspaper className="h-4 w-4" />
-          </span>
-          Recent News
-        </div>
-        <span className="t-caption t-muted">Fresh reads</span>
+        <h3 className="t-h3">In the news</h3>
       </div>
       {items.length === 0 ? (
         <div className="p-5 t-body t-muted">No recent news for {symbol}.</div>

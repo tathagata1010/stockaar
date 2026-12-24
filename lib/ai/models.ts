@@ -82,8 +82,10 @@ const REGISTRY: Record<AITaskRole, ModelConfig[]> = {
     { provider: "nvidia", model: NEMOTRON_FAST, temperature: 0.1, maxTokens: 1500, extra: NO_THINKING },
   ],
   extract: [
-    { provider: "nvidia", model: QWEN_NVIDIA, temperature: 0, maxTokens: 900, extra: NO_THINKING },
+    // Nemotron first: Qwen here often takes 30 seconds or never answers, which used up most
+    // of the hourly job's 45-second limit before a single document was read.
     { provider: "nvidia", model: NEMOTRON_FAST, temperature: 0, maxTokens: 900, extra: NO_THINKING },
+    { provider: "nvidia", model: QWEN_NVIDIA, temperature: 0, maxTokens: 900, extra: NO_THINKING },
   ],
   parse: [
     { provider: "groq", model: "openai/gpt-oss-20b", temperature: 0, maxTokens: 1200 },

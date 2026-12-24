@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, ArrowDownRight, History } from "lucide-react";
 import { getSnapshot, markSnapshot } from "@/lib/visit-local";
-import { cn } from "@/lib/utils";
+import { Delta } from "@/components/ui/StockCells";
 
 type Row = { symbol: string; label: string; price: number };
 
@@ -34,33 +33,15 @@ export function SinceLastVisit({ rows }: { rows: Row[] }) {
   if (diffs.length === 0) return null;
 
   const oldestHrs = Math.max(...diffs.map((d) => d.ageHrs));
-  const ago = oldestHrs >= 24 ? `${Math.round(oldestHrs / 24)}d` : `${Math.round(oldestHrs)}h`;
+  const days = Math.round(oldestHrs / 24), hours = Math.round(oldestHrs);
+  const ago = oldestHrs >= 24 ? `${days} ${days === 1 ? "day" : "days"}` : `${hours} ${hours === 1 ? "hour" : "hours"}`;
 
   return (
-    <section className="surface relative mt-6 overflow-hidden p-5">
-      <div className="relative flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-          <History className="h-3 w-3" /> Since you were last here · {ago} ago
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {diffs.map((d) => {
-            const up = d.pct >= 0;
-            return (
-              <span
-                key={d.symbol}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1",
-                  up ? "bg-accent/10 text-accent ring-accent/20" : "bg-danger/10 text-danger ring-danger/20",
-                )}
-              >
-                {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                <span className="text-fg/90">{d.label}</span>
-                <span>{up ? "+" : ""}{d.pct.toFixed(2)}%</span>
-              </span>
-            );
-          })}
-        </div>
-      </div>
+    <section className="card mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
+      <h2 className="font-medium">Since your last visit, {ago} ago</h2>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        {diffs.map((d) => <li key={d.symbol}>{d.label} <Delta value={d.pct} className="font-medium" /></li>)}
+      </ul>
     </section>
   );
 }

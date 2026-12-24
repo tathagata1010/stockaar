@@ -1,5 +1,5 @@
 import { RefreshCcw } from "lucide-react";
-import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
 
@@ -20,7 +20,7 @@ export default function RefundPolicyPage() {
         <p className="mt-3 text-sm text-muted">Last updated: 23 May 2026</p>
       </section>
 
-      <article className="surface p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:num-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-fg [&_h2]:mt-2">
+      <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2">
         <p>
           We want every {APP_NAME} subscriber to be happy. This policy explains
           how cancellations, refunds and disputes work.

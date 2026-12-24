@@ -3,7 +3,10 @@
 // each price scan in the past. Full histories are never cached.
 import { cache } from "react";
 import { addToRecord, emptyRecord, finishRecord, type RecordDraft, type TrackRecord } from "./track-record";
+import { candlesAt, type Candle, type CandleId } from "./candles";
+import { getIndexFile } from "./market-days";
 import { NSE_SYMBOLS } from "./nse-symbols";
+import { sinceLastClose } from "./constants";
 import { computeRSI } from "./rsi";
 import { PRICE_RULES } from "./price-rules";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
@@ -33,6 +36,8 @@ export type Technical = {
   volTrend: number | null;
   range30: number | null;
   breakout: boolean;
+  /** Candle shapes completed in the latest session. */
+  candles: CandleId[];
   stage: Stage | null;
 };
 
@@ -58,7 +63,7 @@ export type TechnicalSnapshot = {
   weekAgo: Record<string, string[]>;
 };
 
-const KEY = "technicals:v3";
+const KEY = "technicals:v4";
 const SOFT_TTL_MS = 60 * 60_000;
 const HARD_TTL_SEC = 72 * 60 * 60;
 const CONCURRENCY = 10;
@@ -68,7 +73,7 @@ const COLD_WAIT_MS = 8_000;
 const YEAR = 252;
 const STEP = 5;
 
-type Series = { days: string[]; times: number[]; closes: number[]; volumes: number[] };
+type Series = { days: string[]; times: number[]; closes: number[]; volumes: number[]; candles: Candle[] };
 
 const dayKey = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
@@ -80,13 +85,14 @@ async function fetchSeries(yahooSymbol: string): Promise<Series | null> {
     const r = (await res.json())?.chart?.result?.[0];
     const ts: number[] = r?.timestamp ?? [];
     const q = r?.indicators?.quote?.[0] ?? {};
-    const out: Series = { days: [], times: [], closes: [], volumes: [] };
+    const out: Series = { days: [], times: [], closes: [], volumes: [], candles: [] };
     ts.forEach((t, i) => {
       if (typeof q.close?.[i] !== "number" || q.close[i] <= 0) return;
       out.days.push(dayKey(t * 1000));
       out.times.push(t * 1000);
       out.closes.push(q.close[i]);
       out.volumes.push(q.volume?.[i] ?? 0);
+      out.candles.push({ o: q.open?.[i] ?? 0, h: q.high?.[i] ?? 0, l: q.low?.[i] ?? 0, c: q.close[i] });
     });
     return out.closes.length ? out : null;
   } catch {
@@ -94,11 +100,29 @@ async function fetchSeries(yahooSymbol: string): Promise<Series | null> {
   }
 }
 
+/** Yahoo leaves the odd session out of the Nifty's history. NSE's own file fills those in, so a week is always five sessions. */
+async function niftySeries(): Promise<Series | null> {
+  const s = await fetchSeries("^NSEI");
+  if (!s) return null;
+  const file = await getIndexFile(), closes = file.rows["nifty-50"]?.d ?? [];
+  return fillDays(s, file.days.flatMap((day, i) => (closes[i] ? [{ day, close: closes[i]! }] : [])));
+}
+export function fillDays(s: Series, known: { day: string; close: number }[]): Series {
+  const held = new Set(s.days), first = s.days[0], last = s.days.at(-1)!;
+  const missing = known.filter((k) => k.day > first && k.day < last && !held.has(k.day));
+  if (!missing.length) return s;
+  const all = [
+    ...s.days.map((day, i) => ({ day, time: s.times[i], close: s.closes[i], volume: s.volumes[i], candle: s.candles[i] })),
+    ...missing.map((k) => ({ day: k.day, time: Date.parse(k.day) + 3.75 * 3_600_000, close: k.close, volume: 0, candle: { o: 0, h: 0, l: 0, c: k.close } })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+  return { days: all.map((x) => x.day), times: all.map((x) => x.time), closes: all.map((x) => x.close), volumes: all.map((x) => x.volume), candles: all.map((x) => x.candle) };
+}
+
 /** A one-day drop of 40% is an unadjusted split or bonus, not a fall. Keep only the prices after it. */
 export function afterLastSplit(s: Series): Series {
   let from = 0;
   for (let i = 1; i < s.closes.length; i++) if (s.closes[i] < s.closes[i - 1] * 0.6) from = i;
-  return from === 0 ? s : { days: s.days.slice(from), times: s.times.slice(from), closes: s.closes.slice(from), volumes: s.volumes.slice(from) };
+  return from === 0 ? s : { days: s.days.slice(from), times: s.times.slice(from), closes: s.closes.slice(from), volumes: s.volumes.slice(from), candles: s.candles.slice(from) };
 }
 
 const avg = (a: number[]) => a.reduce((s, n) => s + n, 0) / a.length;
@@ -109,7 +133,7 @@ export function trailingReturn(closes: number[], sessions: number, end = closes.
 }
 
 /** Every figure as it stood at the end of the given prices. Pass at most a year of them. */
-export function summarise(closes: number[], volumes: number[]): Technical | null {
+export function summarise(closes: number[], volumes: number[], candles: Candle[] = []): Technical | null {
   const n = closes.length;
   if (n < 30) return null;
   const close = closes[n - 1];
@@ -155,6 +179,7 @@ export function summarise(closes: number[], volumes: number[]): Technical | null
     volTrend: vol50 > 0 ? avg(volumes.slice(-10)) / vol50 : null,
     range30: (Math.max(...last30) / Math.min(...last30) - 1) * 100,
     breakout: base !== null && close > base && closes[n - 6] <= base,
+    candles: candlesAt(candles),
     stage:
       sma50 === null || sma200 === null ? null
       : sma50 > sma200 ? (close >= sma50 ? "rising" : "weakening")
@@ -190,7 +215,7 @@ export function sparkline(closes: number[], points = 40): number[] {
 
 async function build(): Promise<TechnicalSnapshot | null> {
   const deadline = Date.now() + BUILD_BUDGET_MS;
-  const index = await fetchSeries("^NSEI");
+  const index = await niftySeries();
   if (!index) return null;
   const last = index.closes.length - 1;
 
@@ -216,7 +241,7 @@ async function build(): Promise<TechnicalSnapshot | null> {
         if (!raw) continue;
         const s = afterLastSplit(raw);
         const end = s.closes.length - 1;
-        const t = summarise(s.closes.slice(-YEAR), s.volumes.slice(-YEAR));
+        const t = summarise(s.closes.slice(-YEAR), s.volumes.slice(-YEAR), s.candles.slice(-9));
         if (!t) continue;
         rows[e.symbol] = { ...t, strength: null, strengthBefore: null, spark: sparkline(s.closes) };
         asOf = Math.max(asOf, s.times[end]);
@@ -231,7 +256,7 @@ async function build(): Promise<TechnicalSnapshot | null> {
           const i = at.get(index.days[ni]);
           if (i === undefined || i < 60) return;
           const from = Math.max(0, i - YEAR + 1);
-          const then = k === sampleAt.length - 1 ? t : summarise(s.closes.slice(from, i + 1), s.volumes.slice(from, i + 1));
+          const then = k === sampleAt.length - 1 ? t : summarise(s.closes.slice(from, i + 1), s.volumes.slice(from, i + 1), s.candles.slice(Math.max(0, i - 8), i + 1));
           if (!then) return;
           const h = history[k];
           const day = (s.closes[i] / s.closes[i - 1] - 1) * 100;
@@ -290,7 +315,7 @@ export function warmTechnicals(): Promise<TechnicalSnapshot | null> {
 export const getTechnicals = cache(async (): Promise<TechnicalSnapshot | null> => {
   const cached = await loadSnapshot<TechnicalSnapshot>(KEY);
   if (cached) {
-    if (Date.now() - cached.builtAt > SOFT_TTL_MS) warmTechnicals().catch(() => {});
+    if (Date.now() - cached.builtAt > SOFT_TTL_MS && !sinceLastClose(cached.builtAt)) warmTechnicals().catch(() => {});
     return cached;
   }
   return Promise.race([

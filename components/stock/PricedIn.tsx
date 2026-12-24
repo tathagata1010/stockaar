@@ -15,8 +15,8 @@ export function PricedIn({ name, price, pe, past3, lastQuarter }: Props) {
   if (need === null) return <p className="text-sm t-muted">{name} has no profit over the past year, so this cannot be worked out.</p>;
 
   const bars = [
-    { label: "Price assumes", note: "a year, for ten years", value: need, tone: "bg-mark" },
-    ...(past3 === null ? [] : [{ label: "It managed", note: "a year, past three years", value: past3, tone: "bg-brand" }]),
+    { label: "Price assumes", note: "a year, for ten years", value: need, tone: "bg-d2" },
+    ...(past3 === null ? [] : [{ label: "It managed", note: "a year, past three years", value: past3, tone: "bg-d1" }]),
     ...(lastQuarter === null ? [] : [{ label: "Latest quarter", note: "against a year ago", value: lastQuarter, tone: "bg-border-strong" }]),
   ];
   const widest = Math.max(10, need, Math.min(100, ...bars.map((b) => Math.abs(b.value))), past3 === null ? 0 : Math.min(100, Math.abs(past3)));
@@ -38,7 +38,7 @@ export function PricedIn({ name, price, pe, past3, lastQuarter }: Props) {
           <li key={b.label} className="grid grid-cols-[130px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
             <span><span className="block font-medium">{b.label}</span><span className="t-caption">{b.note}</span></span>
             <span aria-hidden className="h-5 rounded-sm bg-bg-2">
-              <span className={cn("block h-full rounded-sm", b.value < 0 ? "bg-danger" : b.tone)} style={{ width: `${Math.max(1, Math.min(100, (Math.abs(b.value) / widest) * 100))}%` }} />
+              <span className={cn("bar-in block h-full rounded-sm", b.value < 0 ? "bg-danger" : b.tone)} style={{ width: `${Math.max(1, Math.min(100, (Math.abs(b.value) / widest) * 100))}%` }} />
             </span>
             <span className="min-w-12 text-right font-medium tabular-nums">{show(b.value)}</span>
           </li>
@@ -46,9 +46,9 @@ export function PricedIn({ name, price, pe, past3, lastQuarter }: Props) {
       </ul>
       <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
         <span className="t-mid">What would you want to earn a year?</span>
-        <div role="group" aria-label="Yearly return wanted" className="flex overflow-hidden rounded-md border border-border">
+        <div role="group" aria-label="Yearly return wanted" className="seg">
           {WANTS.map((w) => (
-            <button key={w} type="button" aria-pressed={w === want} onClick={() => setWant(w)} className={cn("h-9 px-3", w === want ? "bg-brand font-medium text-brand-fg" : "hover:bg-bg-2")}>{w}%</button>
+            <button key={w} type="button" aria-pressed={w === want} onClick={() => setWant(w)}>{w}%</button>
           ))}
         </div>
       </div>

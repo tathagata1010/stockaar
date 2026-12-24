@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 // Kept in this browser only: no account needed, nothing leaves the device.
@@ -14,6 +13,8 @@ export type Recent = { symbol: string; name: string };
 const read = <T,>(key: string, fallback: T): T => {
   try { return JSON.parse(localStorage.getItem(key) ?? "") as T; } catch { return fallback; }
 };
+export const readRecent = (): Recent[] => { const v = read<Recent[]>(RECENT, []); return Array.isArray(v) ? v : []; };
+export const forgetRecent = () => { try { localStorage.removeItem(RECENT); } catch { /* storage is off */ } };
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 /** "Since you last looked on 18 Dec: up 3.2%, new quarterly results." Shown from the second visit on. */
@@ -47,26 +48,5 @@ export function SinceLastVisit({ symbol, name, price, results, call }: { symbol:
     <p className="mt-2 text-sm t-mid">
       <span className="font-medium">Since you last looked on {day(line.when)}:</span> {line.parts.join(", ")}.
     </p>
-  );
-}
-
-/** The stocks opened last in this browser, so a research session can pick up where it left off. */
-export function RecentStocks({ exclude, className = "" }: { exclude?: string; className?: string }) {
-  const [recent, setRecent] = useState<Recent[]>([]);
-  useEffect(() => setRecent(read<Recent[]>(RECENT, []).filter((r) => r.symbol !== exclude)), [exclude]);
-  if (recent.length === 0) return null;
-  return (
-    <div className={className}>
-      <h2 className="t-h3">Recently viewed</h2>
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {recent.map((r) => (
-          <li key={r.symbol}>
-            <Link href={`/stock/${r.symbol}`} className="block rounded-md border border-border px-2.5 py-1 text-sm hover:bg-bg-2" title={r.name}>
-              {r.symbol}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

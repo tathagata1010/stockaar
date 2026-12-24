@@ -19,13 +19,14 @@ on:
     - cron: "36 2,8 * * *"             # 8:06 and 14:06 IST
     - cron: "7 14 * * 1-5"             # 19:37 IST
     - cron: "13 7 * * *"               # 12:43 IST
+    - cron: "51 13,15 * * *"           # 19:21 and 21:21 IST, after NSE publishes the day's files
     - cron: "41 21 * * 6"              # Sunday 3:11 IST
   workflow_dispatch:
     inputs:
       job:
         description: Which job to run now
         type: choice
-        options: [warm-universe, warm-technicals, warm-statements, warm-ai, guidance, crawl-news, check-alerts, inst-flows, reddit-buzz, daily-brief]
+        options: [warm-universe, warm-technicals, warm-statements, warm-ai, guidance, crawl-news, check-alerts, market-days, inst-flows, reddit-buzz, daily-brief]
         default: warm-universe
 
 permissions: {}
@@ -58,6 +59,7 @@ jobs:
             "36 2,8 * * *") job=warm-ai ;;
             "7 14 * * 1-5") job=inst-flows ;;
             "13 7 * * *") job=reddit-buzz ;;
+            "51 13,15 * * *") job=market-days ;;
             "41 21 * * 6") job=warm-statements ;;
           esac
           if [ -z "$job" ]; then echo "::error::No job is set for the schedule '$SCHEDULE'"; exit 1; fi

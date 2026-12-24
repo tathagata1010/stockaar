@@ -3,6 +3,9 @@ import Link from "next/link";
 import { getRecentGuidance, type GuidanceFeedRow } from "@/lib/guidance";
 import { getOutlooks } from "@/lib/outlook";
 import { OUTLOOKS } from "@/lib/outlook-view";
+import { StockLogo } from "@/components/StockLogo";
+import { SplitBar, StatTile } from "@/components/ui/Visuals";
+import { MoreItems } from "@/components/ui/More";
 import { PageFooter } from "@/components/PageFooter";
 import { InPageSearch } from "@/components/InPageSearch";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
@@ -31,10 +34,10 @@ type Direction = "up" | "down" | "flat" | "mixed";
 const ALL_DIRECTIONS: Direction[] = ["up", "down", "flat", "mixed"];
 
 const DIR_META: Record<Direction, { label: string; short: string; icon: typeof TrendingUp; tone: string }> = {
-  up:    { label: "Guidance up",    short: "Up",    icon: TrendingUp,   tone: "text-accent border-accent/40 bg-accent/10" },
-  down:  { label: "Guidance down",  short: "Down",  icon: TrendingDown, tone: "text-danger border-danger/40 bg-danger/10" },
-  flat:  { label: "Flat",           short: "Flat",  icon: Minus,        tone: "text-muted border-hairline bg-bg-2" },
-  mixed: { label: "Mixed",          short: "Mixed", icon: Shuffle,      tone: "text-warning border-warning/40 bg-warning/10" },
+  up:    { label: "Guidance up",    short: "Up",    icon: TrendingUp,   tone: "chip chip-accent" },
+  down:  { label: "Guidance down",  short: "Down",  icon: TrendingDown, tone: "chip chip-danger" },
+  flat:  { label: "Flat",           short: "Flat",  icon: Minus,        tone: "chip" },
+  mixed: { label: "Mixed",          short: "Mixed", icon: Shuffle,      tone: "chip chip-warning" },
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -60,16 +63,9 @@ async function OutlookSummary() {
   return (
     <section className="mb-10">
       <p className="text-lg">We read the latest call or presentation of <b>{all.length}</b> companies. This is how their management sounded.</p>
-      <ul className="mt-4 grid gap-x-10 gap-y-5 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4">
-        {OUTLOOKS.map((o) => (
-          <li key={o.value}>
-            <Link href={`/screener?outlook=${o.value}`} className="group block">
-              <span className="text-2xl font-semibold tabular-nums">{all.filter((x) => x.view === o.value).length}</span>
-              <span className="block font-medium underline-offset-4 group-hover:underline">{o.label}</span>
-              <span className="block text-sm t-muted">{o.means}</span>
-            </Link>
-          </li>
-        ))}
+      <SplitBar className="mt-4" parts={[...OUTLOOKS].reverse().map((o, i) => ({ label: o.label, count: all.filter((x) => x.view === o.value).length, tone: ["bg-d2", "bg-border-strong", "bg-d1/50", "bg-d1"][i] }))} />
+      <ul className="swipe mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 max-sm:[&>*]:!basis-[62%]">
+        {OUTLOOKS.map((o) => <li key={o.value}><StatTile href={`/screener?outlook=${o.value}`} value={all.filter((x) => x.view === o.value).length} label={o.label} note={o.means} className="h-full" /></li>)}
       </ul>
       <p className="mt-2 t-caption">A confident tone is not a result. <Link href="/concalls" className="underline underline-offset-4">See every call in three lines</Link>, or open a stock for the exact words.</p>
     </section>
@@ -108,7 +104,6 @@ export default async function GuidancePage(props: { searchParams: Promise<{ dir?
             href={hrefWithQuery({ dir: d, q: query })}
             active={direction === d}
             label={DIR_META[d].label}
-            tone={DIR_META[d].tone}
           />
         ))}
       </div>
@@ -119,10 +114,10 @@ export default async function GuidancePage(props: { searchParams: Promise<{ dir?
 
       <div className="mt-8">
         <p className="mb-3 t-caption t-muted">
-          Signals are AI-extracted from publicly filed corporate disclosures. Always verify against the linked source document before making any decision.
+          AI picked these lines out of company filings. Check the linked document before relying on one.
         </p>
       </div>
-      <PageFooter kind="market" page="guidance" />
+      <PageFooter page="guidance" />
     </main>
   );
 }
@@ -135,20 +130,8 @@ function hrefWithQuery({ dir, q }: { dir?: Direction; q?: string }): string {
   return qs ? `/guidance?${qs}` : "/guidance";
 }
 
-function FilterChip({ href, active, label, tone }: { href: string; active: boolean; label: string; tone?: string }) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-fast ease-out",
-        active
-          ? tone ?? "border-brand/50 bg-brand/15 text-brand"
-          : "border-hairline bg-card/60 t-muted hover:border-brand/40 hover:text-fg",
-      )}
-    >
-      {label}
-    </Link>
-  );
+function FilterChip({ href, active, label }: { href: string; active: boolean; label: string }) {
+  return <Link href={href} aria-current={active ? "true" : undefined} className="pill">{label}</Link>;
 }
 
 async function Feed({ direction, query }: { direction?: Direction; query: string }) {
@@ -158,11 +141,11 @@ async function Feed({ direction, query }: { direction?: Direction; query: string
 
   if (rows.length === 0) {
     return (
-      <div className="surface relative overflow-hidden p-10 text-center">
+      <div className="card p-10 text-center">
         <FileText className="mx-auto mb-3 h-8 w-8 t-muted" />
-        <p className="text-sm font-medium text-fg">No guidance signals yet</p>
+        <p className="text-sm font-medium text-fg">Nothing new yet</p>
         <p className="mt-1 t-caption t-muted">
-          The first ingest cron will populate this feed within a few hours of the next earnings concall window.
+          They appear a few hours after companies file their next call transcripts.
         </p>
       </div>
     );
@@ -177,17 +160,17 @@ async function Feed({ direction, query }: { direction?: Direction; query: string
   return (
     <>
       <p className="mb-3 t-caption t-muted t-num">
-        Showing <span className="font-semibold text-fg">{stocks.length}</span> stocks · <span className="font-semibold text-fg">{filtered.length}</span> signals
+        Showing <span className="font-semibold text-fg">{stocks.length}</span> companies · <span className="font-semibold text-fg">{filtered.length}</span> statements
         {direction && <> · {DIR_META[direction].label}</>}
         {query && <> · matching <span className="font-semibold text-fg">&ldquo;{query}&rdquo;</span></>}
       </p>
-      <ul className="max-h-[78vh] space-y-3 overflow-y-auto pr-1 [scrollbar-gutter:stable]">
+      <MoreItems first={4} className="grid items-start gap-4 lg:grid-cols-2">
         {stocks.map((s) => (
-          <li key={s.symbol}>
+          <li key={s.symbol} className="min-w-0">
             <StockCard group={s} query={query} />
           </li>
         ))}
-      </ul>
+      </MoreItems>
     </>
   );
 }
@@ -240,6 +223,11 @@ function filterRows(rows: GuidanceFeedRow[], query: string): GuidanceFeedRow[] {
   });
 }
 
+/** Statements shown before "more from this company". */
+const SHOWN = 2;
+/** Longer than this is a sentence, which the quote already says. */
+const LABEL = 32;
+
 function StockCard({ group, query }: { group: StockGroup; query: string }) {
   const meta = DIR_META[group.dominantDirection];
   const Icon = meta.icon;
@@ -249,9 +237,10 @@ function StockCard({ group, query }: { group: StockGroup; query: string }) {
     .join(" · ");
 
   return (
-    <article className="surface group relative overflow-hidden p-5">
+    <article className="card p-4 sm:p-5">
       <div className="relative flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          <StockLogo symbol={group.symbol} size="xs" />
           <Link
             href={`/stock/${group.symbol}`}
             className="text-base font-semibold tracking-tight text-fg hover:text-brand"
@@ -261,14 +250,14 @@ function StockCard({ group, query }: { group: StockGroup; query: string }) {
           {group.companyName && (
             <span className="truncate text-xs t-muted">· {highlight(group.companyName, query)}</span>
           )}
-          <span className={cn("ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-white/5", meta.tone)}>
+          <span className={cn("ml-auto", meta.tone)}>
             <Icon className="h-3 w-3" />
             {meta.label}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 t-caption t-muted">
-          <span className="t-num font-semibold text-fg">{group.signals.length} signal{group.signals.length === 1 ? "" : "s"}</span>
+          <span className="t-num font-semibold text-fg">{group.signals.length} statement{group.signals.length === 1 ? "" : "s"}</span>
           {breakdown && <span>· {breakdown}</span>}
           <span className="ml-auto inline-flex items-center gap-1">
             <Clock className="h-3 w-3" />
@@ -276,11 +265,15 @@ function StockCard({ group, query }: { group: StockGroup; query: string }) {
           </span>
         </div>
 
-        <ol className="space-y-2.5 border-l border-hairline/60 pl-3">
-          {group.signals.map((s) => (
-            <SignalLine key={s.id} row={s} query={query} />
-          ))}
+        <ol className="divide-y divide-hairline">
+          {group.signals.slice(0, SHOWN).map((s) => <SignalLine key={s.id} row={s} query={query} />)}
         </ol>
+        {group.signals.length > SHOWN && (
+          <details className="group/more">
+            <summary className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline group-open/more:hidden">{group.signals.length - SHOWN} more from this company</summary>
+            <ol className="divide-y divide-hairline">{group.signals.slice(SHOWN).map((s) => <SignalLine key={s.id} row={s} query={query} />)}</ol>
+          </details>
+        )}
       </div>
     </article>
   );
@@ -291,17 +284,14 @@ function SignalLine({ row, query }: { row: GuidanceFeedRow; query: string }) {
   const Icon = meta.icon;
   const category = row.filing?.category ? CATEGORY_LABEL[row.filing.category] ?? row.filing.category : "Filing";
   return (
-    <li className="text-sm">
-      <div className="flex items-baseline gap-2">
-        <span className={cn("inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset", meta.tone)}>
-          <Icon className="h-2.5 w-2.5" />
-        </span>
-        <blockquote className="italic text-fg/90">&ldquo;{highlight(row.quote, query)}&rdquo;</blockquote>
+    <li className="py-3 text-sm">
+      <div className="flex items-start gap-2.5">
+        <Icon aria-label={meta.label} className={cn("mt-0.5 h-4 w-4 shrink-0", row.direction === "up" ? "text-accent" : row.direction === "down" ? "text-danger" : "t-muted")} />
+        <blockquote className="leading-relaxed">&ldquo;{highlight(row.quote, query)}&rdquo;</blockquote>
       </div>
-      <div className="mt-1 ml-6 flex flex-wrap items-center gap-1.5 text-xs">
-        <Chip>{capital(row.metric)}</Chip>
-        {row.value_text && <Chip>{row.value_text}</Chip>}
-        {row.timeframe && <Chip>{row.timeframe}</Chip>}
+      <div className="ml-[26px] mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+        {row.metric.toLowerCase() !== "other" && <Chip>{capital(row.metric)}</Chip>}
+        {[row.value_text, row.timeframe].map((t) => t && t.length <= LABEL && <Chip key={t}>{t}</Chip>)}
         <Chip muted>{category}</Chip>
         <span className="ml-auto inline-flex items-center gap-1 t-muted">
           <Clock className="h-3 w-3" />
@@ -312,7 +302,7 @@ function SignalLine({ row, query }: { row: GuidanceFeedRow; query: string }) {
             href={row.filing.pdf_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-card/60 px-1.5 py-0.5 t-muted transition-colors duration-fast ease-out hover:border-brand/40 hover:text-brand"
+            className="inline-flex items-center gap-1 underline underline-offset-4 t-mid hover:text-fg"
           >
             Source <ExternalLink className="h-3 w-3" />
           </a>
@@ -331,32 +321,21 @@ function highlight(text: string, query: string): React.ReactNode {
   return (
     <>
       {text.slice(0, idx)}
-      <mark className="rounded-sm bg-brand/25 px-0.5 text-fg">{text.slice(idx, idx + query.length)}</mark>
+      <mark className="rounded-sm bg-mark/25 px-0.5 text-fg">{text.slice(idx, idx + query.length)}</mark>
       {text.slice(idx + query.length)}
     </>
   );
 }
 
-function Chip({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-full px-2 py-0.5 ring-1",
-        muted
-          ? "bg-bg-2 t-muted ring-hairline"
-          : "bg-brand/10 text-brand ring-brand/30",
-      )}
-    >
-      {children}
-    </span>
-  );
+function Chip({ children }: { children: React.ReactNode; muted?: boolean }) {
+  return <span className="chip">{children}</span>;
 }
 
 function Skeleton() {
   return (
-    <ul className="max-h-[78vh] space-y-3 overflow-y-auto pr-1">
+    <ul className="space-y-4">
       {[...Array(6)].map((_, i) => (
-        <li key={i} className="surface relative h-40 animate-pulse overflow-hidden p-5">
+        <li key={i} className="h-40 rounded-lg shimmer">
         </li>
       ))}
     </ul>

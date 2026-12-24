@@ -41,10 +41,10 @@ export function ConcallFilters({ params, tones, qualities, themes }: { params: R
           className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-brand"
         />
       </label>
-      <div className="w-full sm:w-44"><Select value={params.tone ?? "all"} onChange={set("tone")} options={[{ value: "all", label: "Any tone" }, ...tones]} ariaLabel="Management tone" /></div>
-      <div className="w-full sm:w-44"><Select value={params.quality ?? "all"} onChange={set("quality")} options={[{ value: "all", label: "Any results" }, ...qualities]} ariaLabel="Quarter's results" /></div>
-      <div className="w-full sm:w-48"><Select value={params.change ?? "all"} onChange={set("change")} options={[{ value: "all", label: "Any change" }, { value: "raised", label: "Raised a target" }, { value: "cut", label: "Cut a target" }]} ariaLabel="Change since the last call" /></div>
-      <div className="w-full sm:w-52"><Select value={params.theme ?? "all"} onChange={set("theme")} options={[{ value: "all", label: "Any theme" }, ...themes]} ariaLabel="Theme" /></div>
+      <div className="w-[calc(50%-0.25rem)] sm:w-44"><Select value={params.tone ?? "all"} onChange={set("tone")} options={[{ value: "all", label: "Any tone" }, ...tones]} ariaLabel="Management tone" /></div>
+      <div className="w-[calc(50%-0.25rem)] sm:w-44"><Select value={params.quality ?? "all"} onChange={set("quality")} options={[{ value: "all", label: "Any results" }, ...qualities]} ariaLabel="Quarter's results" /></div>
+      <div className="w-[calc(50%-0.25rem)] sm:w-48"><Select value={params.change ?? "all"} onChange={set("change")} options={[{ value: "all", label: "Any change" }, { value: "raised", label: "Raised a target" }, { value: "cut", label: "Cut a target" }]} ariaLabel="Change since the last call" /></div>
+      <div className="w-[calc(50%-0.25rem)] sm:w-52"><Select value={params.theme ?? "all"} onChange={set("theme")} options={[{ value: "all", label: "Any theme" }, ...themes]} ariaLabel="Theme" /></div>
     </div>
   );
 }

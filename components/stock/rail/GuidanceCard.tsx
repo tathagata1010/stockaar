@@ -13,7 +13,7 @@ export async function GuidanceCard({ symbol }: { symbol: string }) {
   const rows = await getRecentGuidance({ symbol, limit: 3 }).catch(() => []);
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+    <div className="card p-4">
       <div className="mb-3 flex items-center gap-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand/15 text-brand">
           <Megaphone className="h-3.5 w-3.5" />

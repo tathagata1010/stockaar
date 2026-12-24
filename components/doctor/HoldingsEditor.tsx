@@ -25,7 +25,7 @@ export function HoldingsEditor({ value, unresolvedRows = [], onChange }: Props) 
   );
 
   return (
-    <section className="surface rounded-2xl p-5 shadow-soft">
+    <section className="card rounded-2xl p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold">Review holdings</h2>

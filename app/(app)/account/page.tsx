@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import {
-  FileText, ShieldCheck, Bell, ListChecks, Mail, ExternalLink, Crown, Zap, Lock } from "lucide-react";
+import { Bell, ListChecks, Lock, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { CONTACT_EMAIL, PLANS, type PlanId } from "@/lib/constants";
 import { isRazorpayConfigured } from "@/lib/razorpay";
@@ -43,7 +42,7 @@ export default async function AccountPage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl space-y-10">
+      <div className="space-y-4">
       <AccountHeader
         email={user.email ?? ""}
         plan={plan}
@@ -66,34 +65,26 @@ export default async function AccountPage() {
         />
       )}
 
-      <section>
-        <SectionTitle
-          eyebrow={isPro || PRO_PAUSED ? "Your toolkit" : "What you'd unlock"}
-          title={isPro || PRO_PAUSED ? "Everything you have access to." : "These eight features change how you read the market."}
-          sub={isPro || PRO_PAUSED
-            ? "Click into any one \u2014 they're all live for you while we're in free-for-all mode."
-            : "Free gives you the basics. Pro gives you the edge that retail usually pays a CA for."}
-        />
-        <div className="mt-6">
-          <ProFeatureGrid isPro={isPro || PRO_PAUSED} />
-        </div>
-      </section>
+      {!isPro && !PRO_PAUSED && (
+        <section>
+          <h2 className="mb-3 t-h2">What Pro adds</h2>
+          <ProFeatureGrid isPro={false} />
+        </section>
+      )}
 
       {!isPro && !PRO_PAUSED && (
         <PricingSection
           mode="checkout"
           email={user.email ?? undefined}
           rzpReady={rzpReady}
-          headline="Cheaper than a coffee."
-          sub="Pay once a month, never miss a market move again. Cancel anytime."
+          headline="Pro"
+          sub="More room for people who follow many stocks. Cancel any time."
           showFree={false}
           className="!py-10"
         />
       )}
 
       {!isPro && !PRO_PAUSED && <UpgradeFAQ />}
-
-      <QuickLinksSection isPro={isPro || PRO_PAUSED} />
 
       <DataControls />
 
@@ -114,45 +105,16 @@ function AccountHeader({
 }) {
   const isPro = plan !== "free";
   return (
-    <section className="page-head">
-      <div className="relative flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <div className={cn("chip mb-3", isPro ? "chip-brand" : PRO_PAUSED ? "chip-accent" : "chip-warning")}>
-            {isPro ? <Crown className="h-3 w-3" /> : <Zap className="h-3 w-3" />}
-            {isPro ? `${PLANS[plan].name} member` : PRO_PAUSED ? "Free-for-all \u00b7 all features unlocked" : "Free plan \u00b7 8 features locked"}
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
-            {isPro ? (
-              <>Welcome back, Pro.</>
-            ) : (
-              <>Your account</>
-            )}
-          </h1>
-          <p className="mt-2 text-sm text-muted">{email}</p>
-          {memberSince && (
-            <p className="mt-1 text-xs text-muted">
-              Member since {memberSince.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
-            </p>
-          )}
-        </div>
-        {!isPro && !PRO_PAUSED && (
-          <Link
-            href="#pricing"
-            className="btn-brand inline-flex items-center gap-2 px-5 py-3 text-sm"
-          >
-            
-            Upgrade to Pro — ₹299/mo
-          </Link>
-        )}
-        {(isPro || PRO_PAUSED) && (
-          <Link
-            href="/dashboard"
-            className="btn-brand inline-flex items-center gap-2 px-5 py-3 text-sm"
-          >
-            Open dashboard →
-          </Link>
-        )}
+    <section className="page-head flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="t-hero">Your account</h1>
+        <p className="mt-1 text-sm t-mid">
+          {email}{memberSince && <span className="t-muted">, here since {memberSince.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</span>}
+        </p>
       </div>
+      {isPro ? <span className="chip">{PLANS[plan].name}</span>
+        : PRO_PAUSED ? <span className="chip chip-accent">Everything is free right now</span>
+        : <Link href="#pricing" className="btn-brand">Get Pro for ₹299 a month</Link>}
     </section>
   );
 }
@@ -164,25 +126,10 @@ function UsageSection({
 }: { plan: PlanId; watchlistCount: number; alertCount: number }) {
   const limits = PLANS[plan];
   return (
-    <section>
-      <SectionTitle
-        eyebrow="Usage this period"
-        title="How much you're using."
-        sub="All users get 15 stocks and 15 active alerts while we're in free-for-all mode."
-      />
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <UsageMeter
-          label="Watchlist"
-          used={watchlistCount}
-          limit={limits.maxWatchlistItems}
-          icon={<ListChecks className="h-3.5 w-3.5 text-brand" />}
-        />
-        <UsageMeter
-          label="Active alerts"
-          used={alertCount}
-          limit={limits.maxAlerts}
-          icon={<Bell className="h-3.5 w-3.5 text-brand" />}
-        />
+    <section aria-label="What you use">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <UsageMeter label="Stocks on your watchlist" used={watchlistCount} limit={limits.maxWatchlistItems} href="/watchlist" action={watchlistCount ? "Open your watchlist" : "Add your first stock"} icon={<ListChecks className="h-5 w-5" />} tint="var(--t-sea)" />
+        <UsageMeter label="Active price alerts" used={alertCount} limit={limits.maxAlerts} href="/alerts" action={alertCount ? "Manage alerts" : "Set your first alert"} icon={<Bell className="h-5 w-5" />} tint="var(--t-sun)" />
       </div>
       {plan === "free" && !PRO_PAUSED && (watchlistCount >= 3 || alertCount >= 3) && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4">
@@ -210,11 +157,7 @@ function SubscriptionSection({
   const cancelled = status === "cancelled";
   return (
     <section>
-      <SectionTitle
-        eyebrow="Subscription"
-        title="Billing & plan details."
-      />
-      <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-soft">
+      <div className="card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent">
@@ -257,7 +200,7 @@ function SubscriptionSection({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-bg-2/40 p-3">
+    <div className="rounded-lg bg-bg-2 p-3">
       <dt className="text-[11px] font-semibold text-muted">{label}</dt>
       <dd className="mt-1 font-semibold capitalize">{value}</dd>
     </div>
@@ -276,10 +219,10 @@ const UPGRADE_FAQS = [
 function UpgradeFAQ() {
   return (
     <section>
-      <SectionTitle eyebrow="Common questions" title="Still thinking about it?" />
-      <div className="mt-6 space-y-2">
+      <h2 className="mb-3 t-h2">Questions about Pro</h2>
+      <div className="space-y-2">
         {UPGRADE_FAQS.map((f) => (
-          <details key={f.q} className="surface group p-4 open:shadow-pop">
+          <details key={f.q} className="card group p-4">
             <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold marker:hidden">
               {f.q}
               <span className="text-muted transition-transform group-open:rotate-90">›</span>
@@ -292,70 +235,13 @@ function UpgradeFAQ() {
   );
 }
 
-/* -------------------- Quick links -------------------- */
-
-function QuickLinksSection({ isPro }: { isPro: boolean }) {
-  const links = [
-    { href: "/watchlist", label: "Watchlist", desc: "Track your stocks" },
-    { href: "/alerts", label: "Alerts", desc: "Manage price targets" },
-    { href: "/dashboard", label: "Dashboard", desc: "Indices · movers · heatmap" },
-    isPro
-      ? { href: "/screener", label: "Screener", desc: "Filter the universe" }
-      : { href: "#pricing", label: "Unlock Pro", desc: "8 features waiting" },
-  ];
-  return (
-    <section>
-      <SectionTitle eyebrow="Quick links" title="Jump in." />
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="surface group flex items-center justify-between p-4"
-          >
-            <div>
-              <div className="text-sm font-semibold">{l.label}</div>
-              <div className="text-xs text-muted">{l.desc}</div>
-            </div>
-            <ExternalLink className="h-4 w-4 text-muted transition group-hover:text-brand" />
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /* -------------------- Misc -------------------- */
-
-function SectionTitle({
-  eyebrow, title, sub,
-}: { eyebrow: string; title: string; sub?: string }) {
-  return (
-    <div>
-      <span className="text-xs font-semibold text-brand">
-        {eyebrow}
-      </span>
-      <h2 className="mt-1 text-2xl font-bold md:text-3xl">{title}</h2>
-      {sub && <p className="mt-1.5 max-w-2xl text-sm text-muted">{sub}</p>}
-    </div>
-  );
-}
 
 function LegalFooter() {
   return (
-    <section className="rounded-2xl border border-border bg-card/60 p-6 text-xs text-muted">
-      <div className="flex flex-wrap items-center gap-2">
-        <Mail className="h-3.5 w-3.5" />
-        <span>Need help? Email </span>
-        <a href={`mailto:${CONTACT_EMAIL}`} className="text-brand underline">{CONTACT_EMAIL}</a>
-      </div>
-      <p className="mt-3 leading-relaxed">
-        Payments processed by Razorpay. By subscribing you agree to our{" "}
-        <Link href="/terms" className="underline">Terms</Link>,{" "}
-        <Link href="/refund-policy" className="underline">Refund Policy</Link>, and{" "}
-        <Link href="/privacy" className="underline">Privacy Policy</Link>.
-        For informational purposes only — not investment advice.
-      </p>
-    </section>
+    <p className="pt-4 text-sm t-mid">
+      Need help? Write to <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-4">{CONTACT_EMAIL}</a>.{" "}
+      <span className="t-muted">Payments run through Razorpay under our <Link href="/terms" className="underline underline-offset-4">Terms</Link>, <Link href="/refund-policy" className="underline underline-offset-4">Refund Policy</Link> and <Link href="/privacy" className="underline underline-offset-4">Privacy Policy</Link>. For informational purposes only. Not investment advice.</span>
+    </p>
   );
 }

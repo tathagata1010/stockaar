@@ -27,7 +27,7 @@ export function CancelButton() {
     return (
       <button
         onClick={() => setConfirming(true)}
-        className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-muted hover:border-danger hover:text-danger"
+        className="card bg-card px-4 py-2 text-sm font-medium text-muted hover:border-danger hover:text-danger"
       >
         Cancel subscription
       </button>
@@ -46,7 +46,7 @@ export function CancelButton() {
       <button
         onClick={() => setConfirming(false)}
         disabled={pending}
-        className="rounded-lg border border-border bg-card px-4 py-2 text-sm"
+        className="card bg-card px-4 py-2 text-sm"
       >
         Keep Pro
       </button>

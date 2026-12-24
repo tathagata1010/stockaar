@@ -59,11 +59,38 @@ export type PlanId = keyof typeof PLANS;
 export const MARKET_OPEN_MIN = 9 * 60 + 15; // 555
 export const MARKET_CLOSE_MIN = 15 * 60 + 30; // 930
 
+/**
+ * Weekdays on which NSE and BSE do not trade. 2026: every weekday with no NSE file, and Christmas.
+ * 2027: BSE notice 20261222-8. The next list is published each December; add it here then.
+ */
+const HOLIDAYS = new Set([
+  "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28", "2026-06-26", "2026-09-14", "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25",
+  "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29",
+]);
+
+/** Whether the exchanges trade on the Indian day that `at` falls on. */
+export function isTradingDay(at: number): boolean {
+  const ist = new Date(at + 5.5 * 3_600_000), day = ist.getUTCDay();
+  return day !== 0 && day !== 6 && !HOLIDAYS.has(ist.toISOString().slice(0, 10));
+}
+
+/** Where the trading day stands: minutes until it closes, or until it next opens and what to call that moment. */
+export function marketDay(now: number): { open: true; at: number; minutes: number } | { open: false; opens: string; minutes: number } {
+  const start = startOfIstDay(now), minute = Math.floor((now - start) / 60_000);
+  if (isTradingDay(now) && minute >= MARKET_OPEN_MIN && minute < MARKET_CLOSE_MIN) {
+    return { open: true, at: (minute - MARKET_OPEN_MIN) / (MARKET_CLOSE_MIN - MARKET_OPEN_MIN), minutes: MARKET_CLOSE_MIN - minute };
+  }
+  let day = 0;
+  while (!isTradingDay(start + day * 86_400_000) || (day === 0 && minute >= MARKET_OPEN_MIN)) day++;
+  const opens = start + day * 86_400_000 + MARKET_OPEN_MIN * 60_000;
+  const name = day === 0 ? "today" : day === 1 ? "tomorrow" : `on ${new Date(opens).toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" })}`;
+  return { open: false, opens: `${name} at 9:15`, minutes: Math.ceil((opens - now) / 60_000) };
+}
+
 export function isMarketOpen(now: Date = new Date()): boolean {
+  if (!isTradingDay(now.getTime())) return false;
   // Convert to IST (UTC+5:30)
   const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-  const day = ist.getUTCDay(); // 0=Sun, 6=Sat
-  if (day === 0 || day === 6) return false;
   const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
   return minutes >= MARKET_OPEN_MIN && minutes <= MARKET_CLOSE_MIN;
 }
@@ -73,6 +100,20 @@ export const INDICES = [
   { symbol: "SENSEX", key: "BSE_INDEX|SENSEX" },
   { symbol: "BANK NIFTY", key: "NSE_INDEX|Nifty Bank" },
 ] as const;
+
+/**
+ * Whether prices read at `at` are still the latest there are: nothing has traded since, so
+ * reading them again would only repeat them. Covers evenings, nights, weekends and holidays.
+ */
+export function sinceLastClose(at: number, now = Date.now()): boolean {
+  if (at > now) return true;
+  // Quotes run up to 15 minutes behind the close.
+  const settled = (MARKET_CLOSE_MIN + 20) * 60_000;
+  let close = startOfIstDay(now) + settled;
+  while (close > now || !isTradingDay(close)) close -= 86_400_000;
+  const opened = startOfIstDay(now) + MARKET_OPEN_MIN * 60_000;
+  return at >= close && (now < opened || !isTradingDay(now) || close > opened);
+}
 
 /** Midnight in India, as a timestamp, for the day that `now` falls on. */
 export function startOfIstDay(now: number): number {

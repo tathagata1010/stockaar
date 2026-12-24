@@ -1,6 +1,8 @@
 import type { CorporateActions as Actions, Dividend, Split } from "@/lib/events";
 import { formatINR } from "@/lib/utils";
 import { CollapsibleGroup } from "@/components/ui/CollapsibleGroup";
+import { Columns } from "@/components/charts/Columns";
+import { Panel } from "@/components/ui/Panel";
 
 type TimelineItem =
   | { kind: "dividend"; date: number; amount: number }
@@ -10,9 +12,7 @@ export function CorporateActions({ actions }: { actions: Actions }) {
   const { dividends, splits } = actions;
   if (!dividends.length && !splits.length) {
     return (
-      <div className="rounded-lg border border-dashed border-hairline bg-card/60 p-6 t-body t-muted">
-        No dividends or splits in the past five years.
-      </div>
+      <Panel id="corporate-actions" title="Dividends and splits"><p className="text-sm t-muted">None in the past five years.</p></Panel>
     );
   }
 
@@ -28,13 +28,20 @@ export function CorporateActions({ actions }: { actions: Actions }) {
   const byYear = groupByYear(items);
   // Object keys that look like numbers come back smallest first.
   const yearEntries = Object.entries(byYear).sort(([a], [b]) => Number(b) - Number(a));
-  // Cap initial render to the two most recent years; older years hide behind a toggle.
-  const recentYears = yearEntries.slice(0, 2);
-  const olderYears = yearEntries.slice(2);
+  // The chart shows every year, so the list opens with the newest one and the rest behind a button.
+  const recentYears = yearEntries.slice(0, 1);
+  const olderYears = yearEntries.slice(1);
   const olderCount = olderYears.reduce((s, [, list]) => s + list.length, 0);
 
+  // Whole calendar years, so a year without a dividend shows as a gap and not as nothing.
+  const nowYear = new Date().getFullYear();
+  const paid = Array.from({ length: 6 }, (_, i) => nowYear - 5 + i).map((y) => ({ y, sum: dividends.filter((d) => new Date(d.date).getFullYear() === y).reduce((s, d) => s + d.amount, 0) }));
+  const since = paid.findIndex((p) => p.sum > 0);
+
   return (
+    <Panel id="corporate-actions" title="Dividends and splits" lead={lastYearDivTotal > 0 ? `${formatINR(lastYearDivTotal)} a share paid over the past year` : "No dividend over the past year"}>
     <div className="space-y-4">
+      {dividends.length > 1 && <Columns unit="rupees" labels={paid.slice(since).map((p) => String(p.y))} series={[{ name: "Dividends a share", tone: "d3", values: paid.slice(since).map((p) => p.sum) }]} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard label="Dividends, past year" value={lastYearDivTotal > 0 ? formatINR(lastYearDivTotal) : "—"} sub={`${lastYearDivs.length} payouts`} />
         <SummaryCard label="Dividends, 5 years" value={dividends.length.toString()} sub="payouts" />
@@ -61,6 +68,7 @@ export function CorporateActions({ actions }: { actions: Actions }) {
         />
       </div>
     </div>
+    </Panel>
   );
 }
 

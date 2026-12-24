@@ -12,28 +12,52 @@ const STOPWORDS = new Set([
 // What headlines call a company when it is neither its ticker nor its listed name.
 const ALIASES: Record<string, string[]> = {
   RELIANCE: ["RIL"], SBIN: ["SBI"], LT: ["L&T"], HINDUNILVR: ["HUL"], BHARTIARTL: ["Airtel"], MARUTI: ["Maruti"], ETERNAL: ["Zomato"],
-  PAYTM: ["Paytm"], NYKAA: ["Nykaa"], TMPV: ["Tata Motors"], BAJFINANCE: ["Bajaj Finance"], HDFCBANK: ["HDFC Bank"], KOTAKBANK: ["Kotak Bank"],
+  SUNPHARMA: ["Sun Pharma"], PAYTM: ["Paytm"], NYKAA: ["Nykaa"], TMPV: ["Tata Motors"], BAJFINANCE: ["Bajaj Finance"], HDFCBANK: ["HDFC Bank"], KOTAKBANK: ["Kotak Bank"],
 };
 
 const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (t: string, flags: string) => new RegExp(`(?<![\\w&])${escape(t)}(?![\\w&])`, flags);
 
-// One word of a name is never enough: "India" is not India Cements and "Power" is not Power Finance.
-const MATCHERS = NSE_SYMBOLS.map((e) => {
-  const words = e.name.replace(/\(.*?\)/g, "").trim().split(/\s+/);
-  const symbol = e.symbol.toUpperCase();
+const LINKS = new Set(["of", "and", "&", "the", "for"]);
+const NAMES = NSE_SYMBOLS.map((e) => e.name.replace(/\(.*?\)/g, "").trim());
+/** Everyday phrases, so the whole name is needed: any country has a central bank. */
+const PLAIN = new Set(["central bank", "indian bank", "state bank", "new india", "general insurance", "blue star", "life insurance", "power finance", "city union", "sun pharma"]);
+
+/**
+ * How much of a name a headline must hold. One word is never enough: "India" is not India
+ * Cements and "Power" is not Power Finance. Joining words do not count, or "Bank of" would
+ * turn Bank of America into Bank of Baroda. Where companies share a start, more is needed.
+ */
+function nameNeeded(name: string): string {
+  const words = name.split(/\s+/);
+  let n = 0;
+  for (let real = 0; n < words.length && real < 2; n++) if (!LINKS.has(words[n].toLowerCase())) real++;
+  const lead = () => words.slice(0, n).join(" ").toLowerCase();
+  while (n < words.length && (PLAIN.has(lead()) || NAMES.filter((x) => `${x.toLowerCase()} `.startsWith(`${lead()} `)).length > 1)) n++;
+  return words.slice(0, n).join(" ");
+}
+
+/** Words that hold a company's name or symbol but are about something else. */
+const NOT: Record<string, RegExp> = {
+  BANKINDIA: /\b(?:State|Union|Central|Reserve|United) Bank of India/gi,
+  BEL: /\bBEL\s?20\b/g,
+};
+
+const MATCHERS = NSE_SYMBOLS.map((e, i) => {
+  const symbol = e.symbol.toUpperCase(), name = NAMES[i];
   const tests: RegExp[] = [];
   if (symbol.length >= 3 && !STOPWORDS.has(symbol)) tests.push(word(symbol, ""));
-  if (words.length >= 2) tests.push(word(words.slice(0, 2).join(" "), "i"));
-  else if (words[0].length >= 5) tests.push(word(words[0], ""));
+  if (/\s/.test(name)) tests.push(word(nameNeeded(name), "i"));
+  else if (name.length >= 5) tests.push(word(name, ""));
   for (const alias of ALIASES[e.symbol] ?? []) tests.push(word(alias, ""));
   return { symbol: e.symbol, tests };
 });
+const hits = (symbol: string, tests: RegExp[], text: string) => { const t = NOT[symbol] ? text.replace(NOT[symbol], " ") : text; return tests.some((x) => x.test(t)); };
 
 export function extractSymbols(text: string): Set<string> {
-  return new Set(MATCHERS.filter((m) => m.tests.some((t) => t.test(text))).map((m) => m.symbol));
+  return new Set(MATCHERS.filter((m) => hits(m.symbol, m.tests, text)).map((m) => m.symbol));
 }
 
 const TESTS = new Map(MATCHERS.map((m) => [m.symbol, m.tests]));
 
-export const mentions = (symbol: string, text: string) => TESTS.get(symbol)?.some((t) => t.test(text)) ?? false;
+export const mentions = (symbol: string, text: string) => hits(symbol, TESTS.get(symbol) ?? [], text);

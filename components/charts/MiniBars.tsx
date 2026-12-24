@@ -17,7 +17,8 @@ export function MiniBars({ values, label }: { values: number[]; label: string })
             y={v < 0 ? base : base - h}
             width={8}
             height={h}
-            className={v < 0 ? "fill-danger" : last ? "fill-brand" : "fill-border-strong"}
+            className={v < 0 ? "col-in from-top fill-danger" : last ? "col-in fill-brand" : "col-in fill-border-strong"}
+            style={{ ["--i" as string]: i }}
           />
         );
       })}

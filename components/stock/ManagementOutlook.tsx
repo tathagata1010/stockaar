@@ -10,8 +10,8 @@ const rupees = (t: string) => t.replace(/\b(?:INR|Rs\.?)\s*(?=\d)/gi, "₹");
 /** What management said it expects, in its own words, with the filing one click away. */
 export function ManagementOutlook({ outlook, documents, notes }: { outlook: Outlook | null; documents: FilingDocument[]; notes: Record<string, DocNote> }) {
   return (
-    <div className="space-y-8">
-      {outlook ? <Expectations o={outlook} /> : <p className="text-sm t-muted">We have not found a recent call transcript with figures for this company.</p>}
+    <div className="space-y-4">
+      {outlook ? <Expectations o={outlook} /> : <p className="card p-4 text-sm t-mid sm:p-5">We have not found a recent call transcript with figures for this company.</p>}
       <ReadItYourself documents={documents} notes={notes} />
     </div>
   );
@@ -20,7 +20,7 @@ export function ManagementOutlook({ outlook, documents, notes }: { outlook: Outl
 function Expectations({ o }: { o: Outlook }) {
   const view = OUTLOOKS.find((v) => v.value === o.view)!;
   return (
-    <div>
+    <section className="card p-4 sm:p-5">
       <p className="text-lg"><span className="font-semibold">{view.label}</span> <span className="text-sm t-mid">{view.means}.</span></p>
       <p className="mt-1 text-sm t-muted">{o.ups} pointing up, {o.downs} pointing down, from {o.kind === "call" ? "the call filed on" : o.kind === "presentation" ? "the presentation filed on" : "filings up to"} {day(o.at)}</p>
       <ul className="mt-4 border-t border-border">
@@ -41,6 +41,6 @@ function Expectations({ o }: { o: Outlook }) {
         Software picks the sentences and labels them, so a few labels will be wrong. The words are copied from the filing. Companies often miss what they expect.
         {o.url && <> <a href={o.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-fg">Open the filing</a></>}
       </p>
-    </div>
+    </section>
   );
 }

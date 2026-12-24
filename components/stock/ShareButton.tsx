@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Share2, Check } from "lucide-react";
 
-export function ShareButton({ symbol, name }: { symbol: string; name: string }) {
+export function ShareButton({ symbol, name, small = false }: { symbol: string; name: string; /** The icon alone. */ small?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -26,9 +26,9 @@ export function ShareButton({ symbol, name }: { symbol: string; name: string }) 
   }
 
   return (
-    <button onClick={share} className="btn-ghost" type="button">
-      {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
-      {copied ? "Link copied" : "Share"}
+    <button onClick={share} className={small ? "flex h-10 w-10 items-center justify-center rounded-full t-mid hover:bg-bg-2" : "btn-ghost"} aria-label={small ? (copied ? "Link copied" : "Share") : undefined} type="button">
+      {copied ? <Check className={small ? "h-5 w-5" : "h-3.5 w-3.5"} /> : <Share2 className={small ? "h-5 w-5" : "h-3.5 w-3.5"} />}
+      {!small && (copied ? "Link copied" : "Share")}
     </button>
   );
 }

@@ -57,9 +57,9 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
   }, [submittedHoldings, quotes, sectorBySymbol]);
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[400px_1fr]">
+    <div className="mt-6 grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
       <aside className="lg:sticky lg:top-20 lg:self-start">
-        <div className="surface p-5">
+        <div className="card p-5">
           <h2 className="text-sm font-semibold">Paste your holdings</h2>
           <p className="mt-1 t-caption t-muted">
             Format: <code className="rounded bg-card px-1.5 py-0.5">SYMBOL,QTY,AVG_PRICE</code> · one per line.
@@ -71,7 +71,7 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
             placeholder={SAMPLE}
             className="mt-3 w-full rounded-md border border-hairline bg-bg/40 p-3 font-mono text-sm focus:border-brand focus:outline-none"
           />
-          {parseErrors.length > 0 && (
+          {text.trim() && parseErrors.length > 0 && (
             <ul className="mt-2 space-y-0.5 t-caption text-danger">
               {parseErrors.map((e, i) => <li key={i}>· {e}</li>)}
             </ul>
@@ -100,11 +100,11 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
         </div>
       </aside>
 
-      <div className="min-w-0 space-y-6">
+      <div className="min-w-0 space-y-4">
         {!analysis ? (
-          <div className="surface p-10 text-center t-body t-muted">
+          <div className="card p-10 text-center t-body t-muted">
             <BarChart3 className="mx-auto h-8 w-8 t-muted" />
-            <p className="mt-3">Paste holdings and click <strong>Analyze</strong> to see live P/L, sector allocation and concentration warnings.</p>
+            <p className="mt-3">Add your holdings, or try the sample, to see your profit, your sectors and where you hold too much.</p>
           </div>
         ) : (
           <>
@@ -121,16 +121,16 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
             </section>
 
             {analysis.warnings.length > 0 && (
-              <section className="rounded-lg border border-warning/40 bg-border p-4 sm:p-5">
+              <section className="card p-4 sm:p-5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-warning">
                   <AlertTriangle className="h-4 w-4" />
-                  Concentration warnings
+                  Where you hold a lot in one place
                 </div>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                <ul className="mt-3 space-y-2">
                   {analysis.warnings.map((w, i) => (
                     <li
                       key={i}
-                      className="flex items-start gap-2 rounded-md border border-warning/20 bg-bg/40 px-3 py-2 text-xs text-fg/90"
+                      className="flex items-start gap-2 text-sm"
                     >
                       <span className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
                       <span className="leading-snug">{w}</span>
@@ -140,17 +140,17 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
               </section>
             )}
 
-            <section className="surface overflow-hidden">
+            <section className="card overflow-hidden">
               <div className="overflow-x-auto">
                 <div className="min-w-[820px]">
                   <div className="grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-b border-hairline bg-card/60 px-4 py-3 t-label">
                     <div className="text-left font-semibold">Symbol</div>
                     <div className="text-right font-semibold">Qty</div>
-                    <div className="text-right font-semibold">Avg</div>
-                    <div className="text-right font-semibold">LTP</div>
+                    <div className="text-right font-semibold">Bought at</div>
+                    <div className="text-right font-semibold">Price now</div>
                     <div className="text-right font-semibold">Value</div>
-                    <div className="text-right font-semibold">P/L</div>
-                    <div className="text-right font-semibold">% Port</div>
+                    <div className="text-right font-semibold">Profit</div>
+                    <div className="text-right font-semibold">Share</div>
                   </div>
                   {analysis.rows.map((r) => {
                     const up = r.pl >= 0;
@@ -186,8 +186,8 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
                           <div className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-bg ring-1 ring-hairline">
                             <div
                               className={cn(
-                                "h-full rounded-full",
-                                r.conc > 25 ? "bg-warning" : "bg-brand",
+                                "bar-in h-full rounded-full",
+                                r.conc > 25 ? "bg-warning" : "bg-d1",
                               )}
                               style={{ width: `${Math.min(100, r.conc)}%` }}
                             />
@@ -201,8 +201,8 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
               </div>
             </section>
 
-            <section className="surface p-5">
-              <h3 className="text-sm font-semibold">Sector allocation</h3>
+            <section className="card p-5">
+              <h3 className="text-sm font-semibold">Your sectors</h3>
               <ul className="mt-4 space-y-2.5">
                 {analysis.sectorBreakdown.map((s) => (
                   <li key={s.sector}>
@@ -213,8 +213,8 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/60">
                       <div
                         className={cn(
-                          "h-full rounded-full",
-                          s.pct > 40 ? "bg-warning" : "bg-brand",
+                          "bar-in h-full rounded-full",
+                          s.pct > 40 ? "bg-warning" : "bg-d1",
                         )}
                         style={{ width: `${Math.min(s.pct, 100)}%` }}
                       />
@@ -226,18 +226,16 @@ export function PortfolioAnalyzer({ sectorBySymbol }: { sectorBySymbol: Record<s
 
             <Link
               href="/tools/doctor"
-              className="surface group relative flex items-center gap-4 overflow-hidden border border-brand/40 bg-bg-2 p-5 transition-colors duration-fast ease-out hover:border-brand"
+              className="card flex items-center gap-4 p-5"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand/15 text-brand ring-1 ring-brand/30">
-                <Stethoscope className="h-6 w-6" />
-              </div>
+              <span aria-hidden className="icon-tile" style={{ "--tint": "var(--t-plum)" } as React.CSSProperties}><Stethoscope className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-fg">Want a brutally honest second opinion?</p>
+                <p className="text-sm font-semibold text-fg">Next: a check-up of the same holdings</p>
                 <p className="mt-0.5 t-caption t-muted">
-                  Try the Portfolio Doctor — AI-powered red flags, sector tilt vs Nifty, and rebalance suggestions.
+                  Portfolio Doctor explains the weak spots in plain words.
                 </p>
               </div>
-              <span className="text-xs font-semibold text-brand">Try Doctor →</span>
+              <span className="text-xs font-semibold text-brand">Open</span>
             </Link>
           </>
         )}
@@ -255,7 +253,7 @@ function SummaryCard({ label, value, sub, tone, icon }: {
 }) {
   const color = tone === "accent" ? "text-accent" : tone === "danger" ? "text-danger" : "text-fg";
   return (
-    <div className="surface p-5">
+    <div className="card p-5">
       <div className="flex items-center justify-between">
         <div className="t-label">{label}</div>
         {icon && (

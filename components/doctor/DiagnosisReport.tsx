@@ -18,34 +18,25 @@ type Props = {
 export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
   const unpricedRows = analysis.rows.filter((r) => r.priceMissing);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {unpricedRows.length > 0 && (
-        <div className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-fg/90">
-          <span className="font-semibold text-warning">Heads up:</span>{" "}
-          We couldn&apos;t fetch a live price for {unpricedRows.length}{" "}
-          {unpricedRows.length === 1 ? "holding" : "holdings"} ({unpricedRows.map((r) => r.symbol).join(", ")}).
-          Likely BSE-only, illiquid, or not in our universe. They&apos;re excluded from totals, sector tilt,
-          and the diagnosis — listed in the table for reference.
+        <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          We have no price for {unpricedRows.map((r) => r.symbol).join(", ")}, so {unpricedRows.length === 1 ? "it is" : "they are"} left out of the totals and the checks below.
         </div>
       )}
-      <section className="surface relative overflow-hidden rounded-2xl p-6 shadow-soft">
+      <section className="card p-5">
         <div className="grid gap-6 sm:grid-cols-[180px_1fr] sm:items-center">
           <HealthScoreGauge score={diagnosis.health_score} />
           <div>
-            <div className="chip chip-brand mb-2 text-xs">
-              
-              Doctor's note
-            </div>
-            <p className="text-base italic leading-relaxed text-fg/95 sm:text-lg">
-              &ldquo;{diagnosis.doctors_note}&rdquo;
-            </p>
+            <h2 className="t-h2">In short</h2>
+            <p className="mt-2 text-lg leading-relaxed">{diagnosis.doctors_note}</p>
             {source === "fallback" && (
               <p className="mt-3 text-xs text-warning">
-                AI doctor unavailable — showing rule-based scan only.
+                Written from fixed rules. The longer written review is not available right now.
               </p>
             )}
             {source === "cache" && (
-              <p className="mt-3 text-xs text-muted">Cached diagnosis (same portfolio, &lt; 6h old).</p>
+              <p className="mt-3 text-xs text-muted">From your last check of the same holdings, under six hours ago.</p>
             )}
           </div>
         </div>
@@ -53,9 +44,9 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
 
       <section className="grid gap-4 sm:grid-cols-3">
         <SummaryCard label="Invested" value={formatCompactINR(analysis.invested)} />
-        <SummaryCard label="Current" value={formatCompactINR(analysis.current)} />
+        <SummaryCard label="Worth now" value={formatCompactINR(analysis.current)} />
         <SummaryCard
-          label="Profit / Loss"
+          label="Profit or loss"
           value={`${analysis.pl >= 0 ? "+" : ""}${formatCompactINR(analysis.pl)}`}
           sub={formatPct(analysis.plPct)}
           tone={analysis.pl >= 0 ? "accent" : "danger"}
@@ -65,7 +56,7 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
 
       {diagnosis.red_flags.length > 0 && (
         <section>
-          <h3 className="mb-3 text-sm font-semibold">Red flags ({diagnosis.red_flags.length})</h3>
+          <h2 className="mb-3 mt-6 t-h2">Things to look at ({diagnosis.red_flags.length})</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {diagnosis.red_flags.map((f, i) => (
               <RedFlagCard key={i} flag={f} />
@@ -75,35 +66,21 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
       )}
 
       {diagnosis.sector_tilt && (
-        <section className="surface rounded-2xl p-5 shadow-soft">
-          <h3 className="text-sm font-semibold">Sector tilt vs Nifty 50</h3>
-          <p className="mt-1 text-xs text-muted">
-            <span className="font-semibold text-fg">{diagnosis.sector_tilt.dominant}</span> is your
-            largest sector at {diagnosis.sector_tilt.pct.toFixed(1)}%
-            {diagnosis.sector_tilt.vs_nifty_pct >= 0 ? (
-              <>
-                {" "}— <span className="text-warning">overweight</span> vs Nifty by{" "}
-                {Math.abs(diagnosis.sector_tilt.vs_nifty_pct).toFixed(1)} pts.
-              </>
-            ) : (
-              <>
-                {" "}— <span className="text-accent">underweight</span> vs Nifty by{" "}
-                {Math.abs(diagnosis.sector_tilt.vs_nifty_pct).toFixed(1)} pts.
-              </>
-            )}
-          </p>
+        <section className="card p-4 sm:p-5">
+          <h3 className="t-h3">Your sectors</h3>
+          <p className="mt-0.5 text-sm t-mid">{diagnosis.sector_tilt.dominant} is your largest, at {diagnosis.sector_tilt.pct.toFixed(1)}%. That is {Math.abs(diagnosis.sector_tilt.vs_nifty_pct).toFixed(1)} points {diagnosis.sector_tilt.vs_nifty_pct >= 0 ? "more" : "less"} than its share of the Nifty 50.</p>
           <ul className="mt-4 space-y-2.5">
             {analysis.sectorBreakdown.map((s) => (
               <li key={s.sector}>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <span className="font-medium">{s.sector}</span>
                   <span className="tabular-nums text-muted">
                     {s.pct.toFixed(1)}% · {formatCompactINR(s.value)}
                   </span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/60">
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg-2">
                   <div
-                    className={cn("h-full rounded-full", s.pct > 40 ? "bg-warning" : "bg-brand")}
+                    className={cn("bar-in h-full rounded-full", s.pct > 40 ? "bg-warning" : "bg-d1")}
                     style={{ width: `${Math.min(s.pct, 100)}%` }}
                   />
                 </div>
@@ -113,113 +90,56 @@ export function DiagnosisReport({ diagnosis, analysis, source }: Props) {
         </section>
       )}
 
-      <section className="surface overflow-hidden rounded-2xl shadow-soft">
-        <div className="overflow-x-auto">
-          <div className="min-w-[820px]">
-            <div className="grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-b border-border bg-card/60 px-4 py-3 text-[11px] text-muted">
-              <div>Symbol</div>
-              <div className="text-right">Qty</div>
-              <div className="text-right">Avg</div>
-              <div className="text-right">LTP</div>
-              <div className="text-right">Value</div>
-              <div className="text-right">P/L</div>
-              <div className="text-right">% Port</div>
-            </div>
-            {analysis.rows.map((r) => {
-              const up = r.pl >= 0;
-              if (r.priceMissing) {
-                return (
-                  <div
-                    key={r.symbol}
-                    className="row-hover grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-t border-border/50 px-4 py-3 text-sm opacity-70"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <StockLogo symbol={r.symbol} sector={r.sector as Sector} size="sm" animated={false} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-semibold leading-tight">{r.symbol}</div>
-                        <div className="truncate text-xs text-muted leading-tight">{r.sector}</div>
-                      </div>
-                    </div>
-                    <div className="text-right tabular-nums">{r.qty}</div>
-                    <div className="text-right tabular-nums text-muted">{formatINR(r.avg)}</div>
-                    <div className="col-span-4 text-right text-xs italic text-muted">
-                      Price unavailable — excluded from totals
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div
-                  key={r.symbol}
-                  className="row-hover grid grid-cols-[minmax(0,2.2fr)_60px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)] items-center gap-x-3 border-t border-border/50 px-4 py-3 text-sm"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <StockLogo symbol={r.symbol} sector={r.sector as Sector} size="sm" animated={false} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold leading-tight">{r.symbol}</div>
-                      <div className="truncate text-xs text-muted leading-tight">{r.sector}</div>
-                    </div>
-                  </div>
-                  <div className="text-right tabular-nums">{r.qty}</div>
-                  <div className="text-right tabular-nums text-muted">{formatINR(r.avg)}</div>
-                  <div className="text-right tabular-nums">
-                    {r.currentPrice ? formatINR(r.currentPrice) : <span className="text-muted">—</span>}
-                  </div>
-                  <div className="num-display text-right font-semibold tabular-nums">
-                    {formatCompactINR(r.currentValue)}
-                  </div>
-                  <div className="text-right whitespace-nowrap">
-                    <div className={cn("tabular-nums font-semibold leading-tight", up ? "text-accent" : "text-danger")}>
-                      {up ? "+" : ""}
-                      {formatCompactINR(r.pl)}
-                    </div>
-                    <div className={cn("text-xs tabular-nums leading-tight", up ? "text-accent/80" : "text-danger/80")}>
-                      {up ? "▲" : "▼"} {formatPct(r.plPct)}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-end gap-2">
-                    <div className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-bg ring-1 ring-border">
-                      <div
-                        className={cn("h-full rounded-full", r.conc > 25 ? "bg-warning" : "bg-brand")}
-                        style={{ width: `${Math.min(100, r.conc)}%` }}
-                      />
-                    </div>
-                    <span className="tabular-nums text-xs font-semibold">{r.conc.toFixed(1)}%</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <div className="card overflow-x-auto">
+        <table className="data-table">
+          <thead><tr><th scope="col">Holding</th><th scope="col">Shares</th><th scope="col">You paid</th><th scope="col">Price now</th><th scope="col">Worth now</th><th scope="col">Profit or loss</th><th scope="col">Share of your money</th></tr></thead>
+          <tbody>
+            {analysis.rows.map((r) => (
+              <tr key={r.symbol}>
+                <td><span className="flex items-center gap-2.5"><StockLogo symbol={r.symbol} sector={r.sector as Sector} size="xs" animated={false} /><span><span className="block font-medium">{r.symbol}</span><span className="block t-caption">{r.sector}</span></span></span></td>
+                <td>{r.qty}</td>
+                <td className="t-mid">{formatINR(r.avg)}</td>
+                {r.priceMissing ? <td colSpan={4} className="t-muted">No price, so left out of the totals</td> : (
+                  <>
+                    <td>{r.currentPrice ? formatINR(r.currentPrice) : "—"}</td>
+                    <td className="font-medium">{formatCompactINR(r.currentValue)}</td>
+                    <td className={r.pl >= 0 ? "text-accent" : "text-danger"}>{r.pl >= 0 ? "+" : ""}{formatCompactINR(r.pl)} <span className="opacity-80">({formatPct(r.plPct)})</span></td>
+                    <td><span className="flex items-center justify-end gap-2"><span aria-hidden className="h-2 w-16 shrink-0 rounded-full bg-bg-2"><span className={cn("bar-in block h-full rounded-full", r.conc > 25 ? "bg-warning" : "bg-d1")} style={{ width: `${Math.min(100, r.conc)}%` }} /></span>{r.conc.toFixed(1)}%</span></td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <ReportSection title="Per-stock quality issues" count={diagnosis.quality_issues.length}>
+      <ReportSection title="Company by company" count={diagnosis.quality_issues.length}>
         <ul className="space-y-3">
           {diagnosis.quality_issues.map((q, i) => (
-            <li key={i} className="rounded-lg border border-border bg-card/60 p-3">
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className="font-mono">{q.symbol}</span>
+            <li key={i} className="rounded-lg bg-bg-2 p-3">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <span>{q.symbol}</span>
                 <span className="text-muted">·</span>
                 <span>{q.issue}</span>
               </div>
-              <p className="mt-1 text-xs text-muted">{q.evidence}</p>
+              <p className="mt-1 text-sm t-mid">{q.evidence}</p>
             </li>
           ))}
         </ul>
       </ReportSection>
 
       <ReportSection
-        title="Rebalance suggestions"
+        title="Ideas to think over"
         count={diagnosis.rebalance_suggestions.length}
       >
         <ul className="space-y-3">
           {diagnosis.rebalance_suggestions.map((r, i) => (
-            <li key={i} className="rounded-lg border border-brand/30 bg-brand/5 p-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-brand">
-                {r.symbol && <span className="font-mono">{r.symbol}</span>}
+            <li key={i} className="rounded-lg bg-bg-2 p-3">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                {r.symbol && <span>{r.symbol}</span>}
                 <span>{r.action}</span>
               </div>
-              <p className="mt-1 text-xs text-fg/80">{r.rationale}</p>
+              <p className="mt-1 text-sm t-mid">{r.rationale}</p>
             </li>
           ))}
         </ul>
@@ -243,7 +163,7 @@ function SummaryCard({
 }) {
   const color = tone === "accent" ? "text-accent" : tone === "danger" ? "text-danger" : "text-fg";
   return (
-    <div className="surface-strong rounded-2xl p-5 shadow-soft">
+    <div className="card p-4">
       <div className="flex items-center justify-between">
         <div className="text-[11px] text-muted">{label}</div>
         {icon && (
@@ -274,8 +194,8 @@ function ReportSection({
 }) {
   if (count === 0) return null;
   return (
-    <section className="surface rounded-2xl p-5 shadow-soft">
-      <h3 className="mb-3 text-sm font-semibold">
+    <section className="card p-4 sm:p-5">
+      <h3 className="mb-3 t-h3">
         {title} <span className="text-muted">({count})</span>
       </h3>
       {children}

@@ -1,133 +1,69 @@
 import Link from "next/link";
-import { APP_NAME } from "@/lib/constants";
+import { ArrowRight, BookOpen, ListChecks, Wallet } from "lucide-react";
+import { Panel } from "@/components/ui/Panel";
+import { StatTile } from "@/components/ui/Visuals";
+import { getConcalls } from "@/lib/concalls";
+import { BRAND_ASCII as APP_NAME, PLANS } from "@/lib/constants";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
-import {
-  FileText, Target, User, IndianRupee, Database, Layers3, Cable, Timer, ArrowRight } from "lucide-react";
+import { SCANS } from "@/lib/scans";
 
 export const revalidate = 3600;
 
 export const metadata = {
   title: `About ${APP_NAME}`,
-  description: `${APP_NAME} is a solo-built stock intelligence platform for Indian retail investors — live NSE & BSE prices, scorecards, screener, and AI briefs.`,
+  description: `${APP_NAME} is a research tool for people who invest their own money in Indian stocks. Plain words, fixed rules, and a source for every figure.`,
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
-  const symbolsCount = NSE_SYMBOLS.length;
+const POINTS = [
+  { icon: BookOpen, tint: "var(--t-sky)", title: "What it is for", text: "Answering what you would ask before buying a share: what the company earns, what it owes, what management promised, who owns it, and what today's price already assumes." },
+  { icon: ListChecks, tint: "var(--t-sea)", title: "How it works", text: "Fixed rules, the same for every company, with the rule shown. Where software shortens a filing, each line opens the words it came from. There are no tips and no price targets." },
+  { icon: Wallet, tint: "var(--t-sun)", title: "Who pays for it", text: `Everything is free today. A paid plan of ₹${PLANS.pro_monthly.priceMonthly} a month will come later, for people who need more room. No ads, no broker commissions, no paid mentions.` },
+];
 
+const SOURCES = [
+  ["Prices during the day", "Yahoo Finance, about 15 minutes late"],
+  ["Closing prices, traded volume, delivery and index values", "NSE's daily files"],
+  ["Results, owners, dividends and announcements", "What each company files with NSE"],
+  ["What management said", "Call transcripts and presentations filed by the company"],
+  ["Raw material prices", "World futures prices from Yahoo Finance, in rupees"],
+];
+
+export default async function AboutPage() {
+  const calls = Object.keys(await getConcalls().catch(() => ({}))).length;
   return (
-    <main className="space-y-8">
-      <section className="page-head">
-        <h1 className="t-hero">
-          About {APP_NAME}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted md:text-base">
-          We&apos;re building India&apos;s most intuitive stock intelligence
-          platform — live prices, AI briefs, scorecards and alerts for NSE &
-          BSE, made for retail investors who want clarity over noise.
-        </p>
-      </section>
-
-      <section className="grid gap-5 md:grid-cols-3">
-        <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
-            <Target className="h-5 w-5" />
-          </div>
-          <h2 className="num-display text-lg font-bold">Mission</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Help every Indian investor make confident decisions with clean,
-            fast, jargon-free analytics — without paying terminal-grade prices.
-          </p>
-        </div>
-
-        <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
-            <User className="h-5 w-5" />
-          </div>
-          <h2 className="num-display text-lg font-bold">Who built it</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            A solo founder who got tired of fragmented broker dashboards and
-            overpriced research portals. {APP_NAME} is built end-to-end in
-            India, shipped weekly, and listens to its users.
-          </p>
-        </div>
-
-        <div className="surface-strong p-6">
-          <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg shadow-pop">
-            <IndianRupee className="h-5 w-5" />
-          </div>
-          <h2 className="num-display text-lg font-bold">How we make money</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            A simple subscription — ₹299/mo or ₹2,999/yr. No ads, no broker
-            kickbacks, no &quot;sponsored&quot; calls. Aligned with you, not
-            with order flow.
-          </p>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="num-display mb-4 text-2xl font-bold">By the numbers</h2>
-        <div className="grid gap-4 md:grid-cols-4">
-          <StatCard
-            icon={<Database className="h-5 w-5" />}
-            label="NSE symbols covered"
-            value={`${symbolsCount}+`}
-          />
-          <StatCard
-            icon={<Layers3 className="h-5 w-5" />}
-            label="Sectors tracked"
-            value="18"
-          />
-          <StatCard
-            icon={<Cable className="h-5 w-5" />}
-            label="Data sources"
-            value="4"
-          />
-          <StatCard
-            icon={<Timer className="h-5 w-5" />}
-            label="Refresh interval"
-            value="60s"
-          />
-        </div>
-      </section>
-
-      <section className="surface-strong relative overflow-hidden p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-pop">
-          
-        </div>
-        <h2 className="num-display mt-4 text-2xl font-bold">
-          Ready to upgrade your portfolio?
-        </h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
-          Start free in 30 seconds. Cancel anytime.
-        </p>
-        <Link
-          href="/auth/signup"
-          className="btn-brand mt-5 inline-flex items-center gap-2"
-        >
-          Get started <ArrowRight className="h-4 w-4" />
-        </Link>
-      </section>
-    </main>
-  );
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="surface p-5">
-      <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-card text-brand ring-1 ring-border-strong">
-        {icon}
+    <main className="space-y-4">
+      <div className="page-head">
+        <h1 className="t-hero">About {APP_NAME}</h1>
+        <p className="mt-2 max-w-3xl text-lg leading-relaxed">A research tool for people who invest their own money in Indian stocks. It puts a company&apos;s prices, results, calls, owners and announcements in one place, in plain words, and shows where the figures came from.</p>
       </div>
-      <div className="num-display text-2xl font-bold tabular-nums">{value}</div>
-      <div className="mt-1 text-xs text-muted">{label}</div>
-    </div>
+
+      <ul className="grid gap-4 md:grid-cols-3">
+        {POINTS.map(({ icon: Icon, tint, title, text }) => (
+          <li key={title} className="card p-5">
+            <span aria-hidden className="icon-tile" style={{ "--tint": tint } as React.CSSProperties}><Icon className="h-5 w-5" /></span>
+            <h2 className="mt-4 t-h2">{title}</h2>
+            <p className="mt-1.5 text-sm leading-relaxed t-mid">{text}</p>
+          </li>
+        ))}
+      </ul>
+
+      <ul className="grid gap-4 sm:grid-cols-3">
+        <li><StatTile href="/stocks" value={NSE_SYMBOLS.length} label="companies covered" className="h-full" /></li>
+        <li><StatTile href="/scans" value={SCANS.length} label="ready-made scans" className="h-full" /></li>
+        {calls > 0 && <li><StatTile href="/concalls" value={calls} label="companies with their latest call in short" className="h-full" /></li>}
+      </ul>
+
+      <Panel title="Where the figures come from">
+        <dl className="-my-1 divide-y divide-hairline text-sm">
+          {SOURCES.map(([what, from]) => <div key={what} className="grid gap-x-8 py-2.5 sm:grid-cols-2"><dt className="font-medium">{what}</dt><dd className="t-mid">{from}</dd></div>)}
+        </dl>
+      </Panel>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
+        <p className="max-w-xl text-sm t-mid">Built and run by one person in India. Found a mistake, or miss something? <Link href="/contact" className="font-medium text-fg underline underline-offset-4">Write to us</Link>.</p>
+        <Link href="/dashboard" className="btn-brand">Start with today&apos;s market <ArrowRight className="h-4 w-4" /></Link>
+      </div>
+    </main>
   );
 }

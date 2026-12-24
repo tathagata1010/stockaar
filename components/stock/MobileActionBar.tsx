@@ -91,15 +91,13 @@ export function MobileActionBar({
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="grid grid-cols-3 border-t border-border bg-bg">
+      <div className="grid grid-cols-3 divide-x divide-hairline border-t border-border bg-bg">
         <button
           onClick={add}
           disabled={busy || added}
           className={cn(
-            "flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition",
-            added
-              ? "bg-accent/10 text-accent"
-              : "bg-brand/10 text-brand hover:bg-brand/20",
+            "flex h-11 items-center justify-center gap-1.5 text-sm font-medium",
+            added ? "text-accent" : "text-fg",
           )}
         >
           {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -107,14 +105,14 @@ export function MobileActionBar({
         </button>
         <Link
           href={`/alerts?symbol=${symbol}`}
-          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[11px] font-semibold text-fg transition hover:bg-bg/80"
+          className="flex h-11 items-center justify-center gap-1.5 text-sm font-medium"
         >
           <Bell className="h-4 w-4" />
           Alert
         </Link>
         <button
           onClick={share}
-          className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-bg/60 py-2 text-[11px] font-semibold text-fg transition hover:bg-bg/80"
+          className="flex h-11 items-center justify-center gap-1.5 text-sm font-medium"
         >
           {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           {copied ? "Copied" : "Share"}

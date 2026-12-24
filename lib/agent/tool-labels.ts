@@ -20,6 +20,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_reddit_buzz: "Reddit buzz",
   get_corporate_actions: "Dividends & splits",
   get_shareholding: "Shareholding",
+  get_business_and_accounts: "Business and accounts",
   web_search: "Web search",
   read_url: "Reading page",
   add_to_watchlist: "Add to watchlist",

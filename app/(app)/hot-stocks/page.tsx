@@ -95,7 +95,7 @@ async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<
           {hero}
           <EmptySearchResult query={query} noun="stocks" suggestions={["RELIANCE", "TCS", "HDFCBANK", "INFY"]} />
         </div>
-        <PageFooter kind="market" page="hot-stocks" />
+        <PageFooter page="hot-stocks" />
       </main>
     );
   }
@@ -113,18 +113,18 @@ async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<
         </StickySection>
         <StickySection id="near-high">
           <SH title="Near one-year high" icon={<Target className="h-4 w-4 text-accent" />} />
-          <LazyMount minHeight={400}><StockGrid rows={nearHigh.map(slimRow)} emptyText="No stocks near 52W high right now." /></LazyMount>
+          <LazyMount minHeight={400}><StockGrid rows={nearHigh.map(slimRow)} emptyText="No stock is near its one-year high right now." /></LazyMount>
         </StickySection>
         <StickySection id="near-low">
           <SH title="Near one-year low" icon={<Target className="h-4 w-4 text-danger" />} />
-          <LazyMount minHeight={400}><StockGrid rows={nearLow.map(slimRow)} emptyText="No stocks near 52W low right now." /></LazyMount>
+          <LazyMount minHeight={400}><StockGrid rows={nearLow.map(slimRow)} emptyText="No stock is near its one-year low right now." /></LazyMount>
         </StickySection>
         <StickySection id="scores">
           <SH title="Highest scores" icon={<Trophy className="h-4 w-4 text-brand" />} />
           <LazyMount minHeight={400}><StockGrid rows={highScores.map(slimRow)} showSignal /></LazyMount>
         </StickySection>
       </StickyScrollLayout>
-      <PageFooter kind="market" page="hot-stocks" />
+      <PageFooter page="hot-stocks" />
     </main>
   );
 }
@@ -136,10 +136,10 @@ function SH({ title }: { title: string; icon?: React.ReactNode }) {
 function HotShell({ loading }: { loading?: boolean }) {
   return (
     <main className="space-y-6">
-      <div className="h-64 shimmer rounded-2xl" />
+      <div className="h-64 shimmer rounded-lg" />
       <div className="space-y-6">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-72 shimmer rounded-2xl" />
+          <div key={i} className="h-72 shimmer rounded-lg" />
         ))}
       </div>
       {loading && <span className="sr-only">Loading…</span>}

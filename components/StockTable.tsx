@@ -17,9 +17,9 @@ export function StockTable({
   showSector?: boolean;
   emptyText?: string;
 }) {
-  if (rows.length === 0) return <p className="rounded-lg border border-border p-5 text-sm t-muted">{emptyText}</p>;
+  if (rows.length === 0) return <p className="card p-5 text-sm t-muted">{emptyText}</p>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto card">
       <table className="data-table">
         <thead>
           <tr>

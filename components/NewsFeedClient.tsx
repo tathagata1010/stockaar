@@ -89,11 +89,8 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
               key={key}
               type="button"
               onClick={() => setCat(key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-fast ease-out ${
-                active
-                  ? "border-brand bg-brand text-brand-fg"
-                  : "border-hairline bg-card/60 t-muted hover:border-brand/30 hover:text-fg"
-              }`}
+              aria-pressed={active}
+              className="pill"
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
@@ -106,14 +103,14 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Filter by symbol, headline, publisher…"
-            className="w-full rounded-full border border-hairline bg-card/60 py-2 pl-9 pr-3 text-xs shadow-e1 focus:border-brand focus:outline-none"
+            placeholder="Filter by company or word"
+            className="h-9 w-full rounded-full border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-brand"
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="surface p-6 t-body t-muted">
+        <p className="card p-6 text-sm t-muted">
           No stories match your filters.
         </p>
       ) : (
@@ -149,7 +146,7 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
 
           {buzz.length > 0 && (
             <section>
-              <SectionHeader label="Buzzing" tone="muted" count={buzz.length} />
+              <SectionHeader label="More headlines" tone="muted" count={buzz.length} />
               <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 {(buzzExpanded ? buzz : buzz.slice(0, BUZZ_INITIAL)).map((n) => (
                   <li key={n.url}>
@@ -162,10 +159,9 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
                   <button
                     type="button"
                     onClick={() => setBuzzExpanded((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 text-xs font-semibold text-brand transition-colors duration-fast ease-out hover:bg-brand/20"
+                    className="btn-ghost"
                   >
-                    {buzzExpanded ? "Show less" : `View all ${buzz.length} stories`}
-                    <ArrowUpRight className="h-3 w-3" />
+                    {buzzExpanded ? "Show fewer" : `Show all ${buzz.length}`}
                   </button>
                 </div>
               )}
@@ -176,6 +172,13 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
 
     </div>
   );
+}
+
+/** A publisher can refuse a picture. The space then stays plain instead of showing a broken one. */
+function Picture({ src, className }: { src: string; alt: string; className: string; loading: "lazy" }) {
+  const [failed, setFailed] = useState(false);
+  // eslint-disable-next-line @next/next/no-img-element
+  return failed ? <span aria-hidden className={`flex items-center justify-center bg-bg-2 ${className}`}><Newspaper className="h-5 w-5 t-muted" /></span> : <img src={src} alt="" className={className} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function SectionHeader({
@@ -218,15 +221,14 @@ function BreakingHero({ item }: { item: NewsFeedItem }) {
   return (
     <Link
       href={link.href}
-      className="group/hero surface relative flex flex-col overflow-hidden transition-colors duration-fast ease-out hover:border-brand/40"
+      className="group/hero card flex flex-col overflow-hidden"
     >
       <div className="relative aspect-[16/8] w-full overflow-hidden">
         {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Picture
             src={item.imageUrl}
             alt=""
-            className="h-full w-full object-cover transition duration-700 group-hover/hero:scale-[1.04]"
+            className="h-full w-full object-cover"
             loading="lazy"
           />
         ) : (
@@ -240,7 +242,7 @@ function BreakingHero({ item }: { item: NewsFeedItem }) {
           <p className="line-clamp-3 text-[13px] leading-relaxed t-muted">{item.description}</p>
         )}
         <div className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-medium text-brand">
-          Read in-app
+          Read it here
           <ArrowUpRight className="h-3.5 w-3.5" />
         </div>
       </div>
@@ -253,15 +255,14 @@ function SubBreakingCard({ item }: { item: NewsFeedItem }) {
   return (
     <Link
       href={link.href}
-      className="group/sub surface relative flex overflow-hidden transition-colors duration-fast ease-out hover:border-brand/40"
+      className="group/sub card flex overflow-hidden"
     >
       <div className="relative aspect-square w-32 shrink-0 overflow-hidden">
         {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Picture
             src={item.imageUrl}
             alt=""
-            className="h-full w-full object-cover transition duration-500 group-hover/sub:scale-[1.06]"
+            className="h-full w-full object-cover"
             loading="lazy"
           />
         ) : (
@@ -269,7 +270,7 @@ function SubBreakingCard({ item }: { item: NewsFeedItem }) {
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
-        <div className="line-clamp-3 text-sm font-semibold leading-snug text-fg group-hover/sub:text-brand">
+        <div className="line-clamp-3 text-sm font-semibold leading-snug text-fg group-hover/sub:underline">
           {item.title}
         </div>
         <NewsMeta item={item} />
@@ -283,15 +284,14 @@ function ConnectCard({ item }: { item: NewsFeedItem }) {
   return (
     <Link
       href={link.href}
-      className="group/card surface relative flex overflow-hidden transition-colors duration-fast ease-out hover:border-brand/40"
+      className="group/card card flex overflow-hidden"
     >
       <div className="relative aspect-square w-28 shrink-0 overflow-hidden sm:w-32">
         {item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Picture
             src={item.imageUrl}
             alt=""
-            className="h-full w-full object-cover transition duration-500 group-hover/card:scale-[1.05]"
+            className="h-full w-full object-cover"
             loading="lazy"
           />
         ) : (
@@ -299,7 +299,7 @@ function ConnectCard({ item }: { item: NewsFeedItem }) {
         )}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
-        <div className="line-clamp-3 text-sm font-semibold leading-snug text-fg/95 group-hover/card:text-fg">
+        <div className="line-clamp-3 text-sm font-semibold leading-snug text-fg group-hover/card:underline">
           {item.title}
         </div>
         <NewsMeta item={item} />
@@ -313,12 +313,11 @@ function NewsCard({ item }: { item: NewsFeedItem }) {
   return (
     <Link
       href={link.href}
-      className="group/card surface relative flex items-start gap-3 overflow-hidden p-3.5 transition-colors duration-fast ease-out hover:border-brand/40"
+      className="group/card card flex items-start gap-3 overflow-hidden p-3.5"
     >
 
       {item.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Picture
           src={item.imageUrl}
           alt=""
           className="relative h-14 w-14 shrink-0 rounded-md border border-hairline object-cover sm:h-16 sm:w-16"
@@ -330,13 +329,13 @@ function NewsCard({ item }: { item: NewsFeedItem }) {
         </span>
       ) : (
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-bg-2 ring-1 ring-hairline">
-          <Newspaper className="h-4 w-4 text-brand" />
+          <Newspaper className="h-4 w-4 t-muted" />
         </span>
       )}
 
       <div className="relative min-w-0 flex-1">
         <NewsMeta item={item} />
-        <div className="mt-1.5 line-clamp-3 text-sm font-semibold leading-snug text-fg/95 transition-colors group-hover/card:text-fg">
+        <div className="mt-1.5 line-clamp-3 text-sm font-semibold leading-snug text-fg group-hover/card:underline">
           {item.title}
         </div>
       </div>

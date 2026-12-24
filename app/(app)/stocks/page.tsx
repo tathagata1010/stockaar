@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PageFooter } from "@/components/PageFooter";
+import { StockLogo } from "@/components/StockLogo";
+import { Tabbed } from "@/components/ui/Tabbed";
 import { NSE_SYMBOLS, type SymbolEntry } from "@/lib/nse-symbols";
 
 export const metadata = {
@@ -15,36 +17,32 @@ const GROUPS = (() => {
     const key = /[A-Z]/.test(first) ? first : "0-9";
     map.set(key, [...(map.get(key) ?? []), s]);
   }
-  return [...map];
+  // The few names that start with a figure come last, so the page opens on A.
+  return [...map].sort(([a], [b]) => Number(a === "0-9") - Number(b === "0-9"));
 })();
 
 export default function StocksPage() {
   return (
-    <main className="space-y-8">
-      <div>
+    <main>
+      <div className="page-head">
         <h1 className="t-hero">All stocks, A to Z</h1>
-        <p className="mt-2 text-sm t-mid">{NSE_SYMBOLS.length} NSE-listed companies covered on Stockaar.</p>
+        <p className="mt-1 text-sm t-mid">{NSE_SYMBOLS.length} companies listed on NSE. Pick a letter.</p>
       </div>
-      <nav aria-label="Jump to letter" className="flex flex-wrap gap-2">
-        {GROUPS.map(([k]) => (
-          <a key={k} href={`#letter-${k}`} className="chip hover:text-brand">{k}</a>
-        ))}
-      </nav>
-      {GROUPS.map(([k, items]) => (
-        <section key={k} id={`letter-${k}`} className="scroll-mt-6">
-          <h2 className="t-h2">{k}</h2>
-          <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+      <Tabbed label="First letter" items={GROUPS.map(([k, items]) => ({
+        id: `letter-${k}`, label: k, content: (
+          <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((s) => (
-              <li key={s.symbol} className="min-w-0 truncate text-sm">
-                <Link prefetch={false} href={`/stock/${s.symbol}`} className="t-mid hover:text-brand">
-                  {s.name} <span className="t-muted">({s.symbol})</span>
+              <li key={s.symbol} className="min-w-0">
+                <Link prefetch={false} href={`/stock/${encodeURIComponent(s.symbol)}`} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-bg-2">
+                  <StockLogo symbol={s.symbol} sector={s.sector} size="xs" animated={false} />
+                  <span className="min-w-0"><span className="block truncate font-medium">{s.name}</span><span className="block truncate t-caption">{s.symbol} · {s.sector}</span></span>
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
-      ))}
-      <PageFooter kind="market" page="stocks" />
+        ),
+      }))} />
+      <PageFooter page="stocks" />
     </main>
   );
 }

@@ -26,7 +26,7 @@ type Point = { t: number; p: number; v?: number };
 export type ChartMarker = {
   t: number;
   label: string;
-  kind: "dividend" | "split";
+  kind: "dividend" | "split" | "call";
 };
 
 type Toggles = {
@@ -48,10 +48,13 @@ export function PriceChartAdvanced({
   symbol,
   exchange,
   markers: markersProp,
+  events,
 }: {
   symbol: string;
   exchange: "NSE" | "BSE";
   markers?: ChartMarker[];
+  /** Marks added to the dividends and splits this component looks up itself. */
+  events?: ChartMarker[];
 }) {
   const [range, setRange] = useState<Range>("1y");
   const [points, setPoints] = useState<Point[]>([]);
@@ -60,7 +63,7 @@ export function PriceChartAdvanced({
   const [error, setError] = useState<string | null>(null);
   const [toggles, setToggles] = useState<Toggles>(DEFAULT_TOGGLES);
   const [fetchedMarkers, setFetchedMarkers] = useState<ChartMarker[] | null>(null);
-  const markers = markersProp ?? fetchedMarkers ?? [];
+  const markers = useMemo(() => [...(markersProp ?? fetchedMarkers ?? []), ...(events ?? [])], [markersProp, fetchedMarkers, events]);
 
   useEffect(() => {
     if (markersProp) return;
@@ -157,48 +160,25 @@ export function PriceChartAdvanced({
   }, [markers, points]);
 
   return (
-    <div className="surface p-3 shadow-soft sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              onClick={() => setRange(r.key)}
-              className={cn(
-                "shrink-0 rounded px-2.5 py-1 text-xs font-medium transition sm:px-3",
-                range === r.key ? "bg-fg text-bg" : "text-muted hover:bg-border/40 hover:text-fg",
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
+    <div className="card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="t-h3">Price</h3>
+          {points.length > 1 && (
+            <p className="mt-0.5 text-sm">
+              <span className={cn("font-medium tabular-nums", up ? "text-accent" : "text-danger")}>{formatPct(changePct)}</span>{" "}
+              <span className="t-mid">{range === "1d" ? "today" : `since ${new Date(points[0].t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}</span>
+            </p>
+          )}
         </div>
-        {points.length > 0 && (
-          <div className="text-right text-sm">
-            <span className="tabular-nums">{formatINR(last)}</span>
-            <span className={cn("ml-2 tabular-nums", up ? "text-accent" : "text-danger")}>
-              {up ? "+" : ""}{change.toFixed(2)} ({formatPct(changePct)})
-            </span>
-            {range !== "1d" && <span className="block text-xs text-muted">since {new Date(points[0].t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
+        <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+          <div role="group" aria-label="Period" className="seg">
+            {RANGES.map((r) => <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>)}
           </div>
-        )}
+        </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <ToggleChip label="MA20" active={toggles.ma20} onClick={() => setToggles((t) => ({ ...t, ma20: !t.ma20 }))} color={colors.brand2} />
-        <ToggleChip label="MA50" active={toggles.ma50} onClick={() => setToggles((t) => ({ ...t, ma50: !t.ma50 }))} color={colors.brand} />
-        <ToggleChip
-          label="MA200"
-          active={toggles.ma200 && !ma200Disabled}
-          disabled={ma200Disabled}
-          onClick={() => !ma200Disabled && setToggles((t) => ({ ...t, ma200: !t.ma200 }))}
-          color={colors.muted}
-        />
-        <ToggleChip label="Volume" active={toggles.volume && hasVolume} disabled={!hasVolume} onClick={() => hasVolume && setToggles((t) => ({ ...t, volume: !t.volume }))} />
-        <ToggleChip label="RSI" active={toggles.rsi} onClick={() => setToggles((t) => ({ ...t, rsi: !t.rsi }))} />
-      </div>
-
-      <div className={cn("mt-3 w-full", toggles.rsi ? "h-56 sm:h-64" : "h-64 sm:h-80")}>
+      <div className={cn("lines-in mt-3 w-full", toggles.rsi ? "h-56 sm:h-64" : "h-64 sm:h-80")}>
         {loading ? (
           <div className="flex h-full items-center justify-center text-sm text-muted">Loading…</div>
         ) : error ? (
@@ -273,13 +253,13 @@ export function PriceChartAdvanced({
                 isAnimationActive={false}
               />
               {toggles.ma20 && (
-                <Line yAxisId="price" type="linear" dataKey="ma20" stroke={colors.brand2} strokeWidth={1.25} dot={false} name="MA20" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma20" stroke={colors.brand2} strokeWidth={1.25} dot={false} name="20-day average" isAnimationActive={false} connectNulls />
               )}
               {toggles.ma50 && (
-                <Line yAxisId="price" type="linear" dataKey="ma50" stroke={colors.brand} strokeWidth={1.25} dot={false} name="MA50" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma50" stroke={colors.brand} strokeWidth={1.25} dot={false} name="50-day average" isAnimationActive={false} connectNulls />
               )}
               {toggles.ma200 && !ma200Disabled && (
-                <Line yAxisId="price" type="linear" dataKey="ma200" stroke={colors.muted} strokeWidth={1.25} strokeDasharray="4 3" dot={false} name="MA200" isAnimationActive={false} connectNulls />
+                <Line yAxisId="price" type="linear" dataKey="ma200" stroke={colors.warning} strokeWidth={1.5} dot={false} name="200-day average" isAnimationActive={false} connectNulls />
               )}
               {inRangeMarkers.map((m, i) => (
                 <ReferenceDot
@@ -287,15 +267,26 @@ export function PriceChartAdvanced({
                   yAxisId="price"
                   x={m.t}
                   y={priceAt(enriched, m.t)}
-                  r={5}
-                  fill={m.kind === "dividend" ? colors.accent : colors.warning}
-                  stroke={colors.card}
-                  strokeWidth={1.5}
+                  r={8}
+                  shape={(p: { cx?: number; cy?: number }) => <Badge cx={p.cx ?? 0} cy={p.cy ?? 0} marker={m} />}
                   ifOverflow="extendDomain"
                 />
               ))}
             </ComposedChart>
           </ResponsiveContainer>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <ToggleChip label="20-day average" active={toggles.ma20} onClick={() => setToggles((t) => ({ ...t, ma20: !t.ma20 }))} color={colors.brand2} />
+        <ToggleChip label="50-day average" active={toggles.ma50} onClick={() => setToggles((t) => ({ ...t, ma50: !t.ma50 }))} color={colors.brand} />
+        <ToggleChip label="200-day average" active={toggles.ma200 && !ma200Disabled} disabled={ma200Disabled} onClick={() => setToggles((t) => ({ ...t, ma200: !t.ma200 }))} color={colors.warning} />
+        <ToggleChip label="Volume" active={toggles.volume && hasVolume} disabled={!hasVolume} onClick={() => setToggles((t) => ({ ...t, volume: !t.volume }))} />
+        <ToggleChip label="RSI" active={toggles.rsi} onClick={() => setToggles((t) => ({ ...t, rsi: !t.rsi }))} />
+        {inRangeMarkers.length > 0 && (
+          <span className="ml-auto flex gap-3 text-xs t-muted">
+            {(Object.keys(MARK) as ChartMarker["kind"][]).filter((k) => inRangeMarkers.some((m) => m.kind === k)).map((k) => <span key={k} className="flex items-center gap-1"><span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-full border border-border-strong text-[9px] font-semibold text-fg">{MARK[k].letter}</span>{MARK[k].name}</span>)}
+          </span>
         )}
       </div>
 
@@ -323,25 +314,26 @@ export function PriceChartAdvanced({
   );
 }
 
-function ToggleChip({
-  label, active, onClick, color, disabled,
-}: { label: string; active: boolean; onClick: () => void; color?: string; disabled?: boolean }) {
+const MARK: Record<ChartMarker["kind"], { letter: string; name: string }> = { call: { letter: "C", name: "Call with investors" }, dividend: { letter: "D", name: "Dividend" }, split: { letter: "S", name: "Split" } };
+
+/** A lettered dot just above the line, so the price under it stays readable. */
+function Badge({ cx, cy, marker }: { cx: number; cy: number; marker: ChartMarker }) {
+  const y = Math.max(10, cy - 18);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
-        active
-          ? "border-brand/60 bg-brand/10 text-brand"
-          : "border-border bg-bg/40 text-muted hover:text-fg",
-        disabled && "cursor-not-allowed opacity-40 hover:text-muted",
-      )}
-    >
-      {color && (
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-      )}
+    <g>
+      <title>{`${marker.label}, ${new Date(marker.t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}</title>
+      <line x1={cx} x2={cx} y1={y + 8} y2={cy} stroke="rgb(var(--border-strong))" />
+      <circle cx={cx} cy={y} r={8} fill="rgb(var(--card))" stroke="rgb(var(--border-strong))" />
+      <text x={cx} y={y + 3} textAnchor="middle" fontSize={9} fontWeight={600} fill="rgb(var(--fg))">{MARK[marker.kind].letter}</text>
+    </g>
+  );
+}
+
+function ToggleChip({ label, active, onClick, color, disabled }: { label: string; active: boolean; onClick: () => void; color?: string; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
+      className={cn("flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium", active ? "border-border-strong bg-card text-fg" : "border-transparent t-muted hover:text-fg", disabled && "cursor-not-allowed opacity-40")}>
+      {color && <span aria-hidden className={cn("h-0.5 w-3 rounded", !active && "opacity-40")} style={{ background: color }} />}
       {label}
     </button>
   );

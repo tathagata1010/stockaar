@@ -1,53 +1,36 @@
-import { formatCompactINR, formatNumber } from "@/lib/utils";
+import { Panel } from "@/components/ui/Panel";
 import type { Fundamentals } from "@/lib/fundamentals";
+import { formatCompactINR, formatINR } from "@/lib/utils";
+import type { YearRange } from "@/lib/year-range";
 
-function Row({ label, value }: { label: string; value: string }) {
+/** The figures quoted everywhere, each with what it means. */
+export function KeyStats({ f, year }: { f: Fundamentals; year: YearRange | null }) {
+  const show = (v: number | undefined | null, format: (n: number) => string) => (typeof v === "number" && Number.isFinite(v) ? format(v) : "—");
+  const two = (n: number) => n.toFixed(2), percent = (n: number) => `${(n * 100).toFixed(2)}%`;
+  const when = year?.since ? "since the demerger" : "in a year";
+  const items: [string, string, string][] = [
+    ["Market cap", show(f.marketCap, formatCompactINR), "The whole company at this price"],
+    ["P/E", show(f.trailingPE, two), "Price over the past year's profit"],
+    ["P/E on next year", show(f.forwardPE, two), "Price over the profit analysts expect"],
+    ["Profit per share", show(f.trailingEps, (n) => formatINR(n)), "Past year, also called EPS"],
+    ["Price to book", show(f.priceToBook, two), "Price over shareholders' money"],
+    ["Dividend yield", show(f.dividendYield, percent), "Past year's dividends over the price"],
+    ["Return on equity", show(f.returnOnEquity, percent), "Yearly profit on shareholders' money"],
+    ["Beta", show(f.beta, two), "Above 1 it swings more than the market"],
+    [`Highest ${when}`, show(year?.high, (n) => formatINR(n)), "The top of its range"],
+    [`Lowest ${when}`, show(year?.low, (n) => formatINR(n)), "The bottom of its range"],
+  ];
   return (
-    <div className="flex items-center justify-between border-b border-border/60 py-2 text-sm last:border-0">
-      <span className="text-muted">{label}</span>
-      <span className="font-medium tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-export function KeyStats({ f }: { f: Fundamentals }) {
-  const dash = "—";
-  const num = (v: number | undefined | null) => (Number.isFinite(v) ? (v as number) : null);
-  const marketCap = num(f.marketCap);
-  const trailingPE = num(f.trailingPE);
-  const forwardPE = num(f.forwardPE);
-  const trailingEps = num(f.trailingEps);
-  const priceToBook = num(f.priceToBook);
-  const dividendYield = num(f.dividendYield);
-  const beta = num(f.beta);
-  const yearHigh = num(f.yearHigh);
-  const yearLow = num(f.yearLow);
-  const roe = num(f.returnOnEquity);
-  return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
-      <h3 className="text-sm font-semibold">Key Statistics</h3>
-      <div className="mt-3 grid gap-x-8 md:grid-cols-2">
-        <div>
-          <Row label="Market Cap" value={marketCap != null ? formatCompactINR(marketCap) : dash} />
-          <Row label="P/E (Trailing)" value={trailingPE != null ? formatNumber(trailingPE) : dash} />
-          <Row label="P/E (Forward)" value={forwardPE != null ? formatNumber(forwardPE) : dash} />
-          <Row label="EPS (TTM)" value={trailingEps != null ? formatNumber(trailingEps) : dash} />
-          <Row label="Price / Book" value={priceToBook != null ? formatNumber(priceToBook) : dash} />
-        </div>
-        <div>
-          <Row
-            label="Dividend Yield"
-            value={dividendYield != null ? `${(dividendYield * 100).toFixed(2)}%` : dash}
-          />
-          <Row label="Beta" value={beta != null ? formatNumber(beta) : dash} />
-          <Row label="52W High" value={yearHigh != null ? formatCompactINR(yearHigh) : dash} />
-          <Row label="52W Low" value={yearLow != null ? formatCompactINR(yearLow) : dash} />
-          <Row
-            label="ROE"
-            value={roe != null ? `${(roe * 100).toFixed(2)}%` : dash}
-          />
-        </div>
-      </div>
-    </section>
+    <Panel id="fundamentals" title="Key numbers" lead="And what each one means">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+        {items.map(([name, value, means]) => (
+          <div key={name}>
+            <dt className="t-label">{name}</dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums leading-6">{value}</dd>
+            <dd className="mt-0.5 t-caption">{means}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
   );
 }

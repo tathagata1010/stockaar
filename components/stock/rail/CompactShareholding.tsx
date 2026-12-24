@@ -21,7 +21,7 @@ export async function CompactShareholding({ symbol }: { symbol: string }) {
   return (
     <a
       href="#shareholding"
-      className="block rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:border-brand/40"
+      className="block card p-4 transition "
     >
       <div className="mb-3 flex items-center gap-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand/15 text-brand">
@@ -35,7 +35,7 @@ export async function CompactShareholding({ symbol }: { symbol: string }) {
         </div>
       </div>
 
-      <div className="flex h-2 overflow-hidden rounded-full bg-bg-2">
+      <div className="bar-in flex h-2 overflow-hidden rounded-full bg-bg-2">
         {slices.map((s) => {
           const w = (Math.max(0, s.value) / total) * 100;
           if (w < 1) return null;

@@ -29,7 +29,7 @@ export function DataControls() {
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6">
+    <section className="card p-4 sm:p-5">
       <h2 className="t-h2">Your data</h2>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">Download everything linked to your account as a JSON file.</p>

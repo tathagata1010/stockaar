@@ -43,7 +43,7 @@ export function AboutCompany({
   const hasAny = summary || industry || sector || site || location || employees !== undefined || marketCap !== undefined;
   if (!hasAny) {
     return (
-      <div className="surface rounded-2xl p-6 shadow-soft">
+      <div className="card p-4 sm:p-5">
         <div className="flex items-center gap-2 text-muted">
           <Info className="h-4 w-4" />
           <p className="text-sm">Company profile is not available for {symbol} yet.</p>
@@ -53,14 +53,11 @@ export function AboutCompany({
   }
 
   return (
-    <div className="surface rounded-2xl p-6 shadow-soft">
-      <div className="flex items-center gap-2 text-xs text-muted">
-        <Building2 className="h-3.5 w-3.5" />
-        About {name}
-      </div>
+    <div className="card p-4 sm:p-5">
+      <h3 className="t-h3">What {name} does</h3>
 
       {summary && (
-        <ExpandableText lines={4} className="mt-3 text-sm leading-relaxed text-fg/85">
+        <ExpandableText lines={4} className="mt-2 text-sm leading-relaxed t-mid">
           {summary}
         </ExpandableText>
       )}
@@ -104,7 +101,7 @@ export function AboutCompany({
                 href={site.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-brand hover:underline"
+                className="underline underline-offset-4"
               >
                 {site.display}
               </a>
@@ -128,8 +125,8 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-bg/40 p-3">
-      <div className="flex items-center gap-1.5 text-[11px] text-muted">
+    <div className="rounded-lg border border-hairline bg-card-2 p-3">
+      <div className="flex items-center gap-1.5 text-xs t-muted">
         {icon}
         {label}
       </div>

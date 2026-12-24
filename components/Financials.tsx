@@ -1,48 +1,32 @@
-import { growthText } from "@/components/ui/StockCells";
-import { formatMoney } from "@/lib/utils";
+import { Growth } from "@/components/ui/StockCells";
+import { Panel } from "@/components/ui/Panel";
 import type { Fundamentals } from "@/lib/fundamentals";
+import { formatMoney } from "@/lib/utils";
 
-function Cell({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-md border border-border bg-bg/40 p-3">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 text-lg font-bold tabular-nums">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
-    </div>
-  );
-}
-
+/** The past twelve months in four figures. */
 export function Financials({ f }: { f: Fundamentals }) {
   const num = (v: number | undefined | null) => (Number.isFinite(v) ? (v as number) : null);
-  const revenue = num(f.revenueTTM);
-  const ebitda = num(f.ebitdaTTM);
-  const netIncome = num(f.netIncomeTTM);
-  const profitMargin = num(f.profitMargin);
-  const revenueGrowth = num(f.revenueGrowth);
-  const earningsGrowth = num(f.earningsGrowth);
-  if (revenue == null && ebitda == null && netIncome == null) return null;
-  const dash = "—";
-  const revGrowth = revenueGrowth != null
-    ? `${growthText(revenueGrowth * 100)} in a year`
-    : undefined;
-  const earnGrowth = earningsGrowth != null
-    ? `${growthText(earningsGrowth * 100)} in a year`
-    : undefined;
+  const [sales, ebitda, profit, margin] = [num(f.revenueTTM), num(f.ebitdaTTM), num(f.netIncomeTTM), num(f.profitMargin)];
+  if (sales === null && ebitda === null && profit === null) return null;
+  const money = (v: number | null) => (v === null ? "—" : formatMoney(v, f.currency));
+  const growth = (v?: number) => (num(v) === null ? null : <><Growth value={v! * 100} /> on a year ago</>);
+  const items: { name: string; value: string; sub: React.ReactNode }[] = [
+    { name: "Sales", value: money(sales), sub: growth(f.revenueGrowth) },
+    { name: "Net profit", value: money(profit), sub: growth(f.earningsGrowth) },
+    { name: "Before interest, tax and wear", value: money(ebitda), sub: "Often called EBITDA" },
+    { name: "Kept from ₹100 of sales", value: margin === null ? "—" : `${margin < 0 ? "−" : ""}₹${Math.abs(margin * 100).toFixed(1)}`, sub: "Net profit margin" },
+  ];
   return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Past twelve months</h3>
-        
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Cell label="Revenue" value={revenue != null ? formatMoney(revenue, f.currency) : dash} sub={revGrowth} />
-        <Cell label="EBITDA" value={ebitda != null ? formatMoney(ebitda, f.currency) : dash} />
-        <Cell label="Net Income" value={netIncome != null ? formatMoney(netIncome, f.currency) : dash} sub={earnGrowth} />
-        <Cell
-          label="Profit Margin"
-          value={profitMargin != null ? `${(profitMargin * 100).toFixed(1)}%` : dash}
-        />
-      </div>
-    </section>
+    <Panel title="Past twelve months" lead="Growth is for the latest quarter">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {items.map((i) => (
+          <div key={i.name} className="rounded-lg border border-hairline bg-card-2 p-3">
+            <dt className="text-xs t-muted">{i.name}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums leading-6">{i.value}</dd>
+            {i.sub && <dd className="mt-0.5 t-caption">{i.sub}</dd>}
+          </div>
+        ))}
+      </dl>
+    </Panel>
   );
 }

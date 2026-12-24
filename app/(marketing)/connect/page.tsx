@@ -1,4 +1,6 @@
+import { FileText, History, ListChecks, Search, type LucideIcon } from "lucide-react";
 import { CopyText } from "@/components/CopyText";
+import { Panel } from "@/components/ui/Panel";
 import { siteUrl } from "@/lib/seo";
 
 export const metadata = {
@@ -13,36 +15,42 @@ const ASK = [
   "Run the six-month breakouts scan. Did stocks on it do better than any other stock?",
 ];
 
-const CAN = [
-  ["List scans", "Every ready-made scan, its exact rule and how many stocks pass now."],
-  ["Run a scan", "The stocks on one list, and what happened after it in the past."],
-  ["Stock summary", "Eight plain checks, the strength rating, the scans a stock passes, and its latest earnings call in short."],
-  ["Find stocks", "The full screener, by filter."],
+const CAN: [string, string, LucideIcon, string][] = [
+  ["List scans", "Every ready-made scan, its exact rule and how many stocks pass now.", ListChecks, "sky"],
+  ["Run a scan", "The stocks on one list, and what happened after it in the past.", History, "sea"],
+  ["Stock summary", "Eight plain checks, the strength rating, the scans a stock passes, and its latest earnings call in short.", FileText, "sun"],
+  ["Find stocks", "The full screener, by filter.", Search, "plum"],
 ];
 
 export default function ConnectPage() {
   return (
-    <main className="max-w-3xl">
+    <main>
       <div className="page-head">
         <h1 className="t-hero">Use Stockaar inside your AI assistant</h1>
-        <p className="mt-1 text-sm t-mid">Ask Claude, ChatGPT or any assistant that supports MCP about Indian stocks, and it can look up Stockaar&apos;s scans instead of guessing.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Ask Claude, ChatGPT or any assistant that supports MCP about Indian stocks, and it can look up Stockaar&apos;s scans instead of guessing.</p>
       </div>
-      <h2 className="t-h2">Add this address</h2>
-      <div className="mt-3"><CopyText text={`${siteUrl()}/api/mcp`} /></div>
-      <p className="mt-3 text-sm leading-relaxed t-mid">In your assistant&apos;s settings, look for connectors, then add a custom connector and paste the address. It is free, needs no account, and can only read. Some assistants offer custom connectors on paid plans only.</p>
-
-      <h2 className="mt-10 t-h2">Then ask</h2>
-      <ul className="mt-3 border-t border-border">
-        {ASK.map((q) => <li key={q} className="border-b border-hairline py-2.5 text-sm">{q}</li>)}
-      </ul>
-
-      <h2 className="mt-10 t-h2">What it can look up</h2>
-      <dl className="mt-3 border-t border-border">
-        {CAN.map(([name, what]) => (
-          <div key={name} className="grid gap-x-6 border-b border-hairline py-2.5 text-sm sm:grid-cols-[150px_1fr]"><dt className="font-medium">{name}</dt><dd className="t-mid">{what}</dd></div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Add this address" lead="In your assistant's settings, look for connectors and add a custom one">
+          <CopyText text={`${siteUrl()}/api/mcp`} />
+          <p className="mt-3 text-sm leading-relaxed t-mid">Free, no account, and it can only read. Some assistants offer custom connectors on paid plans only.</p>
+        </Panel>
+        <Panel title="Then ask" lead="For example">
+          <ul className="space-y-2.5">
+            {ASK.map((q) => <li key={q} className="w-fit rounded-lg bg-bg-2 px-3.5 py-2.5 text-sm">{q}</li>)}
+          </ul>
+        </Panel>
+      </div>
+      <h2 className="mt-8 t-h2">What it can look up</h2>
+      <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {CAN.map(([name, what, Icon, tint]) => (
+          <li key={name} className="card p-5">
+            <span aria-hidden className="icon-tile" style={{ "--tint": `var(--t-${tint})` } as React.CSSProperties}><Icon className="h-5 w-5" /></span>
+            <h3 className="mt-3 font-semibold">{name}</h3>
+            <p className="mt-1 text-sm leading-relaxed t-mid">{what}</p>
+          </li>
         ))}
-      </dl>
-      <p className="mt-8 text-sm leading-relaxed t-muted">Your assistant sends Stockaar only the lookup it needs, such as a company name or a filter. Assistants can still make mistakes, so open the link it gives you and check. Nothing here is investment advice.</p>
+      </ul>
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed t-muted">Your assistant sends Stockaar only the lookup it needs, such as a company name or a filter. Assistants can still make mistakes, so open the link it gives you and check. Nothing here is investment advice.</p>
     </main>
   );
 }

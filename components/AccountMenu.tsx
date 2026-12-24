@@ -26,7 +26,7 @@ export function AccountMenu({ email }: { email: string }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "group inline-flex items-center gap-1.5 rounded-lg border border-border bg-card/60 py-1 pl-1 pr-2 transition-all hover:border-brand/40 hover:bg-card",
+          "group inline-flex items-center gap-1.5 card py-1 pl-1 pr-2 hover:bg-bg-2",
           open && "border-brand/40 bg-card",
         )}
         aria-label="Account menu"

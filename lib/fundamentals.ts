@@ -2,7 +2,9 @@ import { cache } from "react";
 import { redis } from "./redis";
 import { fetchCompanyProfile, fetchFundamentalsFallback } from "./sources";
 import { yahooFetch } from "./yahoo/client";
+import { getFiled, withFiled } from "./filed-results";
 import { fetchCorporateActions, type CorporateActions } from "./events";
+import { loadSnapshot } from "./snapshot-store";
 
 export type AnalystCounts = {
   strongBuy: number;
@@ -84,7 +86,7 @@ function isNotFound(v: CachedFundamentals | null | undefined): v is NotFoundMark
 }
 
 function fundamentalsKey(symbol: string, exchange: string) {
-  return `fundamentals:${exchange}:${symbol}:v9`;
+  return `fundamentals:${exchange}:${symbol}:v10`;
 }
 
 export const getFundamentals = cache(async (
@@ -93,7 +95,7 @@ export const getFundamentals = cache(async (
 ): Promise<Fundamentals | null> => {
   const key = fundamentalsKey(symbol, exchange);
   const cached = await redis.get<CachedFundamentals>(key).catch(() => null);
-  if (isNotFound(cached)) return null;
+  if (isNotFound(cached)) return lastKnown(symbol, exchange);
   if (cached) return cached;
 
   const merged = await fetchAndMerge(symbol, exchange);
@@ -108,8 +110,14 @@ export const getFundamentals = cache(async (
       ex: NEGATIVE_CACHE_TTL_SECONDS,
     })
     .catch(() => {});
-  return null;
+  return lastKnown(symbol, exchange);
 });
+
+/** The company's row in the market-wide snapshot (lib/universe.ts), for when Yahoo turns a request away. */
+async function lastKnown(symbol: string, exchange: "NSE" | "BSE"): Promise<Fundamentals | null> {
+  const saved = await loadSnapshot<{ rows?: { entry: { symbol: string; exchange: string }; fundamentals: Fundamentals | null }[] }>("universe:v6").catch(() => null);
+  return saved?.rows?.find((r) => r.entry.symbol === symbol && r.entry.exchange === exchange)?.fundamentals ?? null;
+}
 
 async function fetchAndMerge(
   symbol: string,
@@ -129,6 +137,8 @@ async function fetchAndMerge(
   if (merged) {
     const paid = paidYield(actions, merged);
     if (paid !== null) merged.dividendYield = paid;
+    // Quarterly sales and profit as filed with NSE; Yahoo's are sometimes wrong.
+    if (exchange === "NSE") merged = withFiled(merged, (await getFiled())[symbol]);
   }
   return merged;
 }

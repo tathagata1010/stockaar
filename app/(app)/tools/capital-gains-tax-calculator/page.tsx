@@ -44,7 +44,7 @@ export default function CapitalGainsCalculatorPage() {
           </p>
         </section>
       </article>
-      <PageFooter kind="market" page="tax" />
+      <PageFooter page="tax" />
     </main>
   );
 }

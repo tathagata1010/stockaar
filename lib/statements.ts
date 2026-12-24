@@ -1,5 +1,6 @@
 // Four years of profit, balance sheet and cash flow for every company, kept as one
 // snapshot. Reports change four times a year, so this is rebuilt weekly.
+import { getFiled, type Filed } from "./filed-results";
 import { cache } from "react";
 import { NSE_SYMBOLS } from "./nse-symbols";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
@@ -101,5 +102,18 @@ export async function warmStatements(): Promise<number> {
 export const getStatements = cache(async (): Promise<Statements | null> => {
   const held = await loadSnapshot<Envelope>(KEY);
   if (!held || Date.now() - held.builtAt > REFRESH_MS) warmStatements().catch(() => {});
-  return held?.rows ?? null;
+  if (!held) return null;
+  const filed = await getFiled();
+  if (joined?.rows !== held.rows || joined.filed !== filed) joined = { rows: held.rows, filed, out: withFiledYears(held.rows, filed) };
+  return joined.out;
 });
+
+let joined: { rows: Statements; filed: Record<string, Filed>; out: Statements } | null = null;
+
+/** Yearly sales and profit as filed with NSE, over Yahoo's. The other lines stay Yahoo's. */
+export function withFiledYears(rows: Statements, filed: Record<string, Filed>): Statements {
+  return Object.fromEntries(Object.entries(rows).map(([symbol, years]) => {
+    const official = new Map((filed[symbol]?.years ?? []).map((y) => [y.end.slice(0, 7), y]));
+    return [symbol, official.size ? years.map((y) => { const o = official.get(y.y); return o ? { ...y, sales: o.s ?? y.sales, profit: o.p ?? y.profit } : y; }) : years];
+  }));
+}

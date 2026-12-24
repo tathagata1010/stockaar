@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatINR, formatPct, cn } from "@/lib/utils";
 import type { Quote } from "@/lib/upstox";
+import { Sparkline } from "@/components/charts/Sparkline";
+import { Delta } from "@/components/ui/StockCells";
 import { StockLogo } from "./StockLogo";
 import { NSE_SYMBOLS_LITE as NSE_SYMBOLS } from "@/lib/nse-symbols-lite";
 import { isMarketOpen } from "@/lib/constants";
@@ -19,10 +21,12 @@ type Item = { id: string; symbol: string; exchange: "NSE" | "BSE"; added_at: str
 const POLL_MS = 60_000;
 
 export function WatchlistTable({
-  items, quotes: initialQuotes,
+  items, quotes: initialQuotes, more = {},
 }: {
   items: Item[];
   quotes: Record<string, Quote>;
+  /** Past year's line and returns, for the companies we cover. */
+  more?: Record<string, { line: number[]; m1: number | null; y1: number | null; pe: number | null }>;
 }) {
   const router = useRouter();
   const [quotes, setQuotes] = useState(initialQuotes);
@@ -83,14 +87,18 @@ export function WatchlistTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto card">
       <table className="data-table">
         <thead>
           <tr>
             <th scope="col">Company</th>
             <th scope="col">Price</th>
             <th scope="col">Day</th>
-            <th scope="col">Day range</th>
+            <th scope="col">Between today's low and high</th>
+            <th scope="col" className="!text-center">Past year</th>
+            <th scope="col">1 month</th>
+            <th scope="col">1 year</th>
+            <th scope="col">P/E</th>
             <th scope="col"><span className="sr-only">Remove</span></th>
           </tr>
         </thead>
@@ -127,9 +135,15 @@ export function WatchlistTable({
                     </span>
                   ) : <span className="text-muted">—</span>}
                 </td>
-                <td className="t-muted">
-                  {q ? `${formatINR(q.dayLow)} – ${formatINR(q.dayHigh)}` : "—"}
+                <td>
+                  {q && q.dayHigh > q.dayLow ? (
+                    <span className="flex items-center justify-end gap-2 text-xs t-muted">{formatINR(q.dayLow)}<span aria-hidden className="relative h-1.5 w-16 rounded-full bg-bg-2"><span className="slide-in absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-mark" style={{ left: `${Math.max(0, Math.min(100, ((q.lastPrice - q.dayLow) / (q.dayHigh - q.dayLow)) * 100))}%` }} /></span>{formatINR(q.dayHigh)}</span>
+                  ) : "—"}
                 </td>
+                <td className="!text-center">{more[item.symbol]?.line.length ? <Sparkline points={more[item.symbol].line} /> : "—"}</td>
+                <td><Delta value={more[item.symbol]?.m1} /></td>
+                <td><Delta value={more[item.symbol]?.y1} /></td>
+                <td>{more[item.symbol]?.pe?.toFixed(1) ?? "—"}</td>
                 <td>
                   <button
                     onClick={() => remove(item.id)}

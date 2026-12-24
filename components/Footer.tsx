@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DISCOVER, TOOLS, type NavItem } from "@/components/nav-items";
+import { MENU, type NavItem } from "@/components/nav-items";
 import { Wordmark } from "./Wordmark";
 
 const COMPANY: NavItem[] = [
@@ -12,22 +12,26 @@ const COMPANY: NavItem[] = [
   { href: "/refund-policy", label: "Refunds" },
   { href: "/disclaimer", label: "Disclaimer" },
 ];
-const MARKETS: NavItem[] = [{ href: "/scans", label: "Scans" }, { href: "/screener", label: "Screener" }, { href: "/news", label: "News" }, ...DISCOVER];
+const [MARKET, COMPANIES, TOOLS] = MENU;
+const FIND: NavItem[] = [{ href: "/scans", label: "Scans" }, { href: "/screener", label: "Screener" }];
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-border">
-      <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-10 sm:px-6 lg:pb-10">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="col-span-2 lg:col-span-1">
+    <footer className="mt-10 border-t border-border">
+      <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-8 sm:px-6 lg:pb-8">
+        <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[200px_minmax(0,1fr)]">
+          <div>
             <Wordmark />
-            <p className="mt-3 max-w-xs text-sm t-muted">Research tools for people who invest their own money in Indian stocks.</p>
+            <p className="mt-2 max-w-xs text-sm t-muted">Research tools for people who invest their own money in Indian stocks.</p>
           </div>
-          <Column title="Markets" items={MARKETS} />
-          <Column title="Tools" items={TOOLS} />
-          <Column title="Stockaar" items={COMPANY} />
+          <div className="space-y-1.5">
+            <Row title={MARKET.title} items={MARKET.items} />
+            <Row title={COMPANIES.title} items={[...FIND, ...COMPANIES.items]} />
+            <Row title={TOOLS.title} items={TOOLS.items} />
+            <Row title="Stockaar" items={COMPANY} open />
+          </div>
         </div>
-        <p className="mt-10 max-w-3xl t-caption">
+        <p className="mt-6 t-caption">
           For informational purposes only. Not investment advice. Stockaar is not registered with SEBI. Prices may be delayed by about 15 minutes. Past performance does not guarantee future results. © {new Date().getFullYear()} Stockaar.
         </p>
       </div>
@@ -35,15 +39,13 @@ export function Footer() {
   );
 }
 
-function Column({ title, items }: { title: string; items: NavItem[] }) {
+/** A group of links on a line or two. On a phone it folds, so the footer is not a page of its own. */
+function Row({ title, items, open }: { title: string; items: NavItem[]; open?: boolean }) {
+  const links = <ul className="flex flex-wrap gap-x-4">{items.map((i) => <li key={i.href}><Link href={i.href} prefetch={false} className="block py-1 text-sm t-mid hover:text-fg hover:underline max-lg:py-1.5">{i.label}</Link></li>)}</ul>;
   return (
     <nav aria-label={title}>
-      <h2 className="t-label">{title}</h2>
-      <ul className="mt-2">
-        {items.map((i) => (
-          <li key={i.href}><Link href={i.href} prefetch={false} className="block py-1 text-sm t-mid hover:text-fg hover:underline">{i.label}</Link></li>
-        ))}
-      </ul>
+      <div className="hidden grid-cols-[110px_minmax(0,1fr)] lg:grid"><h2 className="py-1 text-sm font-medium">{title}</h2>{links}</div>
+      <details open={open} className="border-b border-hairline pb-1.5 lg:hidden"><summary className="cursor-pointer py-1.5 text-sm font-medium">{title}</summary>{links}</details>
     </nav>
   );
 }

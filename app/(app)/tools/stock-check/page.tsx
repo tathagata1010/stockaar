@@ -7,6 +7,8 @@ import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { SymbolPicker } from "@/components/SymbolPicker";
 import { cn, formatINR, formatPct, formatCompactINR } from "@/lib/utils";
+import { Panel } from "@/components/ui/Panel";
+import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -41,26 +43,6 @@ function fmtPct(v: unknown, digits = 2): string {
   return n === null ? "—" : `${(n * 100).toFixed(digits)}%`;
 }
 
-// SEBI-safe verdict vocabulary. These describe the underlying data tilt, not
-// an action. We never emit BUY/SELL/HOLD directly.
-type Verdict = "STRONG POSITIVE" | "POSITIVE" | "NEUTRAL" | "CAUTION" | "NEGATIVE";
-
-const VERDICT_STYLE: Record<Verdict, { bg: string; ring: string; text: string }> = {
-  "STRONG POSITIVE": { bg: "bg-accent/15", ring: "ring-accent/40", text: "text-accent" },
-  "POSITIVE":        { bg: "bg-accent/10", ring: "ring-accent/30", text: "text-accent" },
-  "NEUTRAL":         { bg: "bg-brand/10",  ring: "ring-brand/30",  text: "text-brand"  },
-  "CAUTION":         { bg: "bg-warning/10",ring: "ring-warning/40",text: "text-warning"},
-  "NEGATIVE":        { bg: "bg-danger/15", ring: "ring-danger/40", text: "text-danger" },
-};
-
-function computeVerdict(score: number, momentum: number): Verdict {
-  if (score >= 75 && momentum >= 60) return "STRONG POSITIVE";
-  if (score >= 65) return "POSITIVE";
-  if (score >= 50) return "NEUTRAL";
-  if (score >= 40) return "CAUTION";
-  return "NEGATIVE";
-}
-
 function riskFromBeta(beta?: number): { label: string; tone: "accent" | "brand" | "warning" | "danger" } {
   if (beta === undefined) return { label: "Unknown", tone: "brand" };
   if (beta < 0.8) return { label: "Low", tone: "accent" };
@@ -92,8 +74,11 @@ export default async function ShouldIBuyPage(
       </section>
 
       {!symbol ? (
-        <section className="text-sm t-muted">
-          <p>Pick a stock to see its scores.</p>
+        <section>
+          <h2 className="t-h3">Start with one of these</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {["RELIANCE", "HDFCBANK", "TCS", "ITC", "BHARTIARTL", "TITAN", "SUNPHARMA", "TMPV"].flatMap((s) => { const e = SYMBOL_META_BY_SYMBOL[s]; return e ? [<li key={s}><Link prefetch={false} href={`/tools/stock-check?symbol=${s}`} className="card flex items-center gap-3 p-3.5 text-sm font-medium"><StockLogo symbol={s} size="sm" /><span className="min-w-0 truncate">{e.name}</span></Link></li>] : []; })}
+          </ul>
         </section>
       ) : (
         <Suspense fallback={<VerdictSkeleton />}>
@@ -101,7 +86,7 @@ export default async function ShouldIBuyPage(
         </Suspense>
       )}
 
-      <PageFooter kind="market" page="stock-check" />
+      <PageFooter page="stock-check" />
     </AppShell>
   );
 }
@@ -113,14 +98,14 @@ async function VerdictBlock({ symbol }: { symbol: string }) {
 
   if (!row) {
     return (
-      <section className="surface mt-8 p-10 text-center t-body t-muted">
+      <section className="card mt-4 p-10 text-center t-body t-muted">
         {symbol} is not one of the stocks covered here. Pick another from the search box.
       </section>
     );
   }
   if (!row.scorecard) {
     return (
-      <section className="surface mt-8 p-10 text-center t-body t-muted">
+      <section className="card mt-4 p-10 text-center t-body t-muted">
         Fundamentals aren&apos;t available for <strong>{row.entry.symbol}</strong> right now. Try again in a few minutes.
       </section>
     );
@@ -165,36 +150,39 @@ function VerdictView({ row }: { row: UniverseRow }) {
   ];
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <StockLogo symbol={row.entry.symbol} size="md" />
-          <div>
-            <h2 className="t-h2"><Link href={`/stock/${row.entry.symbol}`} className="hover:underline">{row.entry.name}</Link></h2>
-            <p className="text-sm tabular-nums t-mid">{row.quote ? formatINR(row.quote.lastPrice) : "—"} <Delta value={row.quote?.changePct} /></p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Panel>
+          <div className="flex items-center gap-3">
+            <StockLogo symbol={row.entry.symbol} size="md" />
+            <div className="min-w-0">
+              <h2 className="t-h2"><Link href={`/stock/${row.entry.symbol}`} className="hover:underline">{row.entry.name}</Link></h2>
+              <p className="text-sm tabular-nums t-mid">{row.quote ? formatINR(row.quote.lastPrice) : "—"} <Delta value={row.quote?.changePct} /></p>
+            </div>
           </div>
-        </div>
-        <p className="text-sm t-mid"><span className="text-2xl font-semibold tabular-nums text-fg">{composite}</span> out of 100 overall</p>
+          <p className="mt-6"><span className="text-5xl font-semibold tabular-nums">{composite}</span> <span className="text-sm t-mid">out of 100 overall</span></p>
+          <span aria-hidden className="mt-3 block h-2 rounded-full bg-bg-2"><span className="bar-in block h-full rounded-full bg-d1" style={{ width: `${composite}%` }} /></span>
+        </Panel>
+        <Panel title="What makes up the score">
+          <dl className="-my-2 divide-y divide-hairline">
+            {Object.values(pillars).map((p) => (
+              <div key={p.name} className="grid items-center gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-[110px_170px_1fr]">
+                <dt className="font-medium">{p.name}</dt>
+                <dd className="flex items-center gap-3 tabular-nums">
+                  <span aria-hidden className="h-2 flex-1 rounded-full bg-bg-2"><span className="bar-in block h-full rounded-full bg-d1" style={{ width: `${p.score}%` }} /></span>
+                  <span className="w-7 text-right font-semibold">{p.score}</span>
+                </dd>
+                <dd className="t-mid">{p.notes.join(", ") || "No notable figures"}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
       </div>
-
-      <dl className="mt-5 border-t border-border">
-        {Object.values(pillars).map((p) => (
-          <div key={p.name} className="grid items-center gap-x-6 gap-y-1 border-b border-hairline py-3 text-sm sm:grid-cols-[120px_180px_1fr]">
-            <dt className="font-medium">{p.name}</dt>
-            <dd className="flex items-center gap-3 tabular-nums">
-              <span aria-hidden className="h-1.5 flex-1 bg-border"><span className="block h-full bg-brand" style={{ width: `${p.score}%` }} /></span>
-              <span className="w-7 text-right font-semibold">{p.score}</span>
-            </dd>
-            <dd className="t-muted">{p.notes.join(" · ") || "No notable figures"}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-4">
+      <dl className="card mt-4 grid grid-cols-2 gap-x-8 gap-y-4 p-4 sm:p-5 md:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label}><dt className="t-label">{label}</dt><dd className="mt-0.5 text-sm font-medium tabular-nums">{value}</dd></div>
         ))}
       </dl>
-      <p className="mt-8 max-w-2xl text-sm t-muted">Scores are calculated by fixed rules from public figures. They describe the past and are not a recommendation.</p>
+      <p className="mt-4 max-w-2xl text-sm t-muted">Scores are calculated by fixed rules from public figures. They describe the past and are not a recommendation.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={`/stock/${row.entry.symbol}`} className="btn-brand">Open {row.entry.symbol}</Link>
         <Link href={`/scans/match?symbol=${encodeURIComponent(row.entry.symbol)}`} className="btn-ghost">See its scans</Link>

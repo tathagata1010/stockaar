@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 type Props = { score: number; size?: number };
 
 function toneFor(score: number) {
-  if (score >= 75) return { stroke: "var(--accent, #22c55e)", text: "text-accent", label: "Healthy" };
-  if (score >= 50) return { stroke: "var(--warning, #f59e0b)", text: "text-warning", label: "Needs review" };
-  return { stroke: "var(--danger, #ef4444)", text: "text-danger", label: "High risk" };
+  if (score >= 75) return { stroke: "stroke-accent", text: "text-accent", label: "Healthy" };
+  if (score >= 50) return { stroke: "stroke-warning", text: "text-warning", label: "Needs review" };
+  return { stroke: "stroke-danger", text: "text-danger", label: "High risk" };
 }
 
 export function HealthScoreGauge({ score, size = 160 }: Props) {
@@ -25,7 +25,7 @@ export function HealthScoreGauge({ score, size = 160 }: Props) {
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke="rgba(255,255,255,0.08)"
+            className="stroke-bg-2"
             strokeWidth={10}
             fill="none"
           />
@@ -33,12 +33,11 @@ export function HealthScoreGauge({ score, size = 160 }: Props) {
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={tone.stroke}
+            className={cn("arc-in", tone.stroke)}
             strokeWidth={10}
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circumference}`}
             fill="none"
-            style={{ transition: "stroke-dasharray 800ms ease-out" }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">

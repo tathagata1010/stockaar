@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell } from "lucide-react";
 import type { SymbolEntry } from "@/lib/nse-symbols";
 import { SymbolPicker } from "@/components/SymbolPicker";
 import { Select } from "@/components/ui/Select";
@@ -44,8 +43,8 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
     e.preventDefault();
     setError(null);
 
-    if (!symbol) return setError("Pick a symbol first.");
-    if (!anyEnabled) return setError("Enable at least one trigger.");
+    if (!symbol) return setError("Choose a stock first.");
+    if (!anyEnabled) return setError("Switch on at least one of these.");
 
     const triggers: Record<string, unknown> = {};
     if (t.price.enabled) {
@@ -82,19 +81,13 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
   }
 
   return (
-    <form onSubmit={submit} className="surface p-5">
-      <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
-        <Bell className="h-4 w-4 text-brand" />
-        Set a Smart Alert
-        <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-accent/10 px-2 py-0.5 t-label text-accent">
-          AI brief
-        </span>
-      </div>
+    <form onSubmit={submit} className="card p-4 sm:p-5">
+      <h2 className="mb-4 t-h3">New alert</h2>
 
       <div className="grid gap-3 md:grid-cols-[1.4fr_0.7fr_1.4fr]">
         <SymbolPicker
           size="sm"
-          placeholder="Symbol (e.g. TCS)"
+          placeholder="Company, such as TCS"
           defaultSymbol={symbol}
           disabled={disabled || pending}
           onSelect={onPick}
@@ -113,7 +106,7 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="Optional label (e.g. Earnings watch)"
+          placeholder="A note to yourself (optional)"
           disabled={disabled || pending}
           className="rounded-md border border-hairline bg-bg/40 px-3 py-2 text-sm"
         />
@@ -123,8 +116,8 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
         <TriggerRow
           checked={t.price.enabled}
           onToggle={(v) => setT({ ...t, price: { ...t.price, enabled: v } })}
-          title="Price target"
-          desc="Trigger when price crosses a level you set."
+          title="A price is reached"
+          desc="When it goes above or below a level you choose."
           disabled={disabled || pending}
         >
           <Select
@@ -148,8 +141,8 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
         <TriggerRow
           checked={t.move.enabled}
           onToggle={(v) => setT({ ...t, move: { ...t.move, enabled: v } })}
-          title="Big day move"
-          desc="Trigger when the stock moves ± more than your threshold."
+          title="A big move in a day"
+          desc="When it rises or falls by more than this."
           disabled={disabled || pending}
         >
           <span className="text-sm t-muted">±</span>
@@ -166,8 +159,8 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
         <TriggerRow
           checked={t.volume.enabled}
           onToggle={(v) => setT({ ...t, volume: { ...t.volume, enabled: v } })}
-          title="Volume spike"
-          desc="Trigger when day volume crosses N× the 20-day average."
+          title="Heavy volume"
+          desc="When far more shares trade than on a usual day."
           disabled={disabled || pending}
         >
           <input
@@ -177,29 +170,29 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
             inputMode="decimal"
             className="w-20 rounded-md border border-hairline bg-bg/40 px-3 py-2 text-sm t-num"
           />
-          <span className="text-sm t-muted">× 20-day avg</span>
+          <span className="text-sm t-muted">times the usual</span>
         </TriggerRow>
 
         <TriggerRow
           checked={t.news.enabled}
           onToggle={(v) => setT({ ...t, news: { enabled: v } })}
-          title="Material news"
-          desc="AI filters fluff and only emails when a headline is likely to move the stock."
+          title="News that matters"
+          desc="AI reads the headlines and skips the ones that change nothing."
           disabled={disabled || pending}
         />
 
         <TriggerRow
           checked={t.filing.enabled}
           onToggle={(v) => setT({ ...t, filing: { enabled: v } })}
-          title="Corporate filings"
-          desc="AI-summarized email the moment NSE publishes a board outcome, order win, result, or other material filing."
+          title="A filing with the exchange"
+          desc="Results, orders, board decisions and similar, with a short summary."
           disabled={disabled || pending}
         />
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="t-caption t-muted">
-          Every email arrives with a 2–3 sentence AI brief — what just happened and what to watch next.
+          Not advice. Prices can be about 15 minutes late.
         </p>
         <button
           type="submit"

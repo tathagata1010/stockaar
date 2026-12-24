@@ -20,7 +20,7 @@ export function ReaderRail({
   relatedNews?: RelatedNewsInput[];
 }) {
   return (
-    <div className="surface flex h-full min-h-[620px] flex-col overflow-hidden shadow-soft">
+    <div className="card flex h-full min-h-[620px] flex-col overflow-hidden">
       <PanelContextProvider>
         <AgentPanel
           contextSymbol={contextSymbol}

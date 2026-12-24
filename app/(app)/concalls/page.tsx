@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { ConcallFilters } from "@/components/ConcallFilters";
 import { PageFooter } from "@/components/PageFooter";
+import { StepScale } from "@/components/ui/MiniCharts";
+import { Panel } from "@/components/ui/Panel";
+import { CountBars } from "@/components/ui/Visuals";
 import { StockLogo } from "@/components/StockLogo";
 import { changesOf, getConcalls } from "@/lib/concalls";
 import { OUTLOOKS } from "@/lib/outlook-view";
@@ -18,7 +21,10 @@ export const metadata = {
   alternates: { canonical: "/concalls" },
 };
 
-const PAGE = 40;
+const PAGE = 8;
+/** Careful first, upbeat last. */
+const TONES = [...OUTLOOKS].reverse();
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -39,7 +45,7 @@ export default async function ConcallsPage({ searchParams }: Props) {
         themes={THEMES.map((t) => ({ value: t.id, label: t.kind === "group" ? `${t.name} group` : t.name }))}
       />
       <Suspense key={JSON.stringify(params)} fallback={<div className="mt-6 h-[60vh] rounded-lg shimmer" />}><List params={params} /></Suspense>
-      <PageFooter kind="market" page="concalls" />
+      <PageFooter page="concalls" />
     </main>
   );
 }
@@ -69,32 +75,36 @@ async function List({ params }: { params: Record<string, string> }) {
       {!Object.keys(params).some((k) => k !== "page" && params[k]) && <Season all={all} />}
       <p className="mb-3 text-sm t-mid"><span className="text-2xl font-semibold tabular-nums text-fg">{shown.length}</span> of {all.length} calls read{needle && <> mention &ldquo;{params.q}&rdquo;</>}</p>
       {!shown.length && <p className="text-sm t-muted">No calls match. Remove a filter, or search for another word.</p>}
-      <ul className="border-t border-border">
-        {shown.slice((page - 1) * PAGE, page * PAGE).map((c) => (
-          <li key={c.symbol} className="grid gap-x-8 gap-y-3 border-b border-hairline py-4 md:grid-cols-[220px_minmax(0,1fr)_260px]">
-            <Link href={`/stock/${encodeURIComponent(c.symbol)}#outlook`} className="flex items-start gap-2.5 hover:underline">
-              <StockLogo symbol={c.symbol} size="xs" />
-              <span className="min-w-0">
-                <span className="block font-medium">{c.name}</span>
-                <span className="t-caption">{day(c.call.at)} · {c.call.kind === "call" ? "call" : "presentation"} · {c.sector}</span>
-              </span>
-            </Link>
-            <ul className="space-y-1 text-sm">
-              {c.call.headline.map((b) => (
-                <li key={b.text} className="flex items-start gap-2">
-                  {b.good === false ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-label="Concern" /> : <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-label="Good news" />}
-                  <span>{b.text}</span>
-                </li>
-              ))}
-            </ul>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-              <dt className="t-muted">Tone</dt><dd>{OUTLOOKS.find((o) => o.value === c.tone)?.label ?? "—"}</dd>
-              <dt className="t-muted">Results</dt><dd>{QUALITIES.find((q) => q.value === c.quality)?.label ?? "—"}</dd>
-              <dt className="t-muted">Targets</dt><dd>{c.changes.raised || c.changes.cut ? [c.changes.raised && `${c.changes.raised} raised`, c.changes.cut && `${c.changes.cut} cut`].filter(Boolean).join(", ") : c.call.previousAt ? "No change" : "—"}</dd>
-              <dt className="t-muted">Congratulations</dt><dd className="tabular-nums">{c.call.congrats}</dd>
-            </dl>
-          </li>
-        ))}
+      <ul className="grid gap-4 lg:grid-cols-2">
+        {shown.slice((page - 1) * PAGE, page * PAGE).map((c) => {
+          const tone = TONES.findIndex((o) => o.value === c.tone), quality = QUALITIES.find((q) => q.value === c.quality)?.label;
+          return (
+            <li key={c.symbol} className="card flex flex-col p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <StockLogo symbol={c.symbol} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <Link prefetch={false} href={`/stock/${encodeURIComponent(c.symbol)}#outlook`} className="block truncate font-semibold hover:underline">{c.name}</Link>
+                  <span className="t-caption">{day(c.call.at)} · {c.call.kind === "call" ? "Call" : "Presentation"} · {c.sector}</span>
+                </div>
+                {quality && <span className="chip shrink-0">Results: {quality.toLowerCase()}</span>}
+              </div>
+              <ul className="mt-3 flex-1 space-y-2 text-sm">
+                {c.call.headline.map((b) => (
+                  <li key={b.text} className="flex items-start gap-2">
+                    {b.good === false ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-label="Concern" /> : <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-d3" aria-label="Good news" />}
+                    <span>{b.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-3">
+                {tone >= 0 && <StepScale steps={TONES.map((o) => o.label)} current={tone} />}
+                <span className="ml-auto text-xs t-muted">
+                  {c.changes.raised || c.changes.cut ? [c.changes.raised && many(c.changes.raised, "target raised", "targets raised"), c.changes.cut && many(c.changes.cut, "target cut", "targets cut")].filter(Boolean).join(", ") : c.call.previousAt ? "No target changed" : ""}
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {shown.length > PAGE && (
         <nav aria-label="Pages" className="mt-4 flex items-center gap-3 text-sm">
@@ -119,7 +129,7 @@ type Read = { tone: string | null; quality: string | null; changes: { raised: nu
 /** The season in three small charts. Each bar is a filter: click it to see those calls. */
 function Season({ all }: { all: Read[] }) {
   const groups: { title: string; rows: { label: string; count: number; href: string }[] }[] = [
-    { title: "Management tone", rows: [...OUTLOOKS].reverse().map((o) => ({ label: o.label, count: all.filter((c) => c.tone === o.value).length, href: `/concalls?tone=${o.value}` })) },
+    { title: "Management tone", rows: TONES.map((o) => ({ label: o.label, count: all.filter((c) => c.tone === o.value).length, href: `/concalls?tone=${o.value}` })) },
     { title: "The quarter's results", rows: QUALITIES.map((q) => ({ label: q.label, count: all.filter((c) => c.quality === q.value).length, href: `/concalls?quality=${q.value}` })) },
     { title: "Targets against the call before", rows: [
       { label: "Raised one or more", count: all.filter((c) => c.changes.raised > 0).length, href: "/concalls?change=raised" },
@@ -127,28 +137,8 @@ function Season({ all }: { all: Read[] }) {
     ] },
   ];
   return (
-    <section aria-label="This season" className="mb-8 grid gap-x-12 gap-y-6 border-y border-border py-5 md:grid-cols-3">
-      {groups.map((g) => {
-        const top = Math.max(...g.rows.map((r) => r.count), 1);
-        return (
-          <div key={g.title}>
-            <h2 className="t-h3">{g.title}</h2>
-            <ul className="mt-2 space-y-1">
-              {g.rows.map((r) => (
-                <li key={r.label}>
-                  <Link href={r.href} className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_36px] items-center gap-3 rounded px-1 py-1 text-sm hover:bg-bg-2" title={`${r.count} companies: ${r.label.toLowerCase()}`}>
-                    <span className="truncate t-mid">{r.label}</span>
-                    <span aria-hidden className="h-2.5 rounded-sm bg-bg-2">
-                      <span className="block h-full rounded-sm bg-brand" style={{ width: `${Math.max(2, (r.count / top) * 100)}%` }} />
-                    </span>
-                    <span className="text-right tabular-nums">{r.count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+    <section aria-label="This season" className="swipe mb-6 grid gap-4 md:grid-cols-3">
+      {groups.map((g) => <Panel key={g.title} title={g.title}><CountBars rows={g.rows} /></Panel>)}
     </section>
   );
 }

@@ -4,10 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { PLANS, type PlanId, isMarketOpen } from "@/lib/constants";
 import { AlertForm } from "@/components/AlertForm";
 import { AlertsList } from "@/components/AlertsList";
-import { Bell, Circle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { AppShell } from "@/components/shell/AppShell";
-import { PageRail, RailSection } from "@/components/shell/PageRail";
+import { StockLogo } from "@/components/StockLogo";
+import { Panel } from "@/components/ui/Panel";
+import { StatTile } from "@/components/ui/Visuals";
 import { PageFooter } from "@/components/PageFooter";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +30,7 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-const KIND_LABEL: Record<ActivityRow["kind"], string> = {
-  price: "🎯 Price",
-  move: "📈 Move",
-  volume: "🔊 Volume",
-  news: "📰 News",
-};
+const KIND_LABEL: Record<ActivityRow["kind"], string> = { price: "Price reached", move: "Big move", volume: "Heavy volume", news: "News" };
 
 export default async function AlertsPage() {
   const supabase = await createClient();
@@ -73,102 +67,45 @@ export default async function AlertsPage() {
   const open = isMarketOpen();
   const recent = (activity ?? []) as unknown as ActivityRow[];
 
-  const rail = (
-    <PageRail>
-      <RailSection label="Status" icon={<Bell className="h-3 w-3" />}>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between rounded-lg border border-hairline bg-bg/40 px-3 py-2 text-xs">
-            <span className="t-muted">Active</span>
-            <span className="font-semibold t-num">{active}</span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-hairline bg-bg/40 px-3 py-2 text-xs">
-            <span className="t-muted">Emailed (7d)</span>
-            <span className="font-semibold t-num">{emailed7d ?? 0}</span>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-hairline bg-bg/40 px-3 py-2 text-xs">
-            <span className="t-muted">Limit</span>
-            <span className="font-semibold t-num">{Number.isFinite(max) ? max : "∞"}</span>
-          </div>
-        </div>
-      </RailSection>
-      <RailSection label="Engine">
-        <div className={cn("chip", open ? "chip--accent" : "chip--warning")}>
-          <Circle className={cn("h-2 w-2 fill-current", open && "animate-pulse-soft")} />
-          {open ? "Running" : "News-only"}
-        </div>
-        <p className="mt-2 t-caption t-muted">
-          Price/move/volume checks run during NSE hours. Material news is monitored 24×7.
-        </p>
-      </RailSection>
-    </PageRail>
-  );
-
   return (
-    <AppShell rail={rail} railLabel="Alerts filters">
-      <section className="page-head">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="chip chip--accent mb-3">
-              Smart Alerts — tracking guide, not just a ping
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
-              Smart Alerts
-            </h1>
-            <p className="mt-2 max-w-2xl t-body t-muted">
-              Watch each stock for price targets, big day moves, volume spikes, and material news — every email arrives with a 2–3 sentence AI brief on what just happened and what to watch next.
-            </p>
-          </div>
-          <div className="rounded-md border border-hairline bg-card/60 px-4 py-3 text-sm">
-            <div className="flex items-center gap-2 font-semibold"><Bell className="h-4 w-4 text-brand" /> Plan: {PLANS[plan].name}</div>
-            <div className="mt-1 t-caption t-muted">{Number.isFinite(max) ? `${active}/${max} active` : `${active} active · unlimited`}</div>
-          </div>
-        </div>
-      </section>
+    <main>
+      <div className="page-head">
+        <h1 className="t-hero">Alerts</h1>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Choose a stock and what you want to hear about. We email you when it happens, with two or three lines on what changed.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile value={active} label="Watching now" note={Number.isFinite(max) ? `Your plan allows ${max}` : "No limit on your plan"} />
+        <StatTile value={emailed7d ?? 0} label="Emails this week" note="At most one a stock every six hours" />
+        <StatTile className="max-sm:col-span-2" value={open ? "On" : "Paused"} label="Price checks" note={open ? "Every ten minutes until 3:30 pm" : "They start again when the market opens. News and filings are watched all day"} />
+      </div>
 
-      <section className="mt-6">
+      <section className="mt-4">
         <AlertForm disabled={atLimit} />
       </section>
 
       {recent.length > 0 && (
-        <section className="mt-8">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            
-            Latest from your alerts
-          </div>
-          <div className="space-y-2">
+        <Panel title="Sent to you lately" className="mt-4">
+          <ul className="-my-1 divide-y divide-hairline">
             {recent.map((n) => (
-              <div key={n.id} className="surface p-3">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{KIND_LABEL[n.kind]}</span>
-                    {n.alerts && (
-                      <Link href={`/stock/${n.alerts.symbol}`} className="font-semibold hover:text-brand">
-                        {n.alerts.symbol}
-                      </Link>
-                    )}
-                    <span className="t-muted">{n.alerts?.exchange}</span>
-                  </div>
-                  <span className="t-caption t-muted">{timeAgo(n.sent_at)}</span>
-                </div>
-                {n.brief && (
-                  <p className="mt-1.5 text-xs italic t-muted">{n.brief}</p>
-                )}
-              </div>
+              <li key={n.id} className="flex items-start gap-3 py-3 text-sm">
+                {n.alerts && <StockLogo symbol={n.alerts.symbol} size="xs" />}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">{n.alerts && <Link href={`/stock/${encodeURIComponent(n.alerts.symbol)}`} className="font-medium hover:underline">{n.alerts.symbol}</Link>}<span className="chip">{KIND_LABEL[n.kind]}</span></span>
+                  {n.brief && <span className="mt-1 block t-mid">{n.brief}</span>}
+                </span>
+                <span className="shrink-0 text-xs t-muted">{timeAgo(n.sent_at)}</span>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </Panel>
       )}
 
       <section className="mt-8">
-        <div className="mb-3 text-sm font-semibold">Your alerts</div>
+        <h2 className="mb-3 t-h2">Your alerts</h2>
         <AlertsList alerts={(alerts ?? []) as never} />
       </section>
 
-      <p className="mt-10 text-center t-caption t-muted">
-        Checks run every 10 minutes. Limit of 1 email per stock per 6 hours.
-      </p>
-
-      <PageFooter kind="market" page="alerts" />
-    </AppShell>
+      <PageFooter page="alerts" />
+    </main>
   );
 }

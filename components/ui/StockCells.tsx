@@ -36,7 +36,7 @@ export function ScorePill({ score }: { score: number | null | undefined }) {
   return (
     <span className="inline-flex items-center gap-2 tabular-nums">
       <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-border">
-        <span className="block h-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+        <span className="bar-in block h-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
       </span>
       {score}
     </span>

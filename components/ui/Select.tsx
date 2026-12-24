@@ -74,8 +74,8 @@ export function Select<T extends string>({
         aria-expanded={open}
         aria-label={ariaLabel}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-bg/40 px-3 py-2 text-sm text-fg transition-colors",
-          "hover:border-brand/40 focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20",
+          "flex w-full items-center justify-between gap-2 card bg-bg/40 px-3 py-2 text-sm text-fg transition-colors",
+          "focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20",
           "disabled:cursor-not-allowed disabled:opacity-50",
           open && "border-brand/50 ring-2 ring-brand/20",
         )}
@@ -89,7 +89,7 @@ export function Select<T extends string>({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-auto rounded-lg border border-border bg-card py-1 shadow-pop"
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-auto card bg-card py-1 shadow-pop"
         >
           {options.map((o, i) => {
             const isSel = o.value === value;

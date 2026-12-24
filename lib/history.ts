@@ -3,6 +3,7 @@
 
 import { cache } from "react";
 import { redis } from "./redis";
+import { getQuote } from "./upstox";
 import { yahooFetch } from "./yahoo/client";
 
 export type HistoryPoint = { t: number; p: number; v?: number };
@@ -85,10 +86,16 @@ async function fetchYahooHistoryUncached(
     return {
       range,
       points,
-      previousClose: r.meta?.chartPreviousClose ?? r.meta?.previousClose ?? null,
+      previousClose: range === "1d" ? await yesterdaysClose(symbol, exchange) : r.meta?.chartPreviousClose ?? null,
       currency: r.meta?.currency ?? "INR",
     };
   } catch {
     return null;
   }
+}
+
+/** From the quote: the chart's own "previous close" skips back too far when Yahoo misses a session. */
+async function yesterdaysClose(symbol: string, exchange: "NSE" | "BSE"): Promise<number | null> {
+  const q = await getQuote(symbol, exchange).catch(() => null);
+  return q ? q.lastPrice - q.change : null;
 }

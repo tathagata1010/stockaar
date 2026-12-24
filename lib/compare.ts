@@ -4,12 +4,16 @@ const SEP = "-vs-";
 
 const known = (s: string) => Object.prototype.hasOwnProperty.call(SYMBOL_META_BY_SYMBOL, s);
 
-/** Alphabetical order gives each pair exactly one indexable URL. */
-export function compareSlug(a: string, b: string): string {
-  return [a, b].sort().join(SEP);
+/** Most companies one table can hold and still be read. */
+export const MAX_COMPARE = 8;
+
+/** Alphabetical order gives each set of companies exactly one URL. */
+export function compareSlug(...symbols: string[]): string {
+  return [...symbols].sort().join(SEP);
 }
 
-export function parseCompareSlug(raw: string): [string, string] | null {
+/** Two to eight different companies we cover, or null. */
+export function parseCompareSlug(raw: string): string[] | null {
   let slug = raw;
   try {
     slug = decodeURIComponent(raw);
@@ -17,12 +21,11 @@ export function parseCompareSlug(raw: string): [string, string] | null {
     return null;
   }
   const parts = slug.toUpperCase().split(SEP.toUpperCase());
-  if (parts.length !== 2 || parts[0] === parts[1]) return null;
-  const [a, b] = parts;
-  return known(a) && known(b) ? [a, b] : null;
+  if (parts.length < 2 || parts.length > MAX_COMPARE || new Set(parts).size !== parts.length) return null;
+  return parts.every(known) ? parts : null;
 }
 
-export const compareHref = (a: string, b: string) => `/compare/${encodeURIComponent(compareSlug(a, b))}`;
+export const compareHref = (...symbols: string[]) => `/compare/${encodeURIComponent(compareSlug(...symbols))}`;
 
 const PAIRS: [string, string][] = [
   ["TCS", "INFY"], ["HDFCBANK", "ICICIBANK"], ["SBIN", "BANKBARODA"], ["MARUTI", "M&M"],

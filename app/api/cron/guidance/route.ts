@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ingestRecentFilings } from "@/lib/guidance";
+import { refreshStakes } from "@/lib/stake-changes";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,6 +20,7 @@ export async function GET(req: Request) {
   const days = Number(url.searchParams.get("days") ?? "2");
   const limit = Number(url.searchParams.get("limit") ?? "50");
   const concurrency = Number(url.searchParams.get("concurrency") ?? "6");
-  const stats = await ingestRecentFilings({ days, limit, concurrency });
-  return NextResponse.json(stats);
+  // Large holders' notices are one more small request, and must not stop the filings.
+  const [stats, stakes] = await Promise.all([ingestRecentFilings({ days, limit, concurrency }), refreshStakes().catch(() => null)]);
+  return NextResponse.json({ ...stats, stakes });
 }

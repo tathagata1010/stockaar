@@ -107,7 +107,7 @@ export function UploadDropzone({ onImage, disabled, busy }: Props) {
       onDragLeave={() => setDrag(false)}
       onDrop={onDrop}
       className={cn(
-        "surface relative flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition",
+        "card relative flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition",
         drag ? "border-brand bg-brand/5" : "border-border",
         disabled && "opacity-50",
       )}

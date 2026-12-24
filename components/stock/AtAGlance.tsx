@@ -1,25 +1,36 @@
 import { Check, CircleAlert, Minus } from "lucide-react";
 import { atAGlance, type Visual } from "@/lib/at-a-glance";
-import { DotStrip, Meter, MiniBars, Spark, StepScale } from "@/components/ui/MiniCharts";
+import { middleOf, PairBars } from "@/components/charts/Compare";
+import { Meter, MiniBars, Spark, StepScale } from "@/components/ui/MiniCharts";
 import { getStatements } from "@/lib/statements";
 import { formatMoney } from "@/lib/utils";
 import { isLender } from "@/lib/company-metrics";
 import { changesOf, getConcalls } from "@/lib/concalls";
+import { getDocNotes } from "@/lib/doc-notes";
+import type { DocNote } from "@/lib/guidance/document";
 import { getFundamentals } from "@/lib/fundamentals";
+import { callHeldOn, getDocuments } from "@/lib/guidance";
 import type { SymbolEntry } from "@/lib/nse-symbols";
 import { peerGroup } from "@/lib/peer-group";
 import { getTechnicals } from "@/lib/technical-universe";
 import { getUniverse } from "@/lib/universe";
+import { demergedOn } from "@/lib/year-range";
 
 /** Six plain answers at the top of a stock page, each opening the section with the working. */
 export async function AtAGlance({ entry }: { entry: SymbolEntry }) {
-  const [f, universe, snap, calls, statements] = await Promise.all([
+  const [f, universe, snap, calls, statements, documents, demerged, notes] = await Promise.all([
     getFundamentals(entry.symbol, entry.exchange).catch(() => null),
     getUniverse(),
     getTechnicals(),
     getConcalls(),
     getStatements().catch(() => null),
+    getDocuments(entry.symbol).catch(() => []),
+    demergedOn(entry.symbol),
+    getDocNotes().catch(() => ({}) as Record<string, DocNote>),
   ]);
+  // The newest filing we have read, preferring one about results or plans.
+  const read = documents.filter((d) => notes[d.url]).sort((a, b) => b.at.localeCompare(a.at));
+  const told = read.find((d) => /guidance|expects?|target|results/i.test(notes[d.url].gist)) ?? read[0];
   const row = universe.find((r) => r.entry.symbol === entry.symbol);
   const group = peerGroup(entry.symbol, 4);
   const members = new Set(group?.members ?? []);
@@ -36,6 +47,8 @@ export async function AtAGlance({ entry }: { entry: SymbolEntry }) {
     outlook: row?.outlook,
     call,
     changes: call?.previousAt ? changesOf(call) : undefined,
+    callHeld: call ? null : callHeldOn(documents),
+    told: told ? { kind: notes[told.url].kind, at: told.at, gist: notes[told.url].gist } : null,
     lender: isLender(entry.sector),
     peers: group && group.level !== "sector" ? { pe: peerPe, group: group.name } : null,
     years: statements?.[entry.symbol],
@@ -48,18 +61,21 @@ export async function AtAGlance({ entry }: { entry: SymbolEntry }) {
       <p className="text-sm t-muted">
         {fine} of {answers.length} look fine{look ? `, ${look} worth a closer look` : ""}. Each answer comes from the figures further down; open one to see the working. Not advice.
       </p>
-      <ul className="mt-3 grid gap-x-10 border-t border-border md:grid-cols-2 xl:grid-cols-3">
+      {demerged && (
+        <p className="mt-2 max-w-3xl text-sm">
+          {entry.name} split off part of its business on {new Date(demerged).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}, and shareholders received shares in the new company. Growth in sales and profit compares today&rsquo;s smaller company with the larger one before it.
+        </p>
+      )}
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {answers.map((a) => (
-          <li key={a.question} className="border-b border-hairline">
-            <a href={a.href} className="group grid grid-cols-[20px_1fr] gap-x-2 py-3 hover:bg-bg-2">
-              <span className="pt-0.5">
-                {a.good === true ? <Check className="h-4 w-4 text-accent" aria-label="Good sign" /> : a.good === false ? <CircleAlert className="h-4 w-4 text-warning" aria-label="Worth a closer look" /> : <Minus className="h-4 w-4 text-muted" aria-label="Neither good nor bad" />}
+          <li key={a.question}>
+            <a href={a.href} className="card flex h-full flex-col p-4">
+              <span className="flex items-start justify-between gap-2">
+                <span className="text-sm font-semibold">{a.question}</span>
+                {a.good === true ? <Check className="h-5 w-5 shrink-0 rounded-full bg-accent/10 p-[3px] text-accent" aria-label="Good sign" /> : a.good === false ? <CircleAlert className="h-5 w-5 shrink-0 rounded-full bg-warning/10 p-[3px] text-warning" aria-label="Worth a closer look" /> : <Minus className="h-5 w-5 shrink-0 rounded-full bg-bg-2 p-[3px] text-muted" aria-label="Neither good nor bad" />}
               </span>
-              <div>
-                <div className="text-sm font-medium group-hover:underline">{a.question}</div>
-                <p className="mt-0.5 text-sm t-mid">{a.answer}</p>
-                {a.visual && <div className="mt-2.5"><Chart v={a.visual} /></div>}
-              </div>
+              <span className="mt-1.5 text-sm leading-snug t-mid">{a.answer}</span>
+              {a.visual && <span className="mt-auto block overflow-hidden pt-3"><Chart v={a.visual} /></span>}
             </a>
           </li>
         ))}
@@ -76,7 +92,7 @@ function Chart({ v }: { v: Visual }) {
     case "bars":
       return <MiniBars values={v.values} labels={v.labels} format={v.unit === "crore" ? (x) => formatMoney(x * 1e7) : (x) => `${per100(x)} per ₹100 of sales`} />;
     case "strip":
-      return <DotStrip values={v.values} mine={v.mine} format={(x) => `P/E ${times(x)}`} caption={`P/E ${times(Math.min(...v.values, v.mine))} to ${times(Math.max(...v.values, v.mine))}`} />;
+      return <PairBars mine={v.mine} typical={middleOf(v.values)} format={times} compact />;
     case "spark":
       return <Spark values={v.values} />;
     case "meter":

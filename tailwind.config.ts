@@ -30,6 +30,10 @@ export default {
         danger: "rgb(var(--danger) / <alpha-value>)",
         warning: "rgb(var(--warning) / <alpha-value>)",
         mark: "rgb(var(--mark) / <alpha-value>)",
+        d1: "rgb(var(--d-1) / <alpha-value>)",
+        d2: "rgb(var(--d-2) / <alpha-value>)",
+        d3: "rgb(var(--d-3) / <alpha-value>)",
+        d4: "rgb(var(--d-4) / <alpha-value>)",
         violet: "rgb(var(--violet) / <alpha-value>)",
       },
       borderRadius: {
@@ -51,7 +55,7 @@ export default {
         e4: "var(--e-4)",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "var(--font-deva)", "system-ui", "sans-serif"],
+        sans: ["var(--font-ext)", "var(--font-deva)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       transitionTimingFunction: {
         out: "cubic-bezier(.2, .8, .2, 1)",

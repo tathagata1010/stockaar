@@ -1,10 +1,12 @@
 // Orchestration: pull recent NSE filings → upsert filings rows → run extractor →
 // upsert guidance_signals. Idempotent on (source, source_id).
 
+import { cache } from "react";
+import { dayToRecheck, nseToRow } from "./rows";
 import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
 import { fetchNseFilings, ddmmyyyy, isLikelyNoise, type NseFiling } from "./nse";
 import { extractGuidance } from "./extract";
-import { fetchPdfText } from "./pdf";
+import { fetchPdfText, fetchTranscript, LETTER } from "./pdf";
 import { readOutlook } from "./transcripts";
 import { expectationsOf, readConcall } from "./concall";
 import { getConcalls, saveConcall } from "@/lib/concalls";
@@ -60,10 +62,11 @@ export async function ingestRecentFilings(opts: { days?: number; limit?: number;
   const now = new Date();
   const from = new Date(now.getTime() - days * 86_400_000);
 
-  const filings = await fetchNseFilings({
-    fromDate: ddmmyyyy(from),
-    toDate: ddmmyyyy(now),
-  });
+  const recheck = ddmmyyyy(dayToRecheck(now.getTime()));
+  const filings = (await Promise.all([
+    fetchNseFilings({ fromDate: ddmmyyyy(from), toDate: ddmmyyyy(now) }),
+    fetchNseFilings({ fromDate: recheck, toDate: recheck }),
+  ])).flat();
   stats.fetched = filings.length;
 
   // Upsert filings, returning rows that are newly pending (status='pending'
@@ -142,7 +145,12 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
   }
 
   let body = blurb;
-  if (pdfUrl && blurb.length < 400) {
+  let source = pdfUrl;
+  if (pdfUrl && /transcript/i.test(blurb)) {
+    // Often a one-page letter that links to the call on the company's own website.
+    const call = await fetchTranscript(pdfUrl, row.filed_at);
+    if (call && call.text.length > blurb.length) { body = call.text; source = call.url; }
+  } else if (pdfUrl && blurb.length < 400) {
     const pdfText = await fetchPdfText(pdfUrl);
     if (pdfText && pdfText.length > blurb.length) body = pdfText;
   }
@@ -150,9 +158,9 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
   // A call is summarised in full and compared with the one before; other long filings
   // only give their expectations; short ones use the original extractor.
   let signals: Awaited<ReturnType<typeof extractGuidance>>;
-  if (body.length > 6000 && /transcript/i.test(blurb) && row.symbol && pdfUrl) {
+  if (body.length > LETTER && /transcript/i.test(blurb) && row.symbol && source) {
     const before = (await getConcalls())[row.symbol];
-    const call = await readConcall({ company: row.company_name ?? row.symbol, text: body, kind: "call", at: row.filed_at, url: pdfUrl, previous: before && before.at < row.filed_at ? expectationsOf(before) : [], previousAt: before && before.at < row.filed_at ? before.at : undefined });
+    const call = await readConcall({ company: row.company_name ?? row.symbol, text: body, kind: "call", at: row.filed_at, url: source, previous: before && before.at < row.filed_at ? expectationsOf(before) : [], previousAt: before && before.at < row.filed_at ? before.at : undefined });
     if (call?.headline.length) await saveConcall(row.symbol, call);
     signals = call ? expectationsOf(call).map((i) => ({ ...i, metric: i.metric as never, direction: i.direction as never, confidence: i.value_text ? 1 : 0.5 })) : null;
   } else {
@@ -199,26 +207,7 @@ async function processFiling(admin: SupabaseClient, row: PendingRow, stats: Inge
 }
 
 /** Notices that a meeting will happen, or where its recording is. Nothing to read in them. */
-const ROUTINE = /schedule of|link of recording|audio recording|intimation of|copy of newspaper/i;
 
-function nseToRow(f: NseFiling) {
-  return {
-    source: "NSE" as const,
-    source_id: f.sourceId,
-    symbol: f.symbol,
-    bse_scrip_code: null,
-    company_name: f.companyName,
-    category: f.category,
-    headline: f.headline,
-    filed_at: f.filedAt,
-    pdf_url: f.pdfUrl,
-    // Stash the announcement summary as initial text. PDF text extraction is a
-    // phase-3 worker that will fill text_body for filings where the PDF would
-    // yield richer guidance than the summary blurb.
-    text_body: f.body,
-    status: ROUTINE.test(f.body) ? ("skipped" as const) : ("pending" as const),
-  };
-}
 
 // Read-side: latest signals for the global feed.
 export async function getRecentGuidance({
@@ -264,7 +253,7 @@ const DOCUMENTS: [RegExp, string][] = [
 ];
 
 /** Transcripts, recordings, presentations and press releases for one company, newest first. */
-export async function getDocuments(symbol: string, limit = 10): Promise<FilingDocument[]> {
+export const getDocuments = cache(async (symbol: string, limit = 10): Promise<FilingDocument[]> => {
   const admin = adminClient();
   if (!admin) return [];
   const { data, error } = await admin.from("filings").select("headline, text_body, pdf_url, filed_at").eq("symbol", symbol).not("pdf_url", "is", null).order("filed_at", { ascending: false }).limit(80);
@@ -284,4 +273,12 @@ export async function getDocuments(symbol: string, limit = 10): Promise<FilingDo
     const about = kind === "Press release" ? body.match(/titled\s+["“]+(.{8,90}?)["”]/i)?.[1] ?? body.match(/titled\s+["“]+(.{8,90})/i)?.[1] : null;
     return [{ title: about ? `${kind}: ${about}` : kind, url: f.pdf_url, at: f.filed_at }];
   }).slice(0, limit);
+});
+
+export type CallHeld = { at: string; transcript: boolean };
+
+/** The newest earnings call filing, for a company whose call we have not summarised. */
+export function callHeldOn(documents: FilingDocument[]): CallHeld | null {
+  const newest = documents.filter((d) => /^Call (transcript|recording)/.test(d.title)).sort((a, b) => b.at.localeCompare(a.at))[0];
+  return newest ? { at: newest.at, transcript: newest.title.startsWith("Call transcript") } : null;
 }

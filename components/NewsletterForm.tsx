@@ -66,7 +66,7 @@ export function NewsletterForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@email.com"
-            className="w-full rounded-lg border border-border bg-bg/60 py-3 pl-9 pr-4 text-sm outline-none focus:border-brand disabled:opacity-60"
+            className="w-full card bg-bg/60 py-3 pl-9 pr-4 text-sm outline-none focus:border-brand disabled:opacity-60"
           />
         </div>
         <button

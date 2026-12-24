@@ -1,13 +1,25 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Devanagari } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { APP_TAGLINE, BRAND_ASCII as APP_NAME, APP_NAME as BRAND_STYLED } from "@/lib/constants";
+import { StockPeek } from "@/components/StockPeek";
+import { motionScript } from "@/lib/motion-script";
 import { siteUrl } from "@/lib/seo";
 
-// Plex has tabular figures by default and a matching Devanagari cut for the wordmark.
-const sans = IBM_Plex_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
-const deva = IBM_Plex_Sans_Devanagari({ subsets: ["devanagari"], weight: ["400", "600"], variable: "--font-deva", display: "swap" });
+// Plex has tabular figures by default and a matching Devanagari cut for the wordmark. The files
+// are kept here because a build that asks Google for them fails whenever Google changes its addresses.
+const sans = localFont({ src: "./fonts/plex-sans.woff2", weight: "400 700", variable: "--font-sans", display: "swap" });
+/** Rarer letters and signs, ₹ among them. */
+const ext = localFont({
+  src: "./fonts/plex-sans-ext.woff2", weight: "400 700", variable: "--font-ext", display: "swap", adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+const deva = localFont({
+  src: [{ path: "./fonts/plex-devanagari-400.woff2", weight: "400" }, { path: "./fonts/plex-devanagari-600.woff2", weight: "600" }],
+  variable: "--font-deva", display: "swap", adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A" }],
+});
 
 const SITE_URL = siteUrl();
 const DESCRIPTION =
@@ -74,6 +86,10 @@ const noFlashScript = `
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
+  try {
+    var u = JSON.parse(localStorage.getItem('stockaar:time:v1') || '{}');
+    for (var k in u) if (u[k].s * Math.pow(0.5, (Date.now() - u[k].at) / 12096e5) >= 60) document.documentElement.setAttribute('data-known', '');
+  } catch (e) {}
 })();
 `.trim();
 
@@ -102,9 +118,10 @@ const websiteJsonLdStr = JSON.stringify({
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${sans.variable} ${deva.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${sans.variable} ${ext.variable} ${deva.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
+        <script dangerouslySetInnerHTML={{ __html: motionScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: organizationJsonLdStr }}
@@ -116,6 +133,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         {children}
+        <StockPeek />
         {process.env.VERCEL && <Analytics />}
       </body>
     </html>

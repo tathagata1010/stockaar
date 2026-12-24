@@ -5,7 +5,7 @@ import { CompactShareholding } from "./CompactShareholding";
 import { GuidanceCard } from "./GuidanceCard";
 
 function RailSkeleton() {
-  return <div className="h-32 animate-pulse rounded-2xl border border-border bg-card/50" />;
+  return <div className="h-32 animate-pulse card " />;
 }
 
 export function StockRightRail({

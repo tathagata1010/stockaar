@@ -1,9 +1,10 @@
 import { Check, X } from "lucide-react";
+import { Panel } from "@/components/ui/Panel";
 import type { HealthTest } from "@/lib/company-metrics";
 import type { YearFigures } from "@/lib/statements";
 import { cn } from "@/lib/utils";
 
-const yearName = (y: string) => (y.endsWith("-03") ? `FY${y.slice(2, 4)}` : new Date(`${y}-01`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }));
+export const yearName = (y: string) => (y.endsWith("-03") ? `FY${y.slice(2, 4)}` : new Date(`${y}-01`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }));
 
 type Line = { label: string; get: (y: YearFigures) => number | undefined; strong?: boolean; percent?: boolean; unit?: "days" | "times" };
 const part = (a: number | undefined, b: number | undefined) => (a !== undefined && b ? (a / b) * 100 : undefined);
@@ -47,38 +48,23 @@ const TABLES: { title: string; lines: Line[] }[] = [
 const figure = (v: number | undefined, percent?: boolean, unit?: Line["unit"]) =>
   v === undefined || !Number.isFinite(v) ? "—" : percent ? `${v.toFixed(1)}%` : unit === "days" ? String(Math.round(v)) : unit === "times" ? (v > 999 ? "No interest to speak of" : `${v.toFixed(1)}x`) : Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-IN");
 
-/** The full statements, folded away so the charts above stay the first thing people see. */
-export function StatementTables({ years }: { years: YearFigures[] }) {
-  if (years.length < 2) return null;
+/** One statement in full, in ₹ crore. */
+export function StatementTable({ title, years }: { title: "Profit and loss" | "Balance sheet" | "Ratios" | "Cash flow"; years: YearFigures[] }) {
+  const lines = TABLES.find((t) => t.title === title)!.lines.filter((l) => years.some((y) => l.get(y) !== undefined));
+  if (!lines.length) return null;
   return (
-    <div>
-      <h3 className="t-h3">The full statements</h3>
-      <p className="mt-0.5 text-sm t-muted">In ₹ crore, by financial year</p>
-      <div className="mt-3 border-t border-border">
-        {TABLES.map((t, i) => {
-          const lines = t.lines.filter((l) => years.some((y) => l.get(y) !== undefined));
-          return lines.length > 0 && (
-            <details key={t.title} open={i === 0} className="group border-b border-hairline">
-              <summary className="cursor-pointer py-3 text-sm font-medium hover:underline">{t.title}</summary>
-              <div className="overflow-x-auto pb-4">
-                <table className="data-table">
-                  <thead><tr><th>{t.title}</th>{years.map((y) => <th key={y.y} className="num">{yearName(y.y)}</th>)}<th className="num">Trend</th></tr></thead>
-                  <tbody>
-                    {lines.map((l) => (
-                      <tr key={l.label}>
-                        <td className={cn("whitespace-nowrap", l.strong && "font-medium")}>{l.label}</td>
-                        {years.map((y) => { const v = l.get(y); return <td key={y.y} className={cn("num", l.strong && "font-medium", v !== undefined && v < 0 && "text-danger")}>{figure(v, l.percent, l.unit)}</td>; })}
-                        <td className="num"><Trend values={years.map((y) => l.get(y))} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          );
-        })}
-      </div>
-    </div>
+    <table className="data-table">
+      <thead><tr><th>{title === "Ratios" ? title : "₹ crore"}</th>{years.map((y) => <th key={y.y}>{yearName(y.y)}</th>)}<th>Trend</th></tr></thead>
+      <tbody>
+        {lines.map((l) => (
+          <tr key={l.label}>
+            <td className={cn("whitespace-nowrap", l.strong && "font-medium")}>{l.label}</td>
+            {years.map((y) => { const v = l.get(y); return <td key={y.y} className={cn(l.strong && "font-medium", v !== undefined && v < 0 && "text-danger")}>{figure(v, l.percent, l.unit)}</td>; })}
+            <td><Trend values={years.map((y) => l.get(y))} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -93,7 +79,7 @@ function Trend({ values }: { values: (number | undefined)[] }) {
       {values.map((v, i) => {
         if (v === undefined || !Number.isFinite(v)) return null;
         const bh = Math.max(1.5, (Math.abs(v) / top) * h);
-        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={1} className={v < 0 ? "fill-danger" : i === values.length - 1 ? "fill-brand" : "fill-border-strong"} />;
+        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={1} className={v < 0 ? "col-in fill-danger" : i === values.length - 1 ? "col-in fill-brand" : "col-in fill-border-strong"} style={{ ["--i" as string]: i }} />;
       })}
     </svg>
   );
@@ -103,17 +89,16 @@ function Trend({ values }: { values: (number | undefined)[] }) {
 export function HealthScore({ tests }: { tests: HealthTest[] }) {
   const passed = tests.filter((t) => t.pass).length;
   return (
-    <div>
-      <h3 className="t-h3">Is it healthier than last year? {passed} of 9</h3>
-      <p className="mt-0.5 text-sm t-muted">Nine yes-or-no questions known as the Piotroski score. Seven or more is considered strong, three or fewer weak.</p>
-      <ul className="mt-3 grid gap-x-12 border-t border-border md:grid-cols-2">
+    <Panel title={`Is it healthier than last year? ${passed} of 9`} lead="Nine yes-or-no questions, known as the Piotroski score. Seven or more is strong, three or fewer weak.">
+      <div className="flex gap-1" role="img" aria-label={`${passed} of 9 passed`}>{tests.map((_, i) => <span key={i} className={cn("h-2 flex-1 rounded-full", i < passed ? "bg-d3" : "bg-bg-2")} />)}</div>
+      <ul className="mt-3">
         {tests.map((t) => (
-          <li key={t.question} className="flex items-start gap-2.5 border-b border-hairline py-2.5 text-sm">
-            {t.pass ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-label="Yes" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-label="No" />}
-            <span className="min-w-0"><span className="font-medium">{t.question}</span><span className="block t-muted">{t.detail}</span></span>
+          <li key={t.question} className="flex items-start gap-2.5 border-b border-hairline py-2 text-sm last:border-0">
+            {t.pass ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-label="Yes" /> : <X className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-label="No" />}
+            <span className="min-w-0"><span className="font-medium">{t.question}</span> <span className="t-muted">{t.detail}</span></span>
           </li>
         ))}
       </ul>
-    </div>
+    </Panel>
   );
 }

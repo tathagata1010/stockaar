@@ -1,5 +1,5 @@
 import { FileText } from "lucide-react";
-import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
 
@@ -22,7 +22,7 @@ export default function TermsPage() {
         </p>
       </section>
 
-      <article className="surface p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:num-display [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-fg [&_h2]:mt-2">
+      <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2">
         <p>
           These Terms of Service (&quot;Terms&quot;) govern your access to and
           use of {APP_NAME} (&quot;Service&quot;), a stock-market analytics

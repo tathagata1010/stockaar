@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { StockLogo } from "@/components/StockLogo";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
 import { getRecentBlockDeals } from "@/lib/inst-flows";
 import type { Deal } from "@/lib/inst-flows";
@@ -19,7 +20,7 @@ export const revalidate = 300;
 
 export const metadata = {
   title: "Unusual Activity in NSE Stocks: Volume Spikes and Sharp Moves",
-  description: "Unusual moves on NSE and BSE today: volume spikes, gap-ups, gap-downs, 52-week highs and lows. Catch market anomalies in real time.",
+  description: "Unusual moves on NSE and BSE today: volume spikes, gap-ups, gap-downs, 52-week highs and lows. Refreshed through the day.",
   alternates: { canonical: "/anomalies" },
   keywords: ["volume spike stocks", "52 week high NSE", "stock anomalies India", "unusual stock activity"],
 };
@@ -75,10 +76,10 @@ export default function AnomaliesPage(props: { searchParams: Promise<{ q?: strin
 function AnomaliesShell() {
   return (
     <main className="space-y-6">
-      <div className="h-64 shimmer rounded-2xl" />
+      <div className="h-64 shimmer rounded-lg" />
       <div className="space-y-6">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-72 shimmer rounded-2xl" />
+          <div key={i} className="h-72 shimmer rounded-lg" />
         ))}
       </div>
     </main>
@@ -126,14 +127,14 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
   return (
     <main>
       <StickyScrollLayout hero={hero} sections={sections}>
-        <Section id="gap-up" title="Up more than 3%" rows={gapUps} empty={query ? `No gap-ups matching “${query}”.` : "No gap-ups today."} />
-        <Section id="gap-down" title="Down more than 3%" rows={gapDowns} empty={query ? `No gap-downs matching “${query}”.` : "No gap-downs today."} />
-        <Section id="new-high" title="At or near a one-year high" rows={newHighs} empty={query ? `No 52W highs matching “${query}”.` : "No new 52-week highs today."} />
-        <Section id="new-low" title="At or near a one-year low" rows={newLows} empty={query ? `No 52W lows matching “${query}”.` : "No new 52-week lows today."} />
+        <Section id="gap-up" title="Up more than 3%" rows={gapUps} empty={query ? `Nothing up over 3% matches “${query}”.` : "Nothing is up more than 3% today."} />
+        <Section id="gap-down" title="Down more than 3%" rows={gapDowns} empty={query ? `Nothing down over 3% matches “${query}”.` : "Nothing is down more than 3% today."} />
+        <Section id="new-high" title="At or near a one-year high" rows={newHighs} empty={query ? `No one-year highs match “${query}”.` : "No new 52-week highs today."} />
+        <Section id="new-low" title="At or near a one-year low" rows={newLows} empty={query ? `No one-year lows match “${query}”.` : "No new 52-week lows today."} />
         <Section id="earnings" title="Results within 7 days" rows={earnings} empty={query ? `No upcoming earnings matching “${query}”.` : "No earnings announcements in the next 7 days."} />
         <BlockDealsSection deals={filteredDeals} query={query} />
       </StickyScrollLayout>
-      <PageFooter kind="market" page="anomalies" />
+      <PageFooter page="anomalies" />
     </main>
   );
 }
@@ -141,7 +142,7 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
 function Section({ id, title, rows, empty }: { id: string; title: string; rows: AnomalyRow[]; empty: string }) {
   return (
     <StickySection id={id}>
-      <h2 className="mb-3 text-lg font-semibold">{title} <span className="ml-1 t-caption t-muted t-num">({rows.length})</span></h2>
+      <h2 className="mb-3 t-h2">{title} <span className="ml-1 text-sm font-normal t-muted">{rows.length}</span></h2>
       <LazyMount minHeight={300}>
         <StockGrid rows={rows.map(slimRow)} emptyText={empty} />
       </LazyMount>
@@ -149,69 +150,31 @@ function Section({ id, title, rows, empty }: { id: string; title: string; rows: 
   );
 }
 
-const CAT_TONE: Record<Deal["category"], string> = {
-  FII: "bg-brand/15 text-brand ring-brand/30",
-  DII: "bg-accent/15 text-accent ring-accent/30",
-  OTHER: "bg-bg-2 t-muted ring-hairline",
-};
-
 function BlockDealsSection({ deals, query }: { deals: Deal[]; query: string }) {
   return (
     <StickySection id="block-deals">
-      <h2 className="mb-3 text-lg font-semibold">
-        Block Deals <span className="ml-1 t-caption t-muted t-num">({deals.length})</span>
-      </h2>
+      <h2 className="t-h2">Block deals <span className="ml-1 text-sm font-normal t-muted">{deals.length}</span></h2>
+      <p className="mb-3 mt-0.5 text-sm t-muted">Large trades agreed between two parties, as reported by NSE</p>
       {deals.length === 0 ? (
-        <p className="t-body t-muted">
-          {query ? `No block deals matching “${query}”.` : "No block deals reported in the most recent NSE archive."}
-        </p>
+        <p className="text-sm t-muted">{query ? `No block deals match “${query}”.` : "NSE reported no block deals for the latest session."}</p>
       ) : (
-        <div className="surface overflow-hidden p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-hairline bg-bg/40 t-label">
-                <tr>
-                  <th className="px-3 py-2.5">Date</th>
-                  <th className="px-3 py-2.5">Symbol</th>
-                  <th className="px-3 py-2.5">Client</th>
-                  <th className="px-3 py-2.5">Side</th>
-                  <th className="px-3 py-2.5 text-right">Qty</th>
-                  <th className="px-3 py-2.5 text-right">Price</th>
-                  <th className="px-3 py-2.5 text-right">Value</th>
+        <div className="overflow-x-auto card">
+          <table className="data-table">
+            <thead><tr><th>Stock</th><th className="!text-left">Who</th><th className="!text-left">Did what</th><th>Worth</th><th>Shares</th><th>Price</th><th>Date</th></tr></thead>
+            <tbody>
+              {deals.map((d, i) => (
+                <tr key={`${d.date}-${d.symbol}-${d.client}-${d.side}-${i}`}>
+                  <td><Link prefetch={false} href={`/stock/${encodeURIComponent(d.symbol)}`} className="flex items-center gap-2.5 font-medium hover:underline"><StockLogo symbol={d.symbol} size="xs" />{d.symbol}</Link></td>
+                  <td className="max-w-[300px] truncate !text-left" title={d.client}>{d.client}{d.category !== "OTHER" && <span className="chip ml-2">{d.category === "FII" ? "Foreign" : "Indian fund"}</span>}</td>
+                  <td className={`!text-left font-medium ${d.side === "BUY" ? "text-accent" : "text-danger"}`}>{d.side === "BUY" ? "Bought" : "Sold"}</td>
+                  <td className="font-medium">{formatCompactINR(d.value)}</td>
+                  <td>{d.qty.toLocaleString("en-IN")}</td>
+                  <td>{d.price.toFixed(2)}</td>
+                  <td className="t-muted">{d.date}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {deals.map((d, i) => (
-                  <tr key={`${d.date}-${d.symbol}-${d.client}-${d.side}-${i}`} className="border-b border-hairline last:border-0 hover:bg-bg/40">
-                    <td className="px-3 py-2 text-xs t-muted t-num">{d.date}</td>
-                    <td className="px-3 py-2">
-                      <Link href={`/stock/${d.symbol}`} className="font-semibold text-fg hover:text-brand">
-                        {d.symbol}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate max-w-[280px] text-xs text-fg">{d.client}</span>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ring-1 ${CAT_TONE[d.category]}`}>
-                          {d.category}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
-                        d.side === "BUY" ? "bg-accent/15 text-accent" : "bg-danger/15 text-danger"
-                      }`}>
-                        {d.side}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right text-xs t-num">{d.qty.toLocaleString("en-IN")}</td>
-                    <td className="px-3 py-2 text-right text-xs t-num">{d.price.toFixed(2)}</td>
-                    <td className="px-3 py-2 text-right text-xs font-semibold t-num">{formatCompactINR(d.value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </StickySection>

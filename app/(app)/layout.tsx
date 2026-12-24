@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { UseTracker } from "@/components/desk/UseTracker";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { NavProgress } from "@/components/NavProgress";
@@ -20,6 +21,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Footer />
       <Toaster />
       <AgentFab />
+      <UseTracker />
     </div>
   );
 }

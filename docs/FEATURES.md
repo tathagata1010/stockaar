@@ -6,32 +6,55 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 
 | Page | What it does | Main code |
 | --- | --- | --- |
-| `/scans`, `/scans/[id]` | 44 ready-made lists, each with its rule. Price scans also show a track record and who is new this week | `lib/scans.ts`, `lib/price-rules.ts`, `lib/track-record.ts` |
+| `/scans`, `/scans/[id]` | 50 ready-made lists, each with its rule. Price scans also show a track record and who is new this week | `lib/scans.ts`, `lib/price-rules.ts`, `lib/track-record.ts` |
 | `/scans/match` | Every scan one stock passes, and stocks ranked by matches | `lib/scans.ts` |
 | `/screener` | 46 filters, themes, management outlook, typed search in English, Hindi or Hinglish, saved scans | `lib/screen.ts`, `lib/ask-scan.ts` |
 | `/screener?rule=` | Write a rule by hand, or paste one from Screener.in | `lib/formula.ts` |
 | `/themes`, `/themes/[id]` | 33 themes and 7 business groups, from defence to Tata, against the Nifty | `lib/themes.ts`, `lib/theme-data.ts` |
 | `/map` | Every large company as a box, coloured by return or strength | `lib/treemap.ts` |
 | `/hot-stocks`, `/anomalies`, `/trending` | Movers, unusual activity, stocks people are discussing | `lib/market.ts`, `lib/reddit-buzz.ts` |
-| `/stocks`, `/compare/[pair]` | A to Z list, two companies side by side | `lib/compare.ts` |
+| `/stocks` | A to Z list | `lib/nse-symbols.ts` |
+| `/compare/[pair]` | Two to eight companies side by side (`A-vs-B-vs-C`): price, growth, quality, safety and the business, with the strongest on each line marked and the differences in words | `lib/compare.ts`, `lib/compare-table.ts` |
+| `/investors`, `/investors/[slug]` | Search any shareholder named in the filings, and see everything they hold, what it is worth and what changed in a quarter. Also which promoters bought or sold their own shares on the exchange | `lib/owners.ts`, `lib/investors.ts`, `lib/stake-changes.ts` |
 
 ## Understand the market
 
 | Page | What it does | Main code |
 | --- | --- | --- |
-| `/dashboard` | Indices, scans and movers today | `lib/market.ts` |
+| `/` | Every company as a dot; tap a question and the ones that pass gather in the middle. Someone who has been here before gets their daily cards and most-used tool first | `lib/field.ts`, `components/home/MarketField.tsx`, `components/desk/` |
+| `/dashboard` | Indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `components/desk/` |
 | `/market` | Breadth over the past year: how many stocks are behind the index | `lib/technical-universe.ts` |
 | `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |
-| `/sectors`, `/indices/[slug]` | Industry and index pages | `lib/market.ts` |
+| `/sectors`, `/indices`, `/indices/[slug]` | Industry pages, and every NSE index with its own past, the stocks in it and the ETFs that track it | `lib/market.ts`, `lib/market-days.ts` |
+| `/rotation` | Which sectors and themes are ahead of the market and which way each is heading, with what came next in the past | `lib/index-days.ts`, `lib/market-view.ts` |
+| `/valuation` | Each index's P/E against its own past | `lib/index-days.ts` |
+| `/mood` | How fearful or greedy prices are, 0 to 100, with what came next | `lib/index-days.ts` |
+| `/volume` | Stocks that traded far more than usual on any day of the past year, and how much of it was kept | `lib/stock-days.ts` |
+| `/etfs` | Every ETF on NSE: how easy it is to sell and how closely it followed its index | `lib/etfs.ts` |
 | `/results` | Latest quarter against a year ago, for every company | `lib/fundamentals.ts` |
 | `/announcements` | NSE filings sorted by kind, without routine notices | `lib/announcements.ts` |
 | `/concalls` | Every latest earnings call in three lines, with tone, result grade, targets raised or cut, and search across what was said | `lib/concalls.ts`, `lib/guidance/concall.ts` |
 | `/guidance` | Whose management is upbeat or careful, with exact quotes | `lib/outlook.ts`, `lib/guidance/transcripts.ts` |
+| `/materials` | Oil, the dollar, metals, cotton, palm oil and sugar in rupees, with the companies that pay for each and those that earn from it | `lib/materials.ts` |
 | `/calendar`, `/news` | Result dates and IPOs, headlines | `lib/news.ts` |
 
 ## One stock: `/stock/[symbol]`
 
+Ten tabs, one shown at a time: Overview, Price, Management, Results, Checks, Value, Peers, Owners, News, About.
+
 Chart, strength and trend, what is going well and what is worth a closer look, quick checks, the latest earnings call (three lines, what happened, what they expect against the call before, growth drivers, admitted problems, questions they did not answer, each line opening to the exact words), the results in plain words (quarter, year, three years, cash, debt, by fixed rules), results by quarter and year, nine-question health score (Piotroski), full statements and ratios by year with a four-year trend on each line, the growth its price assumes, P/E at each year end against today, what management expects, press releases and presentations summarised in plain words with each point opening to the lines it came from, how it compares with a typical company in the same industry (NSE's classification, never an unrelated sector) and a table of those peers, announcements, news, AI summary (login), returns against the Nifty, scores, fundamentals, owners, dividends and splits, analysts, about, what changed since you last looked (kept in the browser), recently viewed stocks, and next steps that compare it with its closest rivals.
+
+From the companies' own filings with NSE:
+
+| Section | What it shows | Main code |
+| --- | --- | --- |
+| Where the money comes from | Each business the company reports: share of sales, growth and what it keeps per ₹100, with the story in words | `lib/segments.ts`, `lib/filed-results.ts` |
+| Prices that affect it | The world prices behind its costs or income, and which way each is pushing | `lib/materials.ts` |
+| Results | Quarters as filed, in place of Yahoo's, and up to nine years of sales and profit with growth over 3, 5 and 8 years | `lib/filed-results.ts`, `lib/statements.ts` |
+| Things in the accounts to ask about | Ten accounting checks, each with the company's figures, the reason and the rule | `lib/red-flags.ts` |
+| Largest outsiders and promoters | Everyone named in the last ownership filing, linked to what else they own | `lib/owners.ts` |
+| Large holders buying and selling | Notices by promoters and holders of 5% or more, days after the trade, with how the shares changed hands | `lib/stake-changes.ts` |
+| Annual reports | NSE's copies, ten years back | `lib/annual-reports.ts` |
 
 ## Tools
 
@@ -49,8 +72,12 @@ Everything is free while Pro is being prepared. Planned Pro (₹299 a month, ₹
 
 ## Not covered, because it needs paid data
 
-Live concalls, monthly mutual fund holdings, ten-year statements (the free feed has four years), intraday data without delay, and BSE-only companies.
+Live concalls, monthly mutual fund holdings, full balance sheets older than four years (sales and profit go back to FY18 from the filings), intraday data without delay, and BSE-only companies.
+
+Credit ratings: NSE's feed covers mostly unlisted borrowers, so it is not used.
 
 ## Required everywhere
+
+Every page ends with the same piece (`components/NextSteps.tsx`): what to open next with its reading today, the company in hand, and the five steps Market, Find, Read, Weigh and Follow with this page marked. A stock page shows where else that company turns up (`components/stock/Everywhere.tsx`). Resting the mouse on any company's name opens a small card with its year and a few figures (`components/StockPeek.tsx`, `/api/stocks/[symbol]/peek`).
 
 Every market page shows *"For informational purposes only. Not investment advice."* through `<PageFooter />` or `<Disclaimer />`.

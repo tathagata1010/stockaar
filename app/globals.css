@@ -5,21 +5,25 @@
 /* Design rules
    - Content sits on the page. A box means "this is one object", not decoration.
    - Ink is the only action colour. Green and red mean price direction, nothing else.
-   - Marigold (--mark) appears in the wordmark and the current-page marker only.
-   - No gradients, glows, entrance animation or uppercase labels. */
+   - Marigold (--mark) appears in the wordmark, the current-page marker and as "you are here" on a chart.
+   - The tints (--t-*) are for icon tiles and small drawings only, never for data.
+   - Data has its own four colours (--d-1 to --d-4), used in that order. They pass the colour-blind
+     and contrast checks on both themes; do not swap one without checking again.
+   - One card answers one question: a title, one line saying what it shows, the drawing, a small note.
+   - White cards on warm paper. No gradients, glows or uppercase labels. Motion has its own section below. */
 :root,
 [data-theme="light"] {
-  --bg: 255 255 255;
-  --bg-2: 245 246 248;
+  --bg: 249 248 245;
+  --bg-2: 241 240 236;
   --card: 255 255 255;
-  --card-2: 250 250 251;
+  --card-2: 251 251 249;
   --surface-1: 255 255 255;
-  --surface-2: 248 249 250;
+  --surface-2: 250 249 246;
   --surface-3: 255 255 255;
-  --border: 226 229 234;
-  --border-strong: 200 205 213;
-  --hairline: 232 234 238;
-  --hairline-strong: 208 212 219;
+  --border: 229 227 220;
+  --border-strong: 203 200 191;
+  --hairline: 237 235 230;
+  --hairline-strong: 212 209 201;
   --fg: 18 22 30;
   --muted: 94 102 116;
   --text-hi: 18 22 30;
@@ -34,12 +38,21 @@
   --danger: 196 38 46;
   --warning: 158 92 0;
   --violet: 24 38 66;
+  --t-sun: 176 104 0;
+  --t-sky: 44 88 178;
+  --t-sea: 10 112 122;
+  --t-plum: 134 66 138;
+  --t-clay: 178 76 44;
+  --d-1: 47 98 196;
+  --d-2: 204 98 40;
+  --d-3: 10 143 124;
+  --d-4: 138 91 181;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
   --bg: 16 18 22;
-  --bg-2: 24 27 33;
+  --bg-2: 37 41 50;
   --card: 21 24 29;
   --card-2: 25 28 34;
   --surface-1: 21 24 29;
@@ -63,17 +76,27 @@
   --danger: 242 108 112;
   --warning: 232 172 72;
   --violet: 222 229 242;
+  --t-sun: 245 184 72;
+  --t-sky: 132 172 248;
+  --t-sea: 88 200 208;
+  --t-plum: 214 150 218;
+  --t-clay: 242 150 118;
+  --d-1: 90 140 232;
+  --d-2: 217 113 60;
+  --d-3: 26 158 139;
+  --d-4: 166 120 208;
   color-scheme: dark;
 }
 
 :root {
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-xl: 8px;
-  --r-2xl: 8px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 16px;
+  --r-2xl: 18px;
   --r-pill: 9999px;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-draw: cubic-bezier(.35, .8, .2, 1);
   --dur-fast: 120ms;
   --dur-base: 160ms;
   --dur-slow: 240ms;
@@ -94,7 +117,7 @@ html, body {
 }
 html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; }
 body {
-  font-family: var(--font-sans), var(--font-deva), system-ui, sans-serif;
+  font-family: var(--font-ext), var(--font-deva), var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
 }
@@ -108,7 +131,7 @@ textarea:focus-visible, select:focus-visible, summary:focus-visible {
 
 /* ---------- Type ---------- */
 .t-display { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
-.t-hero { font-size: clamp(1.375rem, 2.2vw, 1.625rem); line-height: 1.25; letter-spacing: -0.015em; font-weight: 600; }
+.t-hero { font-size: clamp(1.5rem, 2.6vw, 1.875rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
 .t-h1 { font-size: 1.125rem; line-height: 1.5rem; letter-spacing: -0.01em; font-weight: 600; }
 .t-h2 { font-size: 1.125rem; line-height: 1.5rem; letter-spacing: -0.01em; font-weight: 600; }
 .t-h3 { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; }
@@ -121,10 +144,85 @@ textarea:focus-visible, select:focus-visible, summary:focus-visible {
 .t-num, .t-num-lg, .num-display, .tabular-nums { font-variant-numeric: tabular-nums; }
 
 /* ---------- Page structure ---------- */
-.page-head { padding: 0.25rem 0 1.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgb(var(--hairline)); }
+.page-head { padding: 0.25rem 0 0; margin-bottom: 1.5rem; }
 .page-head p { max-width: 68ch; }
 
 /* ---------- Surfaces ---------- */
+@layer components {
+  /* In a layer, so a utility such as bg-bg-2 beside it still wins. */
+  .card { background: rgb(var(--card)); border: 1px solid rgb(var(--border)); border-radius: var(--r-lg); }
+  a.card, .card-link { transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+  a.card:hover, .card-link:hover { border-color: rgb(var(--border-strong)); }
+}
+/* Cards in a row that swipes sideways on a phone, so that they do not stack into a long page. */
+@media (max-width: 639px) {
+  .swipe { position: relative; display: flex !important; gap: 0.75rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
+  .swipe > * { flex: 0 0 78%; min-width: 0; scroll-snap-align: start; }
+}
+/* A label kept for screen readers is placed "absolute", so a row that scrolls must hold it, or it widens the page. */
+@layer base { .overflow-x-auto { position: relative; } }
+/* A flick here turns the page's own sections, not the browser's history. */
+html:has([data-way]), html:has(dialog[open]) { overscroll-behavior-x: none; }
+/* The home page greets someone who has settled in differently. app/layout.tsx sets data-known before the first paint. */
+[data-known] .for-new, :root:not([data-known]) .for-known { display: none !important; }
+
+/* ---------- Charts draw themselves ----------
+   One small set for every chart, so the same thing always moves the same way and shows how to read it:
+   a bar grows from its zero line, a line runs in the direction of time, a needle swings from its low end.
+   Each plays once, when it is reached (lib/motion-script.ts). --i staggers neighbours: 0, 1, 2 and so on. */
+.bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in {
+  animation: draw-x 900ms var(--ease-draw) calc(min(var(--i, 0), 14) * 45ms) backwards;
+}
+.bar-in { transform-origin: left; }
+.bar-in.from-right { transform-origin: right; }
+.col-in { transform-origin: bottom; animation-name: draw-y; }
+.col-in.from-top { transform-origin: top; }
+.line-in, .lines-in .recharts-line, .lines-in .recharts-area { animation-name: draw-line; animation-duration: 1100ms; animation-timing-function: cubic-bezier(.45, .05, .25, 1); }
+.dot-in { transform-origin: center; animation-name: draw-dot; animation-duration: 320ms; animation-delay: calc(850ms + min(var(--i, 0), 14) * 45ms); }
+.slide-in { animation-name: draw-slide; }
+.needle-in { animation-name: draw-needle; animation-duration: 1000ms; }
+.arc-in { animation-name: draw-arc; animation-duration: 900ms; }
+.tile-in { animation-name: draw-tile; animation-duration: 420ms; }
+.num-in { animation-name: draw-num; animation-duration: 420ms; }
+svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
+@keyframes draw-x { from { transform: scaleX(0); } }
+@keyframes draw-y { from { transform: scaleY(0); } }
+@keyframes draw-line { from { clip-path: inset(-25% 100% -25% 0); } to { clip-path: inset(-25% -5% -25% 0); } }
+@keyframes draw-dot { from { transform: scale(0); } }
+@keyframes draw-slide { from { left: 0; } }
+/* --from: how far back the needle starts, from where it ends. */
+@keyframes draw-needle { from { transform: rotate(var(--from)); } }
+@keyframes draw-arc { from { stroke-dasharray: 0 1; } }
+@keyframes draw-tile { from { opacity: 0; transform: scale(.96); } }
+@keyframes draw-num { from { opacity: 0; transform: translateY(45%); } }
+
+.caret { animation: caret 1s steps(2) 6; }
+@keyframes caret { 50% { opacity: 0; } }
+.fill-up { transform-origin: left; animation: fill-up linear both; }
+@keyframes fill-up { from { transform: scaleX(0); } }
+.sheet-in { animation: sheet-in 220ms var(--ease-out) both; }
+@keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
+/* A section arrives from the side it was swiped or tapped from. */
+[data-way="next"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: 28px; }
+[data-way="back"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: -28px; }
+@keyframes turn { from { transform: translateX(var(--from)); opacity: 0; } }
+/* On a phone there is no hover, so what is touched gives a little. */
+@media (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  a.card, .card-link, .pill, .btn-brand, .btn-ghost, .btn-outline, .seg > button { transition: transform 120ms var(--ease-out), background-color var(--dur-fast), border-color var(--dur-fast); }
+  a.card:active, .card-link:active { transform: scale(0.985); background: rgb(var(--bg-2)); }
+  .pill:active, .btn-brand:active, .btn-ghost:active, .btn-outline:active, .seg > button:active { transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) { 
+  .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
+  .fill-up, .sheet-in, .caret, [data-way] [data-panel] { animation: none !important; }
+}
+/* A small square behind an icon. Set --tint to one of the --t-* colours. */
+.icon-tile {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2.5rem; height: 2.5rem; border-radius: 12px;
+  color: rgb(var(--tint, var(--brand))); background: rgb(var(--tint, var(--brand)) / 0.11);
+}
 .surface, .surface-raised, .surface-strong, .surface-outline {
   background: rgb(var(--surface-1));
   border: 1px solid rgb(var(--border));
@@ -160,8 +258,34 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 .btn-ghost, .btn-outline { background: rgb(var(--surface-1)); color: rgb(var(--fg)); border: 1px solid rgb(var(--border-strong)); }
 .btn-ghost:hover, .btn-outline:hover { background: rgb(var(--bg-2)); }
 
+/* A small round choice or link. */
+.pill {
+  display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.875rem; padding: 0.125rem 0.75rem; white-space: nowrap;
+  border: 1px solid rgb(var(--border)); border-radius: var(--r-pill); background: rgb(var(--card)); font-size: 0.8125rem; font-weight: 500; color: rgb(var(--text-mid));
+}
+.pill:hover { border-color: rgb(var(--border-strong)); color: rgb(var(--fg)); }
+.pill[aria-pressed="true"], .pill[aria-current="true"], .pill[aria-current="page"] { background: rgb(var(--brand)); border-color: rgb(var(--brand)); color: rgb(var(--brand-fg)); }
+@media (pointer: coarse) { .pill { min-height: 2.25rem; } }
+
+/* A slider whose filled part is set by --at. */
+.slider { appearance: none; height: 1.5rem; background: transparent; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, rgb(var(--brand)) var(--at), rgb(var(--border)) var(--at)); }
+.slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, rgb(var(--brand)) var(--at), rgb(var(--border)) var(--at)); }
+.slider::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: rgb(var(--mark)); border: 3px solid rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--border-strong)); }
+.slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: rgb(var(--mark)); border: 3px solid rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--border-strong)); }
+
+/* One choice of a few. The chosen one is raised to a card. */
+.seg { display: inline-flex; gap: 0.125rem; padding: 0.1875rem; border-radius: var(--r-md); background: rgb(var(--bg-2)); }
+.seg > button {
+  display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; padding: 0.125rem 0.625rem;
+  border: 1px solid transparent; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; color: rgb(var(--text-mid));
+}
+.seg > button:hover { color: rgb(var(--fg)); }
+.seg > button[aria-pressed="true"] { background: rgb(var(--card)); border-color: rgb(var(--border)); color: rgb(var(--fg)); }
+@media (pointer: coarse) { .seg > button { min-height: 2.25rem; padding-inline: 0.75rem; } }
+
 /* ---------- Data tables ---------- */
-.data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; background: rgb(var(--card)); }
 .data-table th {
   padding: 0.5rem 0.75rem; text-align: right; white-space: nowrap;
   font-size: 0.75rem; font-weight: 500; color: rgb(var(--text-muted));

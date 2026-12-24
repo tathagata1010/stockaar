@@ -131,7 +131,7 @@ export function SubscribeModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="flex-1 rounded-lg border border-border bg-bg px-3 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
+                  className="flex-1 card bg-bg px-3 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
                 />
                 <button
                   type="submit"

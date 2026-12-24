@@ -1,79 +1,44 @@
+import { Panel } from "@/components/ui/Panel";
 import type { Fundamentals } from "@/lib/fundamentals";
 import type { BrokerReport } from "@/lib/trendlyne-brokers";
-import { AnalystRatingsDonut } from "@/components/charts/AnalystRatingsDonut";
 import { cn, formatINR } from "@/lib/utils";
 
-export function AnalystRatings({
-  f,
-  reports = [],
-}: {
-  f?: Fundamentals | null;
-  reports?: BrokerReport[];
-}) {
+/** What brokers published, as one bar from the most positive to the most cautious. */
+export function AnalystRatings({ f, reports = [], id }: { f?: Fundamentals | null; reports?: BrokerReport[]; id?: string }) {
   const counts = f?.analystCounts;
-  const total = counts ? counts.strongBuy + counts.buy + counts.hold + counts.sell + counts.strongSell : 0;
+  const parts = counts ? [
+    { name: "Very positive", n: counts.strongBuy, tone: "bg-d1" }, { name: "Positive", n: counts.buy, tone: "bg-d1/50" }, { name: "Neutral", n: counts.hold, tone: "bg-border-strong" },
+    { name: "Cautious", n: counts.sell, tone: "bg-d2/50" }, { name: "Very cautious", n: counts.strongSell, tone: "bg-d2" },
+  ] : [];
+  const total = parts.reduce((sum, p) => sum + p.n, 0);
   if (total === 0 && reports.length === 0) return null;
-
   const latestTarget = reports.find((r) => r.target != null)?.target;
-
   return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
-      {total > 0 && counts && (
-        <AnalystRatingsDonut counts={counts} recommendation={f?.analystRecommendation} />
+    <Panel id={id} title="Analysts" lead={total ? `${total} analyst${total === 1 ? "" : "s"} follow it. These are their views, not ours.` : "Reports brokers have published. These are their views, not ours."}>
+      {total > 0 && (
+        <>
+          <div aria-hidden className="bar-in flex h-3 gap-0.5 overflow-hidden rounded-full">{parts.filter((p) => p.n > 0).map((p) => <span key={p.name} className={p.tone} style={{ width: `${(p.n / total) * 100}%` }} />)}</div>
+          <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
+            {parts.map((p) => <li key={p.name} className="flex items-center gap-2"><span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", p.tone)} /><span className="flex-1 t-mid">{p.name}</span><span className="font-medium tabular-nums">{p.n}</span></li>)}
+          </ul>
+        </>
       )}
-
       {reports.length > 0 && (
-        <details className={cn("group", total > 0 && "mt-5 border-t border-border/60 pt-4")}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <h4 className="text-sm font-semibold text-fg">Broker reports</h4>
-              <span className="rounded-full bg-muted/10 px-2 py-0.5 text-xs font-medium text-muted ring-1 ring-border">
-                {reports.length}
-              </span>
-              <div className="hidden flex-1 items-center gap-3 text-xs text-muted sm:flex">
-                {latestTarget != null && (
-                  <span>
-                    Latest target <span className="font-medium tabular-nums text-fg">{formatINR(latestTarget)}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-            <span
-              aria-hidden
-              className="text-muted transition-transform group-open:rotate-180"
-            >
-              ▾
-            </span>
-          </summary>
-
-          <ul className="mt-3 divide-y divide-border/60">
+        <details className={cn("group", total > 0 && "mt-4 border-t border-hairline pt-3")}>
+          <summary className="cursor-pointer text-sm font-medium hover:underline">{reports.length} broker report{reports.length === 1 ? "" : "s"}{latestTarget != null && <span className="font-normal t-muted">, the latest with a target of {formatINR(latestTarget)}</span>}</summary>
+          <ul className="mt-2">
             {reports.map((r, i) => (
-              <li
-                key={`${r.url}-${i}`}
-                className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 py-2.5 text-sm sm:grid-cols-[1fr_auto_auto]"
-              >
-                <a
-                  href={r.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-w-0 truncate font-medium hover:text-brand"
-                  title={r.title || r.firm}
-                >
-                  {r.firm}
-                </a>
-                <span className="tabular-nums text-xs text-muted sm:text-right">
-                  {r.target != null ? formatINR(r.target) : "—"}
-                </span>
-                <span className="col-span-2 text-xs text-muted sm:col-span-1 sm:text-right tabular-nums">
-                  {formatDate(r.date)}
-                </span>
+              <li key={`${r.url}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 border-b border-hairline py-2 text-sm last:border-0">
+                <a href={r.url} target="_blank" rel="noopener noreferrer" className="truncate font-medium hover:underline" title={r.title || r.firm}>{r.firm}</a>
+                <span className="tabular-nums">{r.target != null ? formatINR(r.target) : "—"}</span>
+                <span className="w-20 text-right text-xs tabular-nums t-muted">{formatDate(r.date)}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[11px] text-muted">Source: Trendlyne broker reports</p>
+          <p className="mt-2 t-caption">Source: Trendlyne broker reports</p>
         </details>
       )}
-    </section>
+    </Panel>
   );
 }
 

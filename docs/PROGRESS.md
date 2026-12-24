@@ -114,3 +114,6 @@ Track what's built, what's deployed, what's pending. Update after each work sess
 - **2026-12-20**: Comparisons with a sector are two bars and a sentence ("You pay ₹48 for every ₹1 of yearly profit"), not a plot of every company.
 - **2026-12-21**: Earnings call summaries: the model writes headline-length lines, but each must cite sentences that contain its figures, and the reader sees those sentences. Tone and result grades come from fixed rules.
 - **2026-12-21**: The tab icon is the marigold क of the wordmark on its own, drawn as an outline so it looks the same everywhere.
+- **2026-12-24**: Phones come first. Pages stay under about 2,400 px on a desktop and 4,000 px on a phone; anything longer goes into tabs or a row that slides sideways. Strips of dots gave way to plain bars.
+- **2026-12-24**: The home page opens with every covered company as one dot, and the dots move to answer a question. A returning reader gets their own most-used tool first, then one they have not tried. This is worked out in their browser, so pages stay the same for everyone and cost nothing extra to serve.
+- **2026-12-24**: Every page ends with the same piece: what to open next and what it says today, the company in hand, and five steps from the market to a decision. Every chart draws itself once, from one shared set of classes.

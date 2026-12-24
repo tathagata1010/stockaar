@@ -5,7 +5,7 @@ export function PageRail({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "surface p-4",
+        "card p-4",
         className,
       )}
     >

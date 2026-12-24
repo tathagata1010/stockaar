@@ -19,19 +19,19 @@ type Alert = {
 };
 
 const KIND_META: Record<TriggerKind, { icon: typeof Target; tone: string }> = {
-  price: { icon: Target, tone: "bg-brand/10 text-brand" },
-  move: { icon: TrendingUp, tone: "bg-sky-500/10 text-sky-500" },
-  volume: { icon: Volume2, tone: "bg-violet-500/10 text-violet-500" },
-  news: { icon: Newspaper, tone: "bg-teal-500/10 text-teal-500" },
-  filing: { icon: FileText, tone: "bg-orange-500/10 text-orange-500" },
+  price: { icon: Target, tone: "bg-d1/10 text-d1" },
+  move: { icon: TrendingUp, tone: "bg-d3/10 text-d3" },
+  volume: { icon: Volume2, tone: "bg-d4/10 text-d4" },
+  news: { icon: Newspaper, tone: "bg-d2/10 text-d2" },
+  filing: { icon: FileText, tone: "bg-d1/10 text-d1" },
 };
 
 function triggerLabel(kind: TriggerKind, t: Triggers): string {
   if (kind === "price" && t.price) return `${t.price.condition === "above" ? "≥" : "≤"} ${formatINR(t.price.target)}`;
   if (kind === "move" && t.move) return `±${t.move.pctAbs}%`;
-  if (kind === "volume" && t.volume) return `${t.volume.multiple}× vol`;
-  if (kind === "news") return "Material news";
-  if (kind === "filing") return "Corporate filings";
+  if (kind === "volume" && t.volume) return `${t.volume.multiple}times the usual volume`;
+  if (kind === "news") return "News that matters";
+  if (kind === "filing") return "Filings";
   return "";
 }
 
@@ -74,15 +74,9 @@ export function AlertsList({ alerts }: { alerts: Alert[] }) {
 
   if (alerts.length === 0) {
     return (
-      <div className="surface p-10 text-center">
-        <Bell className="mx-auto mb-3 h-6 w-6 t-muted" />
-        <p className="text-sm font-semibold">No Smart Alerts yet.</p>
-        <p className="mx-auto mt-1 max-w-md t-caption t-muted">
-          Set one above and we&apos;ll email a 2–3 sentence AI brief the moment a price target, big move, volume spike, or material news fires.
-        </p>
-        <Link href="/stock/RELIANCE" className="mt-3 inline-flex t-caption font-semibold text-brand hover:underline">
-          Try a Smart Alert on RELIANCE →
-        </Link>
+      <div className="card p-8 text-center">
+        <p className="font-semibold">No alerts yet</p>
+        <p className="mx-auto mt-1 max-w-md text-sm t-mid">Choose a stock above. We will email you when it reaches your price, moves sharply or files something that matters.</p>
       </div>
     );
   }
@@ -99,8 +93,8 @@ export function AlertsList({ alerts }: { alerts: Alert[] }) {
           <div
             key={a.id}
             className={cn(
-              "rounded-lg border bg-card p-4 shadow-e1 transition-colors duration-fast ease-out",
-              paused ? "border-hairline opacity-70" : "border-hairline hover:border-brand/40",
+              "card p-4",
+              paused && "opacity-70",
             )}
           >
             <div className="flex items-start justify-between gap-3">

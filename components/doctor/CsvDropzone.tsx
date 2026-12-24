@@ -60,7 +60,7 @@ export function CsvDropzone({ onText, busy, disabled }: Props) {
       onDragLeave={() => setDrag(false)}
       onDrop={onDrop}
       className={cn(
-        "surface flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition",
+        "card flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition",
         drag ? "border-brand bg-brand/5" : "border-border",
         disabled && "opacity-50",
       )}

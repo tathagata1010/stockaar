@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { indexHref } from "@/lib/index-links";
+import { getIndexFile } from "@/lib/market-days";
 import { INDICES } from "@/lib/market";
 import { getAllArticles } from "@/lib/learn";
 import { SCANS } from "@/lib/scans";
 import { THEMES } from "@/lib/themes";
+import { getInvestors, mayBeListed } from "@/lib/investors";
 import { sitemapUrl } from "@/lib/seo";
 import { POPULAR_COMPARISONS, compareSlug } from "@/lib/compare";
 
@@ -21,10 +24,19 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/trending", changeFrequency: "hourly", priority: 0.6 },
   { path: "/stocks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/concalls", changeFrequency: "daily", priority: 0.9 },
+  { path: "/investors", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/materials", changeFrequency: "daily", priority: 0.8 },
   { path: "/themes", changeFrequency: "daily", priority: 0.9 },
   { path: "/tools/priced-in", changeFrequency: "weekly", priority: 0.8 },
   { path: "/map", changeFrequency: "daily", priority: 0.8 },
   { path: "/market", changeFrequency: "daily", priority: 0.8 },
+  { path: "/mood", changeFrequency: "daily", priority: 0.9 },
+  { path: "/rotation", changeFrequency: "daily", priority: 0.9 },
+  { path: "/valuation", changeFrequency: "daily", priority: 0.9 },
+  { path: "/volume", changeFrequency: "daily", priority: 0.8 },
+  { path: "/indices", changeFrequency: "daily", priority: 0.9 },
+  { path: "/etfs", changeFrequency: "daily", priority: 0.8 },
+  { path: "/shapes", changeFrequency: "weekly", priority: 0.8 },
   { path: "/week", changeFrequency: "daily", priority: 0.8 },
   { path: "/results", changeFrequency: "daily", priority: 0.8 },
   { path: "/announcements", changeFrequency: "hourly", priority: 0.7 },
@@ -61,10 +73,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const indexEntries: MetadataRoute.Sitemap = INDICES.map((i) => ({
-    url: sitemapUrl(`/indices/${i.slug}`),
-    changeFrequency: "hourly",
-    priority: 0.8,
+  const indexEntries: MetadataRoute.Sitemap = [
+    ...INDICES.map((i) => i.slug as string),
+    // The headline indices are above under their own names; the rest come from NSE's daily file.
+    ...Object.keys((await getIndexFile()).rows).filter((s) => indexHref(s) === `/indices/${s}` && !INDICES.some((i) => i.slug === s)),
+  ].map((slug, i) => ({
+    url: sitemapUrl(`/indices/${slug}`),
+    changeFrequency: "daily",
+    priority: i < INDICES.length ? 0.8 : 0.6,
   }));
 
   const compareEntries: MetadataRoute.Sitemap = POPULAR_COMPARISONS.map(([a, b]) => ({
@@ -73,6 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const investorEntries: MetadataRoute.Sitemap = (await getInvestors().catch(() => [])).filter(mayBeListed).map((i) => ({ url: sitemapUrl(`/investors/${i.slug}`), changeFrequency: "weekly", priority: 0.6 }));
   const themeEntries: MetadataRoute.Sitemap = THEMES.map((t) => ({ url: sitemapUrl(`/themes/${t.id}`), changeFrequency: "daily", priority: 0.8 }));
   const scanEntries: MetadataRoute.Sitemap = SCANS.map((s) => ({
     url: sitemapUrl(`/scans/${s.id}`),
@@ -91,5 +108,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch {}
 
-  return [...staticEntries, ...indexEntries, ...themeEntries, ...scanEntries, ...stockEntries, ...compareEntries, ...learnEntries];
+  return [...staticEntries, ...indexEntries, ...themeEntries, ...scanEntries, ...investorEntries, ...stockEntries, ...compareEntries, ...learnEntries];
 }

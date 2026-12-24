@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
-import { cn, formatINR, formatPct } from "@/lib/utils";
+import { cn, formatPct } from "@/lib/utils";
 import { CHART_COLORS } from "@/lib/chart-theme";
 import { useChartTheme } from "@/lib/hooks/useChartTheme";
 
@@ -20,15 +20,9 @@ const RANGES = [
 
 type Point = { t: number; p: number };
 
-export function PriceChart({
-  symbol, exchange, historyPath, title,
-}: {
-  symbol: string;
-  exchange: "NSE" | "BSE";
-  historyPath?: string;
-  title?: string;
-}) {
-  const [range, setRange] = useState<typeof RANGES[number]["key"]>("1mo");
+/** An index's chart. `live` adds the two short ranges, which need prices from during the day. */
+export function PriceChart({ historyPath, live = true }: { historyPath: string; live?: boolean }) {
+  const [range, setRange] = useState<typeof RANGES[number]["key"]>("1y");
   const [points, setPoints] = useState<Point[]>([]);
   const [prevClose, setPrevClose] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,10 +32,7 @@ export function PriceChart({
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
-    const base = historyPath ?? `/api/stocks/${symbol}/history`;
-    const sep = base.includes("?") ? "&" : "?";
-    const url = `${base}${sep}range=${range}&exchange=${exchange}`;
-    fetch(url, { signal: ctrl.signal })
+    fetch(`${historyPath}?range=${range}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((d) => {
         if (d.error) { setError(d.error); setPoints([]); return; }
@@ -51,47 +42,29 @@ export function PriceChart({
       .catch((e) => { if (e.name !== "AbortError") setError(e.message); })
       .finally(() => setLoading(false));
     return () => ctrl.abort();
-  }, [symbol, exchange, range, historyPath]);
+  }, [range, historyPath]);
 
-  const { open, last, change, changePct, up } = useMemo(() => {
-    if (points.length < 2) return { open: 0, last: 0, change: 0, changePct: 0, up: true };
+  const { changePct, up } = useMemo(() => {
+    if (points.length < 2) return { changePct: 0, up: true };
     const open = range === "1d" ? (prevClose ?? points[0].p) : points[0].p;
     const last = points[points.length - 1].p;
     const change = last - open;
-    return { open, last, change, changePct: open ? (change / open) * 100 : 0, up: change >= 0 };
+    return { changePct: open ? (change / open) * 100 : 0, up: change >= 0 };
   }, [points, prevClose, range]);
 
   const stroke = up ? CHART_COLORS.accent : CHART_COLORS.danger;
   const { colors, tooltipStyle, itemStyle, labelStyle } = useChartTheme();
 
   return (
-    <div className="rounded-lg border border-border bg-card p-3 sm:p-5">
+    <div className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              onClick={() => setRange(r.key)}
-              className={cn(
-                "shrink-0 rounded px-2.5 py-1 text-xs font-medium transition sm:px-3",
-                range === r.key ? "bg-fg text-bg" : "text-muted hover:bg-border/40 hover:text-fg",
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="seg" role="group" aria-label="Period">
+          {RANGES.filter((r) => live || (r.key !== "1d" && r.key !== "5d")).map((r) => <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>)}
         </div>
-        {points.length > 0 && (
-          <div className="text-right text-sm">
-            <span className="tabular-nums">{formatINR(last)}</span>
-            <span className={cn("ml-2 tabular-nums", up ? "text-accent" : "text-danger")}>
-              {up ? "+" : ""}{change.toFixed(2)} ({formatPct(changePct)})
-            </span>
-          </div>
-        )}
+        {points.length > 1 && <p className="text-sm t-muted">{range === "1d" ? "Today" : "Over this period"} <span className={cn("ml-1 font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>{formatPct(changePct)}</span></p>}
       </div>
 
-      <div className="mt-4 h-56 w-full sm:h-72">
+      <div className="lines-in mt-4 h-56 w-full sm:h-72">
         {loading ? (
           <div className="flex h-full items-center justify-center text-sm text-muted">Loading…</div>
         ) : error ? (
@@ -118,16 +91,16 @@ export function PriceChart({
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                width={50}
-                tickFormatter={(v: number) => v.toFixed(0)}
+                width={56}
+                tickFormatter={(v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                 orientation="right"
               />
               <Tooltip
                 contentStyle={tooltipStyle}
                 itemStyle={itemStyle}
                 labelStyle={labelStyle}
-                formatter={(v: number) => [formatINR(v), "Price"]}
-                labelFormatter={(t: number | string) => new Date(t as number).toLocaleString("en-IN")}
+                formatter={(v: number) => [v.toLocaleString("en-IN", { maximumFractionDigits: 2 }), "Level"]}
+                labelFormatter={(t: number | string) => new Date(t as number).toLocaleString("en-IN", range === "1d" || range === "5d" ? { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "long", year: "numeric" })}
               />
               {prevClose && range === "1d" && (
                 <ReferenceLine y={prevClose} stroke={colors.axis} strokeDasharray="3 3" />
