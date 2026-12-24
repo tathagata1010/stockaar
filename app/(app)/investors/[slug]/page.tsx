@@ -48,6 +48,8 @@ export default async function InvestorPage({ params }: Props) {
     const rows = [...sums].sort((a, b) => b[1] - a[1]), rest = rows.slice(5).reduce((sum, r) => sum + r[1], 0);
     return [...rows.slice(0, 5).map(([label, worth]) => ({ label, count: (worth / total) * 100 })), ...(rest ? [{ label: "All others", count: (rest / total) * 100, faint: true }] : [])];
   };
+  /** How spread out the money is, in one line. */
+  const biggest = (rows: { label: string; count: number }[], one: string) => (rows[0].count > 50 ? `More than half is in ${one}, ${rows[0].label}` : `The most is in ${rows[0].label}, ${Math.round(rows[0].count)} of every ₹100`);
   const pct = (n: number) => (n < 1 ? "<1%" : `${Math.round(n)}%`);
   return (
     <main>
@@ -60,8 +62,8 @@ export default async function InvestorPage({ params }: Props) {
         {alike.length > 0 && <p className="mt-1 text-sm t-mid">Filings also name {alike.map((o, n) => <span key={o.slug}>{n > 0 && (n === alike.length - 1 ? " and " : ", ")}<Link prefetch={false} href={`/investors/${o.slug}`} className="underline underline-offset-2">{o.name}</Link></span>)}. They do not say whether this is the same person.</p>}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        {i.stakes.length > 1 && total > 0 && <Panel title="Where the money is" lead="Share of the total, by company"><CountBars rows={share((s) => s.name)} format={pct} /></Panel>}
-        {i.stakes.length > 1 && total > 0 && <Panel title="Which businesses" lead="Share of the total, by sector"><CountBars rows={share((s) => s.sector)} format={pct} /></Panel>}
+        {i.stakes.length > 1 && total > 0 && <Panel title="Where the money is" lead={biggest(share((s) => s.name), "one company")}><CountBars rows={share((s) => s.name)} format={pct} /></Panel>}
+        {i.stakes.length > 1 && total > 0 && <Panel title="Which businesses" lead={biggest(share((s) => s.sector), "one sector")}><CountBars rows={share((s) => s.sector)} format={pct} /></Panel>}
         <Panel title="In the latest quarter" lead="Against the filing before it">
           {words.length > 0 ? <ul className="space-y-2 text-sm leading-relaxed t-mid">{words.map((w) => <li key={w}>{w}</li>)}</ul> : <p className="text-sm t-mid">No holding changed by a tenth of a percentage point or more.</p>}
         </Panel>

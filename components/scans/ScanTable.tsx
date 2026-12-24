@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Columns3, Download, Star } from "lucide-react";
+import { LiveDelta, LivePrice } from "@/components/anim/Live";
 import { MiniBars } from "@/components/charts/MiniBars";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { StockLogo } from "@/components/StockLogo";
 import { Delta, Growth } from "@/components/ui/StockCells";
 import { Strength } from "@/components/ui/Strength";
+import { useGlide } from "@/lib/hooks/useGlide";
+import { tickNow } from "@/lib/live";
 import type { Sector } from "@/lib/nse-symbols";
 import type { ScanRow } from "@/lib/scans";
 import { OUTLOOKS } from "@/lib/outlook-view";
 import { STAGES } from "@/lib/screen";
 import { toast } from "@/lib/toast";
-import { cn, formatCompactINR, formatINR } from "@/lib/utils";
+import { cn, formatCompactINR } from "@/lib/utils";
 
 export type NumKey = "m" | "c" | "p" | "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ry" | "ey" | "deb" | "hi" | "sc" | "fs" | "rc" | "cf" | "fy" | "s3" | "p3" | "mf" | "ig" | "pb" | "dl" | "dk";
 export type ColumnId = NumKey | "sp" | "qp" | "stage" | "q" | "ol";
@@ -28,8 +31,8 @@ const COLUMNS: Record<ColumnId, Column> = {
   stage: { label: "Trend", render: (r) => STAGES.find((s) => s.value === r.stage)?.label ?? "—", text: (r) => r.stage },
   m: { label: "Scans passed", render: (r) => r.m },
   c: { label: "Cautions", render: (r) => (r.c ? r.c : "—") },
-  p: { label: "Price", render: (r) => (r.p === null ? "—" : formatINR(r.p)) },
-  d: { label: "Day", render: (r) => <Delta value={r.d} /> },
+  p: { label: "Price", render: (r) => <LivePrice symbol={r.s} value={r.p} /> },
+  d: { label: "Day", render: (r) => <LiveDelta symbol={r.s} value={r.d} /> },
   r1m: { label: "1 month", render: (r) => <Delta value={r.r1m} /> },
   r3m: { label: "3 months", render: (r) => <Delta value={r.r3m} /> },
   r6m: { label: "6 months", render: (r) => <Delta value={r.r6m} /> },
@@ -69,6 +72,9 @@ const CAPS = [
   { id: "mid", label: "Mid (₹10,000 to 50,000 Cr)", test: (mc: number) => mc >= 10_000e7 && mc < 50_000e7 },
   { id: "small", label: "Small (under ₹10,000 Cr)", test: (mc: number) => mc > 0 && mc < 10_000e7 },
 ];
+
+/** What a row is sorted by. Price and day follow the live figures on screen at that moment; rows never move on their own. */
+const figure = (r: ScanRow, key: NumKey) => (key === "p" ? tickNow(r.s)?.[0] ?? r.p : key === "d" ? tickNow(r.s)?.[1] ?? r.d : r[key]);
 
 /** A screenful first, then more on request. */
 const FIRST = 12, STEP = 38;
@@ -134,11 +140,13 @@ export function ScanTable({
         inCap(r.mc ?? 0) &&
         (!needle || r.s.toLowerCase().includes(needle) || r.n.toLowerCase().includes(needle)))
       .sort((a, b) => {
-        const [x, y] = [a[sort.key], b[sort.key]];
+        const [x, y] = [figure(a, sort.key), figure(b, sort.key)];
         if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
         return sort.asc ? x - y : y - x;
       });
   }, [rows, q, sector, cap, sort, onlyNew, isNew]);
+
+  const onShow = shown.slice(0, limit), list = useGlide<HTMLTableSectionElement>(onShow.map((r) => r.s).join());
 
   function download() {
     const cell = (v: string | number | null) => (v === null ? "" : typeof v === "number" ? String(+v.toFixed(2)) : `"${v.replace(/"/g, '""')}"`);
@@ -216,9 +224,9 @@ export function ScanTable({
               })}
             </tr>
           </thead>
-          <tbody>
-            {shown.slice(0, limit).map((r) => (
-              <tr key={r.s}>
+          <tbody ref={list}>
+            {onShow.map((r) => (
+              <tr key={r.s} data-k={r.s}>
                 <td className="sticky left-0 z-[1] bg-card">
                   <div className="flex items-center gap-1">
                     <WatchButton symbol={r.s} />

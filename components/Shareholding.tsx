@@ -24,6 +24,13 @@ export function Shareholding({ timeline }: { timeline?: TimelineData | null }) {
     ...(previous ? [{ id: "q", label: "Past quarter", chart: <ChangeBars rows={moves(previous)} format={change} /> }] : []),
   ];
 
+  const movesSay = (list: { name: string; value: number }[], when: string) => {
+    const sorted = [...list].sort((a, b) => b.value - a.value), top = sorted[0], low = sorted.at(-1)!;
+    if (top.value < 0.1 && low.value > -0.1) return `Hardly anything has changed hands ${when}`;
+    const added = top.value >= 0.1 ? `${top.name} added the most, ${top.value.toFixed(1)} points` : "", cut = low.value <= -0.1 ? `${low.name} cut the most, ${Math.abs(low.value).toFixed(1)} points` : "";
+    return `${[added, cut].filter(Boolean).join(". ")}, ${when}`;
+  };
+
   const table = (
     <table className="data-table">
       <thead>
@@ -52,7 +59,7 @@ export function Shareholding({ timeline }: { timeline?: TimelineData | null }) {
     <div className={cn("grid gap-4", views.length > 0 && "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]")}>
       <ViewPanel title="Who owns it" lead={leadFor(kinds.map((c) => ({ name: NAMES[c.key] ?? c.label, value: c.pick(latest) })))} note={source}
         views={[{ id: "all", label: "All", chart: quarters.length >= 2 ? <Columns stacked unit="percent" labels={quarters.map((q) => month(q.asOnDate))} series={kinds.map((c) => ({ name: NAMES[c.key] ?? c.label, tone: TONES[c.key], values: quarters.map(c.pick) }))} /> : table, table: quarters.length >= 2 ? table : undefined }]} />
-      {views.length > 0 && <ViewPanel title="Who added, who cut" lead="Change in the share each group holds" note="In percentage points. A change of owner is neither good nor bad by itself." views={views} />}
+      {views.length > 0 && <ViewPanel title="Who added, who cut" lead={movesSay(moves(first ?? previous!), first ? `since ${month(first.asOnDate)}` : "in a quarter")} note="In percentage points. A change of owner is neither good nor bad by itself." views={views} />}
     </div>
   );
 }

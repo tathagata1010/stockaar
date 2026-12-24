@@ -124,6 +124,9 @@ export async function getQuotes(
     .filter((q): q is Quote => q != null);
 }
 
+/** The whole list straight from the source, past every cache. For lib/pulse.ts, which is itself the cache. */
+export const getFreshQuotes = (items: { symbol: string; exchange: "NSE" | "BSE" }[]): Promise<Quote[]> => fetchYahooV7Bulk(items);
+
 async function fetchManyFromYahoo(
   items: { symbol: string; exchange: "NSE" | "BSE" }[],
   deadline?: number,

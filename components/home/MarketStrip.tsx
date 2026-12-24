@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LiveBreadth, LiveIndex, LivePlace } from "@/components/anim/Live";
 import { getAllIndices, INDICES } from "@/lib/market";
 import { bandOf } from "@/lib/index-days";
 import { getIndexFile } from "@/lib/market-days";
@@ -21,18 +22,16 @@ export async function MarketStrip() {
       {indices.map((q) => {
         const slug = INDICES.find((i) => i.yahooSymbol === q.yahooSymbol)?.slug;
         const span = q.fiftyTwoWeekHigh - q.fiftyTwoWeekLow;
-        const place = span > 0 ? Math.max(0, Math.min(1, (q.lastPrice - q.fiftyTwoWeekLow) / span)) : null;
         return (
           <Link key={q.yahooSymbol} href={slug ? `/indices/${slug}` : "/market"} className="card px-4 py-4">
             <div className="text-sm t-muted">{q.name}</div>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-xl font-semibold tabular-nums">{level(q.lastPrice)}</span>
-              <span className={cn("text-sm font-medium tabular-nums", q.changePct >= 0 ? "text-accent" : "text-danger")}>{q.changePct >= 0 ? "+" : ""}{q.changePct.toFixed(2)}%</span>
+              <LiveIndex slug={slug ?? ""} price={q.lastPrice} pct={q.changePct} />
             </div>
-            {place !== null && (
+            {span > 0 && (
               <div className="mt-2.5" title={`52-week range ${level(q.fiftyTwoWeekLow)} to ${level(q.fiftyTwoWeekHigh)}`}>
                 <div className="relative h-1.5 rounded-full bg-bg-2">
-                  <span className="slide-in absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-brand" style={{ left: `${place * 100}%` }} />
+                  <LivePlace slug={slug ?? ""} price={q.lastPrice} low={q.fiftyTwoWeekLow} high={q.fiftyTwoWeekHigh} />
                 </div>
                 <div className="mt-1 flex justify-between text-[11px] t-muted"><span>52-week low</span><span>high</span></div>
               </div>
@@ -43,15 +42,7 @@ export async function MarketStrip() {
       {up + down > 0 && (
         <Link href="/market" className="card px-4 py-4">
           <div className="text-sm t-muted">Stocks up today</div>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-xl font-semibold tabular-nums">{up}</span>
-            <span className="text-sm t-muted">of {up + down} that moved</span>
-          </div>
-          <div className="bar-in mt-2.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full" title={`${up} up, ${down} down`}>
-            <span className="bg-accent" style={{ width: `${(up / (up + down)) * 100}%` }} />
-            <span className="flex-1 bg-danger" />
-          </div>
-          <div className="mt-1 flex justify-between text-[11px] t-muted"><span>{up} up</span><span>{down} down</span></div>
+          <LiveBreadth up={up} down={down} />
         </Link>
       )}
       {mood && (

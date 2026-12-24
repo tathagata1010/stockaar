@@ -42,7 +42,7 @@ async function Results() {
   const high = rows.filter((r) => r.rsi! > 70);
   return (
     <div className="space-y-6">
-      <Panel title={`Where ${rows.length} stocks stand`} lead="Below 30, selling has been unusually one-sided. Above 70, buying has.">
+      <Panel title={`Where ${rows.length} stocks stand`} lead={`${low.length} have been sold unusually hard (below 30) and ${high.length} bought unusually hard (above 70)`}>
         <SplitBar parts={[{ label: "below 30", count: low.length, tone: "bg-d1" }, { label: "in between", count: rows.length - low.length - high.length, tone: "bg-border-strong" }, { label: "above 70", count: high.length, tone: "bg-d2" }]} />
       </Panel>
       <Tabbed label="Which list" items={[

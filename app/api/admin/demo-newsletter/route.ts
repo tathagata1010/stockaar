@@ -1,6 +1,7 @@
 import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
-import { getAllIndices, getTopMovers } from "@/lib/market";
+import { getAllIndices } from "@/lib/market";
+import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
 import { buildBriefHtml } from "@/lib/newsletter";
 

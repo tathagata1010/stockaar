@@ -50,3 +50,10 @@ export function formatNumber(n: number, digits = 2): string {
   if (!isFinite(n)) return "—";
   return n.toFixed(digits);
 }
+
+/** The answer, or null when it takes longer than a page should wait. The work itself carries on, so the next visitor finds it ready. */
+export async function soon<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => { timer = setTimeout(() => done(null), ms); });
+  return Promise.race([work.catch(() => null), late]).finally(() => clearTimeout(timer));
+}

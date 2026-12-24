@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { formatCompactINR, formatINR } from "@/lib/utils";
+import { LiveDelta, LivePrice } from "@/components/anim/Live";
+import { formatCompactINR } from "@/lib/utils";
 import type { UniverseRow } from "@/lib/universe";
 import { StockLogo } from "./StockLogo";
-import { Delta, ScorePill, SignalChip } from "./ui/StockCells";
+import { ScorePill, SignalChip } from "./ui/StockCells";
 
 export function StockTable({
   rows,
@@ -41,7 +42,7 @@ export function StockTable({
             return (
               <tr key={r.entry.symbol}>
                 <td>
-                  <Link prefetch={false} href={`/stock/${r.entry.symbol}`} className="flex w-44 items-center gap-2.5 hover:underline sm:w-60">
+                  <Link prefetch={false} href={`/stock/${r.entry.symbol}`} className="flex w-36 items-center gap-2.5 hover:underline sm:w-60">
                     <StockLogo symbol={r.entry.symbol} sector={r.entry.sector} size="xs" />
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{r.entry.name}</span>
@@ -50,8 +51,8 @@ export function StockTable({
                   </Link>
                 </td>
                 {showSector && <td className="t-muted">{r.entry.sector}</td>}
-                <td>{r.quote ? formatINR(r.quote.lastPrice) : "—"}</td>
-                <td><Delta value={r.quote?.changePct} /></td>
+                <td><LivePrice symbol={r.entry.symbol} value={r.quote?.lastPrice ?? null} /></td>
+                <td><LiveDelta symbol={r.entry.symbol} value={r.quote?.changePct} /></td>
                 <td><RangeMark value={r.rangePosition} /></td>
                 <td>{pe && Number.isFinite(pe) ? pe.toFixed(1) : "—"}</td>
                 <td>{mc && Number.isFinite(mc) ? formatCompactINR(mc) : "—"}</td>

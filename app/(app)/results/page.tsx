@@ -68,10 +68,10 @@ async function Body() {
       </ul>
       {known.length >= 25 && (
         <div className="swipe mt-4 grid gap-4 lg:grid-cols-2 max-sm:[&>*]:!basis-[92%]">
-          <Panel title="How far profit moved" lead="Companies by profit growth on the same quarter last year">
+          <Panel title="How far profit moved" lead={`${up} earned more than a year ago and ${known.length - up} did not. ${known.filter((r) => r.ey! > 100).length} more than doubled their profit`}>
             <Spread values={known.map((r) => r.ey!)} />
           </Panel>
-          <Panel title="Which sectors grew" lead="Share of companies whose profit rose">
+          <Panel title="Which sectors grew" lead={bySector.length ? `${bySector[0].label} did best: ${bySector[0].count}% of them earned more than a year ago` : undefined}>
             <CountBars rows={bySector} format={(n) => `${n}%`} most={100} />
           </Panel>
         </div>

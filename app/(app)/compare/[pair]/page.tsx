@@ -63,6 +63,13 @@ function yearLines(sides: CompareSide[], asOf: number) {
   return { points, sides: full };
 }
 
+/** Who did better, and whether anyone made money. */
+function yearSays(shown: { name: string; end: number }[], asked: number): string {
+  const [best] = [...shown].sort((a, b) => b.end - a.end), two = shown.length === 2;
+  const lost = shown.every((x) => x.end < 100) ? `, though ${two ? "both" : "all of them"} lost money` : "";
+  return `${best.name} did ${two ? "better" : "best"}${lost}.${shown.length < asked ? " These are the largest four that have traded for a year." : ""}`;
+}
+
 export default async function ComparePairPage({ params }: Props) {
   const symbols = parseCompareSlug((await params).pair);
   if (!symbols) notFound();
@@ -87,7 +94,7 @@ export default async function ComparePairPage({ params }: Props) {
       <ComparePicker key={compareSlug(...symbols)} symbols={sides.map((s) => s.row.entry.symbol)} />
       <div className="swipe grid gap-4 lg:grid-cols-5 max-sm:[&>*]:!basis-[88%]">
         {lines && (
-          <Panel className="lg:col-span-3" title="₹100 in each, a year ago" lead={lines.sides.length < sides.length ? "The largest four that have traded for a year" : undefined}>
+          <Panel className="lg:col-span-3" title="₹100 in each, a year ago" lead={yearSays(lines.sides, sides.length)}>
             <HistoryChart points={lines.points} series={lines.sides.map((x, i) => ({ key: x.symbol, label: x.name, tone: TONES[i] }))} />
             <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">{lines.sides.map((x, i) => <span key={x.symbol} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("h-0.5 w-4", BG[i])} />{x.name} <span className="font-medium tabular-nums">₹{Math.round(x.end)}</span></span>)}</p>
           </Panel>

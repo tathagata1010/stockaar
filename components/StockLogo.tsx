@@ -55,7 +55,7 @@ export function StockLogo({
   );
 
   return (
-    <span role="img" aria-label={`${symbol} logo`} className={cn(wrap, "!bg-bg-2")}>
+    <span role="img" data-logo aria-label={`${symbol} logo`} className={cn(wrap, "!bg-bg-2")}>
       <span aria-hidden>{initials}</span>
       {known && !errored && (
         // eslint-disable-next-line @next/next/no-img-element

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PricesAt } from "@/components/anim/Live";
 import { MarketField } from "@/components/home/MarketField";
 import { fieldOf } from "@/lib/field-data";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
@@ -11,7 +12,7 @@ export async function FieldSection() {
   return (
     <>
       <MarketField field={field} />
-      <p className="mt-3 text-center text-xs t-muted">Prices up to {asOfLabel(data.snap.asOf)}. Not advice. <Link href="/scans" className="underline underline-offset-4 hover:text-fg">All {SCANS.length} questions</Link></p>
+      <p className="mt-3 text-center text-xs t-muted"><PricesAt>Prices up to {asOfLabel(data.snap.asOf)}</PricesAt>. Not advice. <Link href="/scans" className="underline underline-offset-4 hover:text-fg">All {SCANS.length} questions</Link></p>
     </>
   );
 }

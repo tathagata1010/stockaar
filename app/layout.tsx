@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { APP_TAGLINE, BRAND_ASCII as APP_NAME, APP_NAME as BRAND_STYLED } from "@/lib/constants";
+import { Carry } from "@/components/anim/Carry";
 import { StockPeek } from "@/components/StockPeek";
 import { motionScript } from "@/lib/motion-script";
 import { siteUrl } from "@/lib/seo";
@@ -133,6 +134,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         {children}
+        <Carry />
         <StockPeek />
         {process.env.VERCEL && <Analytics />}
       </body>

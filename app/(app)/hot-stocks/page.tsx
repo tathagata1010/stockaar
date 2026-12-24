@@ -8,7 +8,6 @@ import { InPageSearch } from "@/components/InPageSearch";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { LazyMount } from "@/components/LazyMount";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
-import { LiveDot } from "@/components/anim/LiveDot";
 import { Flame, TrendingUp, TrendingDown, Target, Trophy, Award } from "lucide-react";
 
 export const dynamic = "force-dynamic";

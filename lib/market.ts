@@ -1,7 +1,6 @@
 import { redis } from "./redis";
-import { getQuotes, type Quote } from "./upstox";
-import { NSE_SYMBOLS } from "./nse-symbols";
 import { yahooFetch } from "./yahoo/client";
+import { soon } from "./utils";
 import { cache } from "react";
 
 export type IndexQuote = {
@@ -36,7 +35,10 @@ const INDEX_TTL = 3600;
 // 30–60s per open tab) to trigger a background Yahoo fetch + Upstash write,
 // burning quota for no visible freshness gain.
 const INDEX_SOFT_TTL_MS = 15 * 60_000;
-const MOVERS_TTL = 30 * 60;
+/** Longer than this and the page goes out without the figure. */
+const WAIT_MS = 6_000;
+/** One request serves everyone, so one that gets stuck must be let go. */
+const LIMIT_MS = 20_000;
 
 type IndexEnvelope = { quote: IndexQuote; builtAt: number };
 const indexInflight = new Map<string, Promise<IndexQuote | null>>();
@@ -64,16 +66,18 @@ export function readIndexQuote(name: string, yahooSymbol: string, r: Record<stri
 
 let allIndices: Promise<IndexQuote[]> | null = null;
 /** One request covers every index, so asking for one refreshes them all. */
-async function fetchIndices(): Promise<IndexQuote[]> {
+async function fetchIndices(save = true): Promise<IndexQuote[]> {
   const res = await yahooFetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(INDICES.map((i) => i.yahooSymbol).join(","))}`).catch(() => null);
   if (!res?.ok) return [];
   const rows = ((await res.json().catch(() => null))?.quoteResponse?.result ?? []) as Record<string, unknown>[];
   const quotes = INDICES.flatMap((i) => { const r = rows.find((x) => x.symbol === i.yahooSymbol); const q = r && readIndexQuote(i.name, i.yahooSymbol, r); return q ? [q] : []; });
-  await Promise.all(quotes.map((quote) => redis.set(indexKey(quote.yahooSymbol), { quote, builtAt: Date.now() } satisfies IndexEnvelope, { ex: INDEX_TTL }).catch(() => {})));
+  if (save) await Promise.all(quotes.map((quote) => redis.set(indexKey(quote.yahooSymbol), { quote, builtAt: Date.now() } satisfies IndexEnvelope, { ex: INDEX_TTL }).catch(() => {})));
   return quotes;
 }
+/** Straight from the source and stored nowhere: for lib/pulse.ts, which is itself the stored copy. */
+export const getFreshIndices = () => fetchIndices(false);
 async function fetchIndex(yahooSymbol: string): Promise<IndexQuote | null> {
-  allIndices ??= fetchIndices().finally(() => { allIndices = null; });
+  allIndices ??= soon(fetchIndices(), LIMIT_MS).then((all) => all ?? []).finally(() => { allIndices = null; });
   return (await allIndices).find((q) => q.yahooSymbol === yahooSymbol) ?? null;
 }
 
@@ -99,39 +103,10 @@ export async function getIndex(name: string, yahooSymbol: string): Promise<Index
     const p = fetchIndex(yahooSymbol).finally(() => indexInflight.delete(key));
     indexInflight.set(key, p);
   }
-  return indexInflight.get(key)!;
+  return soon(indexInflight.get(key)!, WAIT_MS);
 }
 
 export const getAllIndices = cache(async (): Promise<IndexQuote[]> => {
   const results = await Promise.all(INDICES.map((i) => getIndex(i.name, i.yahooSymbol)));
   return results.filter((q): q is IndexQuote => q !== null);
 });
-
-export type Movers = { gainers: Quote[]; losers: Quote[]; updatedAt: number };
-
-export async function getTopMovers(limit = 5): Promise<Movers> {
-  const cacheKey = `movers:top:${limit}`;
-  const cached = await redis.get<Movers>(cacheKey).catch(() => null);
-  if (cached && (cached.gainers?.length || cached.losers?.length)) return cached;
-
-  // Movers only need quotes (changePct). Avoid universe (fundamentals fan-out is
-  // slow cold — 750 Yahoo quoteSummary calls with 8s timeouts). Quotes come from
-  // Yahoo v7 bulk (80/call), so the whole set is a few parallel HTTP hits.
-  const quotes = await getQuotes(
-    NSE_SYMBOLS.map((s) => ({ symbol: s.symbol, exchange: s.exchange })),
-  ).catch(() => [] as Quote[]);
-
-  // Beyond 25% in a day is almost always an unadjusted split or bonus, not a move.
-  const valid = quotes.filter((q) => Number.isFinite(q.changePct) && Math.abs(q.changePct) <= 25);
-  const sorted = [...valid].sort((a, b) => b.changePct - a.changePct);
-  const movers: Movers = {
-    gainers: sorted.slice(0, limit),
-    losers: sorted.slice(-limit).reverse(),
-    updatedAt: Date.now(),
-  };
-
-  if (movers.gainers.length || movers.losers.length) {
-    await redis.set(cacheKey, movers, { ex: MOVERS_TTL }).catch(() => {});
-  }
-  return movers;
-}

@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/Skeleton";
 import { AppShell } from "@/components/shell/AppShell";
 import { InPageSearch } from "@/components/InPageSearch";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
-import { LiveDot } from "@/components/anim/LiveDot";
 import { PageFooter } from "@/components/PageFooter";
 import { MoreItems } from "@/components/ui/More";
 

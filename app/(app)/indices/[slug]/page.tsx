@@ -12,12 +12,13 @@ import { NewsSection } from "@/components/NewsSection";
 import { PageFooter } from "@/components/PageFooter";
 import { PriceChart } from "@/components/PriceChart";
 import { ScanTable } from "@/components/scans/ScanTable";
+import { LiveDelta, LiveLevel, PricesAt } from "@/components/anim/Live";
 import { Delta } from "@/components/ui/StockCells";
 import { etfRows } from "@/lib/etfs";
 import { change, MARKET, PE_FROM, priceBand, PRICE_WORDS, QUADRANTS, returnsOf, valuation, type IndexFile } from "@/lib/index-days";
 import { fileSlug, movedTo } from "@/lib/index-links";
 import { membersOf } from "@/lib/index-members";
-import { findIndexBySlug, getIndex } from "@/lib/market";
+import { findIndexBySlug, getIndex, INDICES } from "@/lib/market";
 import { getEtfDays, getIndexFile } from "@/lib/market-days";
 import { dateOf, monthOf, rotationView } from "@/lib/market-view";
 import { getScanData } from "@/lib/scan-data";
@@ -109,13 +110,14 @@ function Big({ value, move, note }: { value: number; move: React.ReactNode; note
 async function LivePrice({ name, yahooSymbol }: { name: string; yahooSymbol: string }) {
   const q = await getIndex(name, yahooSymbol);
   if (!q) return <p className="text-sm t-muted">The live level did not load.</p>;
-  return <Big value={q.lastPrice} note="May be 15 minutes late" move={<span className={cn("font-medium tabular-nums", q.change >= 0 ? "text-accent" : "text-danger")}>{q.change > 0 ? "+" : ""}{q.change.toFixed(2)} ({formatPct(q.changePct)})</span>} />;
+  const slug = INDICES.find((i) => i.yahooSymbol === yahooSymbol)?.slug ?? "";
+  return <><LiveLevel slug={slug} price={q.lastPrice} pct={q.changePct} /><p className="mt-0.5 t-caption"><PricesAt>May be 15 minutes late</PricesAt></p></>;
 }
 async function LiveRange({ name, yahooSymbol }: { name: string; yahooSymbol: string }) {
   const q = await getIndex(name, yahooSymbol);
   if (!q) return null;
   return (
-    <Panel title="Where it stands">
+    <Panel title="Where it stands" lead={q.fiftyTwoWeekHigh > 0 ? `${((1 - q.lastPrice / q.fiftyTwoWeekHigh) * 100).toFixed(1)}% under its high of the past year` : undefined}>
       <Between label="Today" low={q.dayLow} high={q.dayHigh} now={q.lastPrice} />
       <Between label="Past year" low={q.fiftyTwoWeekLow} high={q.fiftyTwoWeekHigh} now={q.lastPrice} />
     </Panel>
@@ -140,7 +142,7 @@ async function Pulled({ slug }: { slug: string }) {
   const most = rows.sort((a, b) => Math.abs(b.d!) - Math.abs(a.d!)).slice(0, 4).sort((a, b) => b.d! - a.d!);
   return (
     <Panel title="Moved most inside it">
-      <ul className="-my-1 divide-y divide-hairline text-sm">{most.map((r) => <li key={r.s}><Link prefetch={false} href={`/stock/${encodeURIComponent(r.s)}`} className="flex items-center gap-2.5 py-2 hover:underline"><StockLogo symbol={r.s} size="xs" /><span className="min-w-0 flex-1 truncate">{r.n}</span><Delta value={r.d} /></Link></li>)}</ul>
+      <ul className="-my-1 divide-y divide-hairline text-sm">{most.map((r) => <li key={r.s}><Link prefetch={false} href={`/stock/${encodeURIComponent(r.s)}`} className="flex items-center gap-2.5 py-2 hover:underline"><StockLogo symbol={r.s} size="xs" /><span className="min-w-0 flex-1 truncate">{r.n}</span><LiveDelta symbol={r.s} value={r.d} /></Link></li>)}</ul>
     </Panel>
   );
 }
@@ -160,7 +162,7 @@ function Returns({ file, slug, name }: { file: IndexFile; slug: string; name: st
   return (
     <section aria-labelledby="returns">
       <h2 id="returns" className="sr-only">Returns</h2>
-      <dl className="card grid grid-cols-2 gap-px overflow-hidden bg-hairline sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="card grid grid-cols-2 gap-px overflow-hidden bg-hairline sm:grid-cols-4 lg:grid-cols-7 max-lg:[&>:last-child]:col-span-2">
         {cells.map(([label, v, market]) => (
           <div key={label} className="bg-card px-4 py-3">
             <dt className="t-label">{label}</dt>

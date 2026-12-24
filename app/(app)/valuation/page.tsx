@@ -45,7 +45,7 @@ export default async function ValuationPage() {
         <h2 id="broad" className="sr-only">Broad indices</h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {broad.map((v) => <li key={v.slug}><ValueCard v={v} /></li>)}
-          <li className="card p-4 sm:col-span-2 lg:col-span-1"><h3 className="mb-2 t-label">Nifty 50 P/E, week by week</h3><HistoryChart filled middle={nifty?.mid} points={points} series={[{ key: "pe", label: "P/E", tone: "brand" }]} /></li>
+          <li className="card p-4 sm:col-span-2 lg:col-span-1"><h3 className="t-h3">Nifty 50 P/E, week by week</h3>{nifty && <p className="mb-3 mt-0.5 text-sm t-mid">₹{nifty.pe.toFixed(1)} now, against a usual ₹{nifty.mid.toFixed(1)}</p>}<HistoryChart filled middle={nifty?.mid} points={points} series={[{ key: "pe", label: "P/E", tone: "brand" }]} /></li>
         </ul>
       </section>
 

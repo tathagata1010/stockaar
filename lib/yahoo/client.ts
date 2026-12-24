@@ -82,6 +82,19 @@ function backoffMs(attempt: number): number {
   return base + Math.random() * 150;
 }
 
+/**
+ * Ends a request after `ms`, its body included, or when the caller gives up. The timer is our
+ * own: Node 20 can forget the limit of a signal made with AbortSignal.any when it clears
+ * memory, and the request then waits for ever.
+ */
+export function timeLimit(ms: number, caller?: AbortSignal): { signal: AbortSignal; clear: () => void } {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), ms);
+  if (caller?.aborted) stop.abort(caller.reason);
+  else caller?.addEventListener("abort", () => stop.abort(caller.reason), { once: true });
+  return { signal: stop.signal, clear: () => clearTimeout(timer) };
+}
+
 export type YahooFetchOptions = {
   withAuth?: boolean;  // append crumb + Cookie header (default true)
   signal?: AbortSignal;
@@ -115,14 +128,11 @@ export async function yahooFetch(url: string, opts: YahooFetchOptions = {}): Pro
       }
     }
 
+    const limit = timeLimit(REQUEST_TIMEOUT_MS, opts.signal);
     try {
-      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-      const signal = opts.signal
-        ? AbortSignal.any([opts.signal, timeoutSignal])
-        : timeoutSignal;
       const res = await fetch(target, {
         headers,
-        signal,
+        signal: limit.signal,
         cache: "no-store",
       });
 
@@ -147,6 +157,7 @@ export async function yahooFetch(url: string, opts: YahooFetchOptions = {}): Pro
       recordSuccess(host);
       return res;
     } catch (e) {
+      limit.clear();
       if ((e as { name?: string })?.name === "AbortError") throw e;
       if (attempt < MAX_RETRIES) {
         await sleep(backoffMs(attempt));
