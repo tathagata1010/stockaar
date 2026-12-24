@@ -11,6 +11,7 @@ for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
 }
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 const { fetchPdfText } = await import("../lib/guidance/pdf");
+const { NotRead, nseQueue, pdfReader } = await import("./nse-queue.mts");
 const { readOutlook, isQuestion, squash } = await import("../lib/guidance/transcripts");
 const { THEMES } = await import("../lib/themes");
 
@@ -61,15 +62,20 @@ for (const [symbol, e] of Object.entries(done)) {
   e.items = e.items.map((i) => ({ ...i, quote: squash(i.quote) })).filter((i) => !isQuestion(i.quote));
   if (!e.items.length) delete done[symbol];
 }
+let later = 0;
+const nse = nseQueue({ gapMs: 1500 });
+const pdfText = pdfReader(nse, fetchPdfText);
+await nse.rested();
 const save = () => fs.writeFileSync(OUT, JSON.stringify(Object.fromEntries(Object.entries(done).sort()), null, 0).replace(/\},"/g, '},\n"') + "\n");
 
 await Promise.all(Array.from({ length: 4 }, async () => {
-  for (let job = work.shift(); job; job = work.shift()) {
+  for (let job = work.shift(); job && !nse.stopped; job = work.shift()) {
     const [symbol, tries] = job;
     let entry: Entry | null = null;
     let answered = false;
+    try {
     for (const { f, kind } of tries) {
-      const text = await fetchPdfText(f.pdf_url);
+      const text = await pdfText(f.pdf_url);
       if (!text || text.length < (kind === "call" ? 6000 : 1500)) continue;
       // Free models say "slow down" often. Waiting costs minutes; giving up costs the company.
       let items = await readOutlook(names.get(symbol)!, text);
@@ -83,10 +89,15 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       entry = { at: f.filed_at, url: f.pdf_url, kind, items: items.map(({ confidence: _c, ...it }) => it) };
       break;
     }
+    } catch (e) {
+      if (!(e instanceof NotRead)) throw e;
+      later++; // Not read, which is not the same as nothing said. The next run tries again.
+      continue;
+    }
     if (entry) { done[symbol] = entry; read++; save(); } else if (answered) empty++; else failed++;
     const n = read + empty + failed;
     if (n % 25 === 0 || only.size) console.log(`${n}/${queue.size} read ${read}, nothing said ${empty}, unreadable ${failed}${only.size ? ` ${symbol} ${entry?.items.length ?? 0}` : ""}`);
   }
 }));
-console.log(`finished: read ${read}, nothing said ${empty}, unreadable ${failed}; ${Object.keys(done).length} companies in ${OUT}`);
-process.exit(0);
+console.log(`${later ? `NSE refused us, ${later + work.length} companies left for the next run` : "finished"}: read ${read}, nothing said ${empty}, unreadable ${failed}; ${Object.keys(done).length} companies in ${OUT}`);
+process.exit(later ? 3 : 0);

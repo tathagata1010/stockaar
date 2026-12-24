@@ -15,7 +15,7 @@ import { formatMoney } from "../lib/utils";
 import { growthText } from "../components/ui/StockCells";
 
 // --- prices after an unadjusted split are kept, the ones before are dropped
-const series = (closes: number[]) => ({ closes, volumes: closes.map(() => 1), days: closes.map((_, i) => `d${i}`), times: closes.map((_, i) => i) });
+const series = (closes: number[]) => ({ closes, volumes: closes.map(() => 1), candles: closes.map((c) => ({ o: c, h: c, l: c, c })), days: closes.map((_, i) => `d${i}`), times: closes.map((_, i) => i) });
 assert.deepEqual(afterLastSplit(series([100, 110, 55, 56, 57])).closes, [55, 56, 57]);
 assert.deepEqual(afterLastSplit(series([100, 90, 80])).closes, [100, 90, 80]);
 
@@ -77,7 +77,7 @@ const quarters = [100, -50, 25, 200].map((profit, i) => ({ end: new Date(Date.no
 const row = toScanRow(company("Q", { quarters }), null, []);
 assert.deepEqual(row.qp, [50, -25, 13, 100]);
 assert.equal(row.q, quarters[3].end);
-const passes = (q: object[]) => SCANS.filter((s) => s.group === "Results" && s.test({ row: company("Q", { quarters: q }), t: null, nifty: null })).map((s) => s.id);
+const passes = (q: object[]) => SCANS.filter((s) => s.group === "Results" && s.test({ row: company("Q", { quarters: q }), t: null, nifty: null, dv: null })).map((s) => s.id);
 assert(passes(quarters).includes("best-quarter"));
 assert(passes([quarters[0], quarters[1], quarters[2]]).includes("back-to-profit"));
 assert.deepEqual(passes(quarters.map((q) => ({ ...q, end: "2020-03-31" }))), [], "old quarters are not called latest");
