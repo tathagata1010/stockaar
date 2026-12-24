@@ -2,6 +2,7 @@
 // calls) into MarketingInputs. Works with Redis down: the snapshot store falls back
 // to disk, and a script may ask for a fresh build when nothing is cached.
 import { getConcalls } from "@/lib/concalls";
+import { getFundamentals } from "@/lib/fundamentals";
 import type { Concall } from "@/lib/guidance/concall";
 import { getAllIndices, INDICES } from "@/lib/market";
 import { getRedditBuzz } from "@/lib/reddit-buzz";
@@ -13,6 +14,7 @@ import { getQuotes } from "@/lib/upstox";
 import { warmUniverse, type UniverseRow } from "@/lib/universe";
 import { summariseWeek } from "@/lib/week";
 import { yahooFetch } from "@/lib/yahoo/client";
+import { figures } from "./explain";
 import type { CallSummary, MarketingInputs, Mover, OutlookChange, RecordFacts, ScanSummary, StockFacts } from "./inputs";
 import { istDate } from "./text";
 
@@ -96,6 +98,12 @@ function firstSentence(text: string | undefined): string | null {
   return s.length > 260 ? `${s.slice(0, 257).replace(/\s+\S*$/, "")}…` : s;
 }
 
+/** Of the sentences behind a goal, the one that states its figure; the first may only recall the old goal. */
+export function wordsFor(goal: string, said: string[]): string | null {
+  const wanted = figures(goal.replace(/\b(?:FY|Q|H)\s?\d+/gi, " "));
+  return (wanted.length ? said.find((s) => figures(s).some((f) => wanted.includes(f))) : said[0]) ?? null;
+}
+
 export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingInputs | null> {
   const log = opts.log ?? (() => {});
   const [sessions, firstData] = await Promise.all([sessionDates(), getScanData().catch(() => null)]);
@@ -171,7 +179,7 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
   // Earnings calls
   const calls: Record<string, Concall> = await getConcalls().catch(() => ({}));
   const now = Date.now();
-  const outlookChange = (c: { said: string[] }, o: { text: string; said: number[]; before?: string }): OutlookChange => ({ text: o.text, words: c.said[o.said[0]] ?? null, before: o.before ?? null });
+  const outlookChange = (c: { said: string[] }, o: { text: string; said: number[]; before?: string }): OutlookChange => ({ text: o.text, words: wordsFor(o.text, o.said.flatMap((i) => c.said[i] ?? [])), before: o.before ?? null });
   const recentCalls: CallSummary[] = Object.entries(calls).flatMap(([symbol, c]) => {
     const row = bySymbol.get(symbol);
     if (!row || now - Date.parse(c.at) > CALL_WINDOW_MS) return [];
@@ -180,7 +188,6 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
       headline: c.headline.map((b) => b.text),
       raised: c.outlook.filter((o) => o.change === "raised").map((o) => outlookChange(c, o)),
       cut: c.outlook.filter((o) => o.change === "cut").map((o) => outlookChange(c, o)),
-      dodged: c.kind === "call" ? c.dodged.map((d) => ({ question: d.question, text: d.text })) : [],
     }];
   }).sort((a, b) => b.at.localeCompare(a.at));
 
@@ -205,7 +212,7 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
     const f = r.fundamentals;
     return [{
       symbol: sym, name: r.entry.name, sector: r.entry.sector, industry: r.entry.industry ?? f?.industry ?? null,
-      about: firstSentence(f?.longBusinessSummary),
+      about: null,
       price: r.quote?.lastPrice ?? t?.close ?? null, dayPct: d, r1y: t?.r1y ?? null, mcap: mc,
       pe: finite(f?.trailingPE) && f!.trailingPE! > 0 ? f!.trailingPE! : null,
       sectorPe: median(pes.get(r.entry.sector) ?? []),
@@ -219,6 +226,11 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
     }];
   });
   stocks.sort((a, b) => b.score - a.score);
+  // The shared list of companies leaves their descriptions out to stay small, so the candidates get theirs here.
+  const candidates = await Promise.all(stocks.slice(0, 30).map(async ({ score: _score, ...s }) => {
+    const f = await getFundamentals(s.symbol, bySymbol.get(s.symbol)!.entry.exchange).catch(() => null);
+    return { ...s, about: firstSentence(f?.longBusinessSummary) };
+  }));
 
   const indices = await confirmedMoves(await getAllIndices().catch(() => []));
   // Forum and headline counts; the post is skipped when they cannot be fetched in time.
@@ -245,7 +257,7 @@ export async function gatherInputs(opts: GatherOptions = {}): Promise<MarketingI
     recordFrom: snap.record.from ? istDate(snap.record.from) : null,
     recordTo: snap.record.to ? istDate(snap.record.to) : null,
     calls: recentCalls,
-    stocks: stocks.slice(0, 30).map(({ score: _score, ...s }) => s),
+    stocks: candidates,
     week: {
       asOf: istDate(w.asOf), nifty: w.nifty, rose: w.rose, above200: w.above200,
       up: w.up.map((m) => ({ symbol: m.s, name: m.n, r: m.r })),

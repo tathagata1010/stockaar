@@ -29,7 +29,6 @@ export type CallSummary = {
   headline: string[];
   raised: OutlookChange[];
   cut: OutlookChange[];
-  dodged: { question: string; text: string }[];
 };
 
 export type StockFacts = {
