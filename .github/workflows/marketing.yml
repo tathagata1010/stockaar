@@ -142,6 +142,11 @@ jobs:
         with:
           path: ~/kokoro
           key: kokoro-v1.0-fp16
+      # The voice tool does not take the newest Python yet.
+      - uses: actions/setup-python@v5
+        if: contains(steps.pick.outputs.slots, 'short')
+        with:
+          python-version: "3.12"
       - name: Install the voice
         if: contains(steps.pick.outputs.slots, 'short')
         # Without it the video still has its captions, so a failed download does not stop the day.
@@ -152,7 +157,7 @@ jobs:
           for f in kokoro-v1.0.fp16.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -fsSL --retry 3 -o "$f" "$from/$f"; done
           printf '%s  %s\n' f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96 kokoro-v1.0.fp16.onnx bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d voices-v1.0.bin > sums
           sha256sum -c sums || { rm -f kokoro-v1.0.fp16.onnx voices-v1.0.bin; exit 1; }
-          python3 -m venv "$RUNNER_TEMP/voice"
+          python -m venv "$RUNNER_TEMP/voice"
           "$RUNNER_TEMP/voice/bin/pip" install -q kokoro-onnx==0.6.1
           { echo "MARKETING_VOICE_DIR=$HOME/kokoro"; echo "MARKETING_PYTHON=$RUNNER_TEMP/voice/bin/python"; } >> "$GITHUB_ENV"
 
