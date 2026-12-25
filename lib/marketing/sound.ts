@@ -244,8 +244,8 @@ export function effects(cues: Cue[], seconds: number, seed = 1): Track {
       // Loudest as the picture changes, a little after halfway.
       for (const side of [-1, 1]) { const f = band(); put(t, at - len * 0.55, len, 0.3 * gain, side * 0.8, (s) => { place = (s / len) * 2 - 1; return f(rnd() * 2 - 1, 500 + 4200 * (s / len) ** 1.5, 0.55).mid * Math.sin(Math.PI * (s / len)) ** 2 * (0.6 + 0.4 * side * place); }); }
     } else if (sound === "pop") put(t, at, 0.09, 0.3 * gain, rnd() * 0.5 - 0.25, (s) => Math.sin(TAU * (380 * s + 4200 * s * s)) * Math.min(1, s / 0.002) * Math.exp(-s / 0.022));
-    else if (sound === "key") { const f = 2100 + rnd() * 900; put(t, at, 0.03, 0.17 * gain, rnd() * 0.4 - 0.2, (s) => (b(rnd() * 2 - 1, f, 0.35).mid + 0.4 * Math.sin(TAU * 240 * s)) * Math.exp(-s / 0.006)); }
-    else if (sound === "tap") put(t, at, 0.1, 0.5 * gain, 0, (s) => Math.sin(TAU * (150 * s + 2 * (1 - Math.exp(-s / 0.01)))) * Math.exp(-s / 0.028) + 0.35 * b(rnd() * 2 - 1, 3200, 0.5).mid * Math.exp(-s / 0.005));
+    else if (sound === "key") { const f = 2100 + rnd() * 900; put(t, at, 0.03, 0.1 * gain, rnd() * 0.4 - 0.2, (s) => (b(rnd() * 2 - 1, f, 0.35).mid + 0.4 * Math.sin(TAU * 240 * s)) * Math.exp(-s / 0.006)); }
+    else if (sound === "tap") put(t, at, 0.1, 0.32 * gain, 0, (s) => Math.sin(TAU * (150 * s + 2 * (1 - Math.exp(-s / 0.01)))) * Math.exp(-s / 0.028) + 0.35 * b(rnd() * 2 - 1, 3200, 0.5).mid * Math.exp(-s / 0.005));
     else if (sound === "tick") put(t, at, 0.03, 0.12 * gain, 0.15, (s) => Math.sin(TAU * 1900 * s) * Math.exp(-s / 0.007));
     else if (sound === "rise") { const len = 0.9; put(t, at - len, len, 0.2 * gain, 0, (s) => { const p = s / len; return (b(rnd() * 2 - 1, 700 + 5200 * p * p, 0.5).mid + 0.18 * Math.sin(TAU * (220 * s + 160 * s * s))) * p * p; }); }
     else if (sound === "hit") put(t, at, 0.9, 0.55 * gain, 0, (s) => Math.sin(TAU * (44 * s + 3.2 * (1 - Math.exp(-s / 0.05)))) * Math.exp(-s / 0.24) + 0.22 * b(rnd() * 2 - 1, 2400, 0.8).mid * Math.exp(-s / 0.07));
@@ -319,8 +319,8 @@ const wavOf = (t: Track): Buffer => {
 };
 
 /** How loud the music is under a voice, and between lines. */
-const UNDER = 0.3;
-const ALONE = 0.62;
+const UNDER = 0.23;
+const ALONE = 0.55;
 
 /** Voice, music and effects in one stereo WAV. Says whether anybody speaks in it. */
 export function mixDown(o: { seconds: number; voice: { wav: string | null; at: number }[]; music: Score; cues: Cue[]; file: string }): boolean {
