@@ -17,6 +17,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 const { runLLM } = await import("../../lib/ai/chat");
+const { BRAND } = await import("../../lib/marketing/brand");
 const { CONTACT_EMAIL } = await import("../../lib/constants");
 const { acceptOpening, DAILY_CAP_DEFAULT, pickToSend, pitchFile, pitchFor, readCreators, readPitchFile, writeCreators } = await import("../../lib/marketing/outreach");
 const { SCANS } = await import("../../lib/scans");
@@ -47,7 +48,7 @@ const save = (rows: Creator[]) => fs.writeFileSync(LIST, writeCreators(rows));
 const dnc = () => new Set((fs.existsSync(DNC) ? fs.readFileSync(DNC, "utf8") : "").split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#")));
 const pitchPath = (id: string) => path.join(PITCHES, `${id}.txt`);
 const link = (c: Creator) => `${siteUrl()}/?utm_source=outreach&utm_medium=email&utm_campaign=creator_${encodeURIComponent(c.id)}`;
-const sender = process.env.OUTREACH_SENDER_NAME?.trim() || "Stockaar, built by one person in India";
+const sender = process.env.OUTREACH_SENDER_NAME?.trim() || `${BRAND}, built by one person in India`;
 
 async function opening(c: Creator): Promise<string | null> {
   if (noAi || !c.liked) return null;

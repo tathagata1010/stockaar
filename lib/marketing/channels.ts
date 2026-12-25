@@ -1,6 +1,7 @@
 // Writes one Story out for each network, inside the length each one allows. The
 // disclaimer goes on every version; for Bluesky's threads it opens and closes the thread
 // (and the picture on the first post carries it too).
+import { BRAND } from "./brand";
 import { campaignFor, displayLink, utmLink } from "./links";
 import { DISCLAIMER, clip, graphemes, mastodonLength, problems, tag, xLength } from "./text";
 import { CHANNELS, type Channel, type ChannelPost, type Post, type Story } from "./types";
@@ -111,7 +112,7 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
         ...s.method.flatMap((m) => [m, ""]),
         `${s.cta} [${displayLink(link)}](${link})`,
         "",
-        "Disclosure: I build Stockaar, a free research site, and this post links to it. Nothing here is a recommendation.",
+        `Disclosure: I build ${BRAND}, a free research site, and this post links to it. Nothing here is a recommendation.`,
         "",
         `*${DISCLAIMER}*`,
       ].join("\n");

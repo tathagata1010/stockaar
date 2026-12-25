@@ -44,7 +44,7 @@ const pngBlob = (png: Buffer) => new Blob([new Uint8Array(png)], { type: "image/
 
 // ---------------------------------------------------------------- Telegram
 
-export type Video = { file: string; mime: "video/mp4" | "video/webm" } | null;
+export type Video = { file: string; mime: "video/mp4" | "video/webm"; /** The moment for the cover, in ms. */ cover?: number } | null;
 
 const videoBlob = (v: NonNullable<Video>) => new Blob([new Uint8Array(fs.readFileSync(v.file))], { type: v.mime });
 
@@ -288,7 +288,7 @@ export async function postYouTube(post: Post, video: NonNullable<Video>): Promis
 // ---------------------------------------------------------------- Instagram (Reels and pictures, official API)
 
 /** Instagram downloads the media itself, so it must be at a public address. */
-export async function postInstagram(post: Post, media: { videoUrl?: string | null; imageUrl?: string | null }): Promise<PostResult> {
+export async function postInstagram(post: Post, media: { videoUrl?: string | null; /** Which moment is the cover, in ms. */ cover?: number; imageUrl?: string | null }): Promise<PostResult> {
   const base = `https://${env("INSTAGRAM_GRAPH_HOST") || "graph.instagram.com"}/${env("INSTAGRAM_GRAPH_VERSION") || "v23.0"}`;
   const user = env("INSTAGRAM_USER_ID");
   const token = env("INSTAGRAM_ACCESS_TOKEN");
@@ -304,6 +304,7 @@ export async function postInstagram(post: Post, media: { videoUrl?: string | nul
       params.set("media_type", "REELS");
       params.set("video_url", media.videoUrl);
       params.set("share_to_feed", "true");
+      if (media.cover) params.set("thumb_offset", String(media.cover));
     } else if (media.imageUrl) params.set("image_url", media.imageUrl);
     else return { channel: "instagram", ok: false, skipped: "no public picture or video for this post" };
     const container = (await call(`${user}/media`, { method: "POST", body: params })) as { id: string };
