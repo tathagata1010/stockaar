@@ -265,19 +265,25 @@ async function main() {
 
   // The videos: midday shows one feature of the live site, the short is the day's news. Both speak.
   // A video nobody speaks in is kept for reading a draft, but it is never posted.
-  const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm" }>();
+  const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm"; cover?: number }>();
   const film = async (p: (typeof posts)[number], name: string, make: () => Promise<import("../../lib/marketing/film").Film>) => {
     const file = path.join(dir, `${name}.mp4`);
+    let cover: number | undefined;
     if (flag("fresh") || !fs.existsSync(file)) {
       const f = await make();
+      cover = f.cover;
       bundle.notes.push(...f.notes);
       log(`made a ${f.seconds}-second video, ${f.voice ? `voice ${p.traits?.voice}` : "no voice"}${f.mp4 ? "" : " (stills only)"}`);
       if (!f.voice) {
         bundle.notes.push("the video has no voice, so it is not posted");
-        if (post) { fs.rmSync(file, { force: true }); return; }
+        // Under another name, so a later run that posts does not pick it up.
+        const silent = path.join(dir, `${name}-silent.mp4`);
+        if (f.mp4) fs.renameSync(f.mp4, silent);
+        if (f.mp4 && !post) videos.set(p.id, { file: silent, mime: "video/mp4" });
+        return;
       }
     }
-    if (fs.existsSync(file)) videos.set(p.id, { file, mime: "video/mp4" });
+    if (fs.existsSync(file)) videos.set(p.id, { file, mime: "video/mp4", cover });
   };
   if (slot === "midday" && !flag("no-video")) {
     for (const p of posts) {
