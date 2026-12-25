@@ -1,213 +1,67 @@
 name: Marketing
-
-# Writes the day's posts from the site's own data and, once the repository variable
-# MARKETING_POST is "on", posts them to the channels that have keys. Until then every
-# run is a dry run: read the posts in the run's summary or download them as an artifact.
-# Times are UTC; India is 5 h 30 min ahead. GitHub can start scheduled runs late.
+# TEST BRANCH: makes sample videos from saved pictures. No keys, no posting, no memory.
 on:
-  schedule:
-    # Every half hour. GitHub starts scheduled runs hours late and drops many of them, so no
-    # post hangs on one timer: each wake-up asks scripts/marketing/due.mjs what is due and not
-    # done yet, and usually stops there within seconds. The posting hours are in that file.
-    - cron: "11,41 * * * *"
   workflow_dispatch:
     inputs:
-      slot:
-        description: Which posts
-        type: choice
-        options: [morning, midday, evening, short, weekly, whats-new, monthly]
-        default: morning
-      topic:
-        description: "Short: an NSE symbol in today's news, or MARKET. Midday: a feature's id, such as hindi-search (empty: picked)"
-        type: string
-        default: ""
-      voice:
-        description: "For the videos: hf_alpha (woman) or hm_omega (man); empty takes turns"
-        type: string
-        default: ""
-      post:
-        description: Post for real (otherwise a dry run)
-        type: boolean
-        default: false
-      force:
-        description: Ignore the trading-day check
-        type: boolean
-        default: false
-
+      slot: { description: "space-separated feature ids, or all", type: string, default: all }
+      voice: { description: "voice for all, or empty to take turns", type: string, default: "" }
 permissions:
-  # write: the run pushes the day's pictures and videos to the gh-pages branch, which
-  # GitHub Pages serves so Instagram can fetch them. Nothing else is written.
-  contents: write
-
+  contents: read
 concurrency:
-  group: marketing
-  cancel-in-progress: false
-
+  group: lab-films
+  cancel-in-progress: true
 jobs:
-  run:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    outputs:
+      list: ${{ steps.p.outputs.list }}
+    steps:
+      - id: p
+        env: { IDS: "${{ inputs.slot }}", VOICE: "${{ inputs.voice }}" }
+        run: |
+          node -e '
+          const all=["hindi-search","english-search","hinglish-search","scan-record","concalls","market-map","stock-page","capital-gains","sip-calculator","past-returns","ai-connector"];
+          const ids=process.env.IDS.trim()==="all"?[...all,"voices"]:process.env.IDS.trim().split(/\s+/).filter(x=>[...all,"voices"].includes(x));
+          console.log("list="+JSON.stringify(ids.map((id,i)=>({id,voice:process.env.VOICE.replace(/[^a-z_]/g,"")||["hf_alpha","hm_omega"][i%2]}))))' >> "$GITHUB_OUTPUT"
+  film:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
-      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://stockaar.vercel.app' }}
-      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHANNEL_ID: ${{ vars.TELEGRAM_CHANNEL_ID }}
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-      BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
-      BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
-      MASTODON_INSTANCE: ${{ vars.MASTODON_INSTANCE }}
-      MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
-      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-      X_API_KEY: ${{ secrets.X_API_KEY }}
-      X_API_SECRET: ${{ secrets.X_API_SECRET }}
-      X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-      X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
-      X_POSTING: ${{ vars.X_POSTING }}
-      LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
-      LINKEDIN_AUTHOR_URN: ${{ vars.LINKEDIN_AUTHOR_URN }}
-      INSTAGRAM_USER_ID: ${{ vars.INSTAGRAM_USER_ID }}
-      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-      INSTAGRAM_GRAPH_HOST: ${{ vars.INSTAGRAM_GRAPH_HOST }}
-      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-      MARKETING_MEDIA_BASE_URL: ${{ vars.MARKETING_MEDIA_BASE_URL }}
+      MARKETING_BRAND: Bazaardots
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 100 # the weekly "what's new" post reads the past week's commits
-
-      # Carries the engine's memory (what was posted, which companies were featured)
-      # and the day's written posts from one run to the next, so it works without Redis.
-      - uses: actions/cache/restore@v4
-        with:
-          path: marketing-out
-          key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: marketing-
-
-      - name: Pick what is due
-        id: pick
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-          MANUAL_SLOT: ${{ inputs.slot }}
-          MANUAL_POST: ${{ inputs.post }}
-          MANUAL_FORCE: ${{ inputs.force }}
-          MANUAL_TOPIC: ${{ inputs.topic }}
-          MANUAL_VOICE: ${{ inputs.voice }}
-          POSTING: ${{ vars.MARKETING_POST }}
-        run: |
-          mode=dry
-          if [ -n "$SCHEDULE" ] && [ "$POSTING" = "on" ]; then mode=post; fi
-          if [ -z "$SCHEDULE" ] && [ "$MANUAL_POST" = "true" ]; then mode=post; fi
-          before="$(cat marketing-out/slots.json 2>/dev/null || true)"
-          if [ -n "$SCHEDULE" ]; then slots="$(node scripts/marketing/due.mjs --mode "$mode")"; else slots="$MANUAL_SLOT"; fi
-          after="$(cat marketing-out/slots.json 2>/dev/null || true)"
-          flags=""
-          if [ "$mode" = "post" ]; then flags="--post"; fi
-          if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
-          # Only the characters of a symbol or a feature's id, since this ends up on a command line.
-          topic="$(printf '%s' "$MANUAL_TOPIC" | tr -cd 'A-Za-z0-9&_-')"
-          if [ -n "$topic" ]; then flags="$flags --fresh --topic $topic"; fi
-          voice="$(printf '%s' "$MANUAL_VOICE" | tr -cd 'a-z_')"
-          if [ -n "$voice" ]; then flags="$flags --voice $voice"; fi
-          save=false
-          if [ -n "$slots" ] || [ "$before" != "$after" ]; then save=true; fi
-          { echo "slots=$slots"; echo "flags=$flags"; echo "mode=$mode"; echo "save=$save"; } >> "$GITHUB_OUTPUT"
-          echo "Due: ${slots:-nothing}. Mode: $mode."
-
       - uses: actions/setup-node@v4
-        if: steps.pick.outputs.slots != ''
-        with:
-          node-version: 22
-          cache: npm
+        with: { node-version: 22, cache: npm }
       - run: npm ci
-        if: steps.pick.outputs.slots != ''
-
-      # The midday and evening videos are drawn picture by picture in Playwright's browser, with
-      # screens photographed on the live site. ffmpeg joins the pictures and the sound into an
-      # MP4; GitHub's machines do not come with it.
-      - name: Install the browser and ffmpeg for the videos
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
-        run: |
+      - run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends ffmpeg
-          ffmpeg -version | head -1
-
-      # The videos' voice: Kokoro, a free model (Apache 2.0) that runs here on the CPU, about 190 MB.
       - uses: actions/cache@v4
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
-        with:
-          path: ~/kokoro
-          key: kokoro-v1.0-fp16
-      # The voice tool does not take the newest Python yet.
+        with: { path: ~/kokoro, key: kokoro-v1.0-fp16 }
       - uses: actions/setup-python@v5
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
-        with:
-          python-version: "3.12"
+        with: { python-version: "3.12" }
       - name: Install the voice
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
-        # A failed download does not stop the day: the post goes out with its picture, and the silent video is not posted.
-        continue-on-error: true
         run: |
           mkdir -p ~/kokoro && cd ~/kokoro
           from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
           for f in kokoro-v1.0.fp16.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -fsSL --retry 3 -o "$f" "$from/$f"; done
           printf '%s  %s\n' f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96 kokoro-v1.0.fp16.onnx bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d voices-v1.0.bin > sums
-          sha256sum -c sums || { rm -f kokoro-v1.0.fp16.onnx voices-v1.0.bin; exit 1; }
+          sha256sum -c sums
           python -m venv "$RUNNER_TEMP/voice"
           "$RUNNER_TEMP/voice/bin/pip" install -q kokoro-onnx==0.6.1
           { echo "MARKETING_VOICE_DIR=$HOME/kokoro"; echo "MARKETING_PYTHON=$RUNNER_TEMP/voice/bin/python"; } >> "$GITHUB_ENV"
-
-      # Instagram downloads pictures and videos from a public address: a clone of the
-      # gh-pages branch, served by GitHub Pages once it is switched on.
-      - name: Prepare the media branch
-        if: vars.MARKETING_MEDIA_BASE_URL != '' && steps.pick.outputs.slots != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - env: { ID: "${{ matrix.job.id }}", VOICE: "${{ matrix.job.voice }}" }
         run: |
-          git config --global user.name "stockaar-marketing"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --exit-code --heads "$remote" gh-pages >/dev/null 2>&1; then
-            git clone -q --depth 1 --branch gh-pages "$remote" pages
-          else
-            mkdir pages && git -C pages init -q -b gh-pages && git -C pages remote add origin "$remote"
-          fi
-          echo "MARKETING_PAGES_DIR=$PWD/pages" >> "$GITHUB_ENV"
-
-      - name: Write and post
-        if: steps.pick.outputs.slots != ''
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-          SLOTS: ${{ steps.pick.outputs.slots }}
-          FLAGS: ${{ steps.pick.outputs.flags }}
-          MODE: ${{ steps.pick.outputs.mode }}
-        run: |
-          failed=0
-          keep=""
-          for slot in $SLOTS; do
-            code=0
-            node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" $FLAGS $keep || code=$?
-            if [ -n "$SCHEDULE" ]; then node scripts/marketing/due.mjs --mode "$MODE" --record "$slot" --code "$code"; fi
-            # 3 means the data was not there yet: the next wake-up tries again.
-            if [ "$code" != 0 ] && [ "$code" != 3 ]; then failed=1; fi
-            keep="--keep-run"
-          done
-          exit $failed
-
-      - uses: actions/cache/save@v4
-        if: always() && steps.pick.outputs.save == 'true'
-        with:
-          path: marketing-out
-          key: marketing-${{ github.run_id }}-${{ github.run_attempt }}
-
+          if [ "$ID" = voices ]; then node node_modules/tsx/dist/cli.mjs .lab/voices.mts; else node node_modules/tsx/dist/cli.mjs .lab/render.mts "$ID" "$VOICE"; fi
       - uses: actions/upload-artifact@v4
-        if: always() && steps.pick.outputs.slots != ''
+        if: always()
         with:
-          name: posts-${{ github.run_id }}
-          path: marketing-out/this-run
+          name: film-${{ matrix.job.id }}
+          path: lab-out
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 5
