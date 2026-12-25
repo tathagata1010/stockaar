@@ -262,7 +262,10 @@ export const OFFERINGS: Offering[] = [
     film: (f) => [
       { say: "₹5,000 a month. What if you raise it *10%* every year?", show: "count", value: 5000, before: "₹", under: "a month, raised 10% every year", look: "ink" },
       { say: "Set the amount, the years, and *the raise*.", show: "phone", take: "form", from: { mark: "monthly", zoom: 1.2 }, type: ["monthly", "years", "raise"] },
-      ...(number(f.value) > 0 ? [{ say: `You put in ${lakh(number(f.put))}. At an assumed 12%, it could reach *${lakh(number(f.value))}*.`, show: "count", value: number(f.value), before: "₹", under: "after 15 years, at an assumed 12% a year", reveal: true } as Shot] : []),
+      ...(number(f.value) > 0 && number(f.put) > 0 ? [
+        { say: `You put in *${lakh(number(f.put))}*, bit by bit.`, show: "count", value: number(f.put), before: "₹", under: "your own money, over 15 years" },
+        { say: `At an assumed 12%, it could reach *${lakh(number(f.value))}*.`, show: "count", value: number(f.value), before: "₹", under: "after 15 years, at an assumed 12% a year", reveal: true },
+      ] as Shot[] : []),
       { say: "See it build up, *year by year*.", show: "cards", take: "answer", marks: ["result"] },
       { say: "That 12% is a guess, *not a promise*. So try your own.", show: "title", sign: "%" },
       { say: "Change the numbers. See *your* future. Free!", show: "end", path: "/tools/sip-calculator" },

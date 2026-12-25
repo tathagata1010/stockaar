@@ -85,7 +85,8 @@ export function inWords(n: number): string {
 
 /** Each word on the screen as it sounds, with numbers written out: "₹9,750" is "nine thousand seven hundred fifty rupees". */
 export const aloud = (text: string): string[] =>
-  spokenWords(text).map((w) => w.replace(/\b(\d+)(?:\.(\d+))?/g, (_, whole: string, part?: string) => inWords(Number(whole)) + (part ? ` point ${[...part].map((d) => ONES[Number(d)]).join(" ")}` : "")).replace(/(\p{L})[-–](?=\p{L})/gu, "$1 "));
+  // Spelt "Bazaar dots", the lively voice says "bizarre dots".
+  spokenWords(text).map((w) => w.replace("Bazaar dots", "Bah zaar dots").replace(/\b(\d+)(?:\.(\d+))?/g, (_, whole: string, part?: string) => inWords(Number(whole)) + (part ? ` point ${[...part].map((d) => ONES[Number(d)]).join(" ")}` : "")).replace(/(\p{L})[-–](?=\p{L})/gu, "$1 "));
 
 /** Runs one of the voice scripts. It is given no keys: only where things are. */
 function run(python: string, script: string, job: object, minutes: number): { seconds: number; groups: [number, number][]; tries?: number; like?: number }[] {
