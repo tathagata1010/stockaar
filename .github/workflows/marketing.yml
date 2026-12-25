@@ -21,7 +21,7 @@ jobs:
         run: |
           node -e '
           const all=["hindi-search","english-search","hinglish-search","scan-record","concalls","market-map","stock-page","capital-gains","sip-calculator","past-returns","ai-connector"];
-          const ids=process.env.IDS.trim()==="all"?[...all,"voices"]:process.env.IDS.trim().split(/\s+/).filter(x=>[...all,"voices"].includes(x));
+          const ids=process.env.IDS.trim()==="all"?[...all,"voices"]:process.env.IDS.trim().split(/\s+/).filter(x=>[...all,"voices","audition"].includes(x));
           console.log("list="+JSON.stringify(ids.map((id,i)=>({id,voice:process.env.VOICE.replace(/[^a-z_]/g,"")||["hf_alpha","hm_omega"][i%2]}))))' >> "$GITHUB_OUTPUT"
   film:
     needs: plan
@@ -57,7 +57,11 @@ jobs:
           { echo "MARKETING_VOICE_DIR=$HOME/kokoro"; echo "MARKETING_PYTHON=$RUNNER_TEMP/voice/bin/python"; } >> "$GITHUB_ENV"
       - env: { ID: "${{ matrix.job.id }}", VOICE: "${{ matrix.job.voice }}" }
         run: |
-          if [ "$ID" = voices ]; then node node_modules/tsx/dist/cli.mjs .lab/voices.mts; else node node_modules/tsx/dist/cli.mjs .lab/render.mts "$ID" "$VOICE"; fi
+          if [ "$ID" = audition ]; then
+            "$MARKETING_PYTHON" .lab/audition.py kokoro
+            python -m venv "$RUNNER_TEMP/cb" && "$RUNNER_TEMP/cb/bin/pip" install -q "setuptools<81" torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple && "$RUNNER_TEMP/cb/bin/pip" install -q chatterbox-tts --extra-index-url https://download.pytorch.org/whl/cpu
+            "$RUNNER_TEMP/cb/bin/python" .lab/audition.py chatterbox
+          elif [ "$ID" = voices ]; then node node_modules/tsx/dist/cli.mjs .lab/voices.mts; else node node_modules/tsx/dist/cli.mjs .lab/render.mts "$ID" "$VOICE"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
