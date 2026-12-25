@@ -496,6 +496,7 @@ delete process.env.BUFFER_API_KEY;
   assert.equal(spokenWords("on Stockaar.")[1], "Stock aar.");
   assert.deepEqual([101, 943000, 20000000].map(inWords), ["one hundred one", "nine lakh forty three thousand", "two crore"], "numbers the Indian way");
   assert.deepEqual(aloud("₹9,750 of tax, up 0.8%."), ["nine thousand seven hundred fifty rupees", "of", "tax,", "up", "zero point eight percent."]);
+  assert.deepEqual(aloud("Free on Bazaardots!"), ["Free", "on", "Bah zaar dots!"], "never 'bizarre dots'");
   const timed = timeWords("Up 9% today.", [[0, 0.2], [0.3, 0.5], [0.5, 0.9], [1, 1.4]], 1.5);
   assert.deepEqual(timed.map((w) => [w.start, w.end]), [[0, 0.2], [0.3, 0.9], [1, 1.4]], "'9%' is two spoken words");
   const shared = timeWords("Up 9% today.", [[0.1, 1.3]], 1.5);
