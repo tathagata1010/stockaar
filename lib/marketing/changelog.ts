@@ -19,7 +19,7 @@ export function changesFromGitLog(log: string): string[] {
   const out: string[] = [];
   for (const record of log.split("\x1e")) {
     const [subject = "", body = ""] = record.split("\x1f").map((s) => s.trim());
-    if (!subject || /^merge\b/i.test(subject) || SKIP_TYPES.test(subject) || /\bmarketing\b/i.test(subject)) continue;
+    if (!subject || /^merge\b/i.test(subject) || SKIP_TYPES.test(subject) || OURS.test(subject)) continue;
     // Commit bodies wrap at about 72 characters, so a bullet can run over several lines.
     const bullets: string[] = [];
     let open = false;

@@ -46,20 +46,25 @@ export async function explainStock(facts: string[], opts: { ai?: boolean } = {})
 
 /** Turns commit subjects into lines a visitor would understand. Falls back to the cleaned subjects. */
 export async function rewriteChanges(changes: string[], opts: { ai?: boolean } = {}): Promise<{ lines: string[]; called: boolean }> {
-  const fallback = changes.slice(0, 5);
-  if (opts.ai === false || !changes.length) return { lines: fallback, called: false };
+  if (opts.ai === false || !changes.length) return { lines: changes.slice(0, 5), called: false };
+  // The developer's own notes are not fit to post, so two failed tries mean no post this week.
+  const lines = (await askChanges(changes)) ?? (await askChanges(changes)) ?? [];
+  return { lines, called: true };
+}
+
+async function askChanges(changes: string[]): Promise<string[] | null> {
   const input = changes.slice(0, 15).join("\n");
   const raw = await runLLM("fast", [
     { role: "system", content: `You write release notes for a free Indian stock research website, for its visitors, not its developers. ${RULES} Never mention code, files, tests, refactors or fixes nobody would notice.` },
-    { role: "user", content: `This week's changes, as the developer wrote them:\n${input}\n\nPick at most five that a visitor would notice and rewrite each as one line under 20 words, starting with what they can now do or see. Reply with JSON only: {"lines": ["..."]}` },
+    { role: "user", content: `This week's changes, as the developer wrote them:\n${input}\n\nPick at most five that a visitor would notice and rewrite each as one line under 20 words, starting with what they can now do or see. Leave out where the data comes from, how fast the servers are, and design details. Reply with JSON only: {"lines": ["..."]}` },
   ], { maxTokens: 900, temperature: 0.2 }).catch(() => null);
   try {
     const json = JSON.parse(cleanAnswer(raw).replace(/^[^{]*/, "").replace(/[^}]*$/, "")) as { lines?: unknown };
     const lines = Array.isArray(json.lines) ? json.lines.filter((l): l is string => typeof l === "string").map((l) => l.trim()) : [];
     const good = lines.filter((l) => l.length > 8 && l.length <= 160 && isClean(l) && figuresFrom(l, input)).slice(0, 5);
-    return { lines: good.length ? good : fallback, called: true };
+    return good.length ? good : null;
   } catch {
-    return { lines: fallback, called: true };
+    return null;
   }
 }
 
