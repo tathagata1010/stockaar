@@ -30,6 +30,8 @@ export type Offering = {
   cta: string;
   tags: string[];
   demo: DemoStep[];
+  /** Points for the picture when `points` has Hindi letters, which the picture tool cannot join correctly. */
+  cardPoints?: string[];
 };
 
 const read = (px: number): DemoStep[] => [{ do: "wait", ms: 1500 }, { do: "scroll", px }, { do: "wait", ms: 1200 }];
@@ -44,9 +46,10 @@ export const OFFERINGS: Offering[] = [
       "Works in English, Hindi and Hinglish, across about 750 NSE companies.",
       "Free, and no login needed.",
     ],
+    cardPoints: ["Type a sentence in Hindi, and see the filters it becomes.", "Change any filter you like.", "Works in English, Hindi and Hinglish, for about 750 NSE companies."],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Hindi"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "english-search", name: "Typed search in English", path: "/screener",
@@ -59,7 +62,7 @@ export const OFFERINGS: Offering[] = [
     ],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Investing"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "defence stocks where management expects strong growth" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "defence stocks where management expects strong growth" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "hinglish-search", name: "Typed search in Hinglish", path: "/screener",
@@ -72,7 +75,7 @@ export const OFFERINGS: Offering[] = [
     ],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Railways"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "sasti railway stocks jinka profit badh raha hai" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "sasti railway stocks jinka profit badh raha hai" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "scan-record", name: "Scans with a track record", path: "/scans/fresh-52-week-highs",
@@ -103,7 +106,7 @@ export const OFFERINGS: Offering[] = [
   {
     id: "market-map", name: "The market map", path: "/map",
     headline: "Every large NSE company as one box, sized by value and coloured by its move.",
-    hook: "The whole NSE market on one screen",
+    hook: "The NSE market on one screen",
     points: [
       "Spot at a glance which sectors moved and which companies led.",
       "Switch between today, the week, the month and longer.",
@@ -190,7 +193,7 @@ export function offeringStory(o: Offering, date: string): Story {
     kicker: `Free on Stockaar · ${shortDay(date)}`,
     title: o.name,
     note: o.headline.length > 150 ? `${o.headline.slice(0, 147)}…` : o.headline,
-    table: { head: ["What you get"], align: ["left"] as ("left" | "right")[], rows: o.points.map((p) => ({ cells: [p] })) },
+    table: { head: ["What you get"], align: ["left"] as ("left" | "right")[], rows: (o.cardPoints ?? o.points).map((p) => ({ cells: [p] })) },
   };
   return {
     id: "offering",

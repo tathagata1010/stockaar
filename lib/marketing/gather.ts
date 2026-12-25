@@ -46,7 +46,7 @@ export async function sessionDates(): Promise<string[]> {
  * left out. A move worked out from the chart's "previous close" is wrong whenever Yahoo's daily
  * history misses a day: on 23 December 2026 it made the Nifty fall 0.79% on a day it rose 0.24%.
  */
-async function confirmedMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[]): Promise<T[]> {
+export async function confirmedMoves<T extends { yahooSymbol: string; changePct: number }>(indices: T[]): Promise<T[]> {
   if (!indices.length) return [];
   const res = await yahooFetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(indices.map((i) => i.yahooSymbol).join(","))}`).catch(() => null);
   const rows = res?.ok ? (await res.json().catch(() => null))?.quoteResponse?.result : null;
@@ -62,7 +62,7 @@ export function withMoves<T extends { yahooSymbol: string; changePct: number }>(
 }
 
 /** Which of these companies split their shares (or issued a bonus) in the last five sessions. */
-async function recentlySplit(symbols: string[]): Promise<Set<string>> {
+export async function recentlySplit(symbols: string[]): Promise<Set<string>> {
   const hits = await Promise.all(symbols.map(async (s) => {
     const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}.NS?interval=1d&range=5d&events=split`, { withAuth: false }).catch(() => null);
     const splits = res?.ok ? (await res.json().catch(() => null))?.chart?.result?.[0]?.events?.splits : null;

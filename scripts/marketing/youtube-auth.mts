@@ -22,7 +22,8 @@ if (!clientId || !clientSecret) {
   process.exit(2);
 }
 
-const SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+// Uploading, and reading back how each video did.
+const SCOPE = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 const state = crypto.randomBytes(16).toString("hex");
 const verifier = crypto.randomBytes(48).toString("base64url");
 const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
@@ -76,7 +77,7 @@ server.listen(0, "127.0.0.1", () => {
     code_challenge: challenge,
     code_challenge_method: "S256",
   })) auth.searchParams.set(k, v);
-  console.log(`Open this address, signed in as the channel's Google account, and allow uploads:\n\n${auth}\n\nWaiting for Google (5 minutes)...`);
+  console.log(`Open this address, signed in as the channel's Google account, and allow both permissions (upload, and view your videos' results):\n\n${auth}\n\nWaiting for Google (5 minutes)...`);
   setTimeout(() => {
     console.log("Timed out; run the script again.");
     process.exit(1);

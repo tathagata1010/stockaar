@@ -16,7 +16,7 @@ import { displayLink, utmLink } from "../lib/marketing/links";
 import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
 import { pickAccount, postViaBuffer, type BufferAccount } from "../lib/marketing/buffer";
 import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader } from "../lib/marketing/posters";
-import { OFFERINGS, offeringFor } from "../lib/marketing/offerings";
+import { OFFERINGS, offeringFor, offeringStory } from "../lib/marketing/offerings";
 import { buildOffering } from "../lib/marketing/compose";
 import { CARD_FORMATS } from "../lib/marketing/card";
 import { BANNERS } from "../lib/marketing/banner";
@@ -26,6 +26,12 @@ import { emptyMemory } from "../lib/marketing/store";
 import { businessLines, callsStory, pickStock, scansStory } from "../lib/marketing/stories";
 import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signed, xLength } from "../lib/marketing/text";
 import { CHANNELS } from "../lib/marketing/types";
+import { aboutSister, companyTopics, marketTopic, newsworthy, rankTopics, topicScore } from "../lib/marketing/buzz";
+import { toPost } from "../lib/marketing/channels";
+import { inPlainWords, namesFrom, tellsMove } from "../lib/marketing/explain";
+import { choose, leanOf, learn, readResults, type Sent } from "../lib/marketing/results";
+import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shortStory, thin } from "../lib/marketing/short";
+import { spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
 
 // --- text and the guard
@@ -85,7 +91,7 @@ for (const t of ["01:47", "04:28", "04:47", "11:22", "11:44", "13:26", "14:31", 
     st = record(now, st, "post", slot, 0);
   }
 }
-assert.deepEqual(sent, ["morning 11:22", "midday 13:26", "evening 16:53"], "each post once, none lost");
+assert.deepEqual(sent, ["morning 11:22", "midday 13:26", "evening 16:53", "short 19:06"], "each post once, none lost");
 let bad: ReturnType<typeof record> = unsent;
 let tries = 0;
 for (let i = 0; i < 10; i++) if (dueSlots(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post").includes("evening")) { tries++; bad = record(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post", "evening", 1); }
@@ -219,10 +225,17 @@ const log = [
   "chore: bump deps\x1f\x1e",
   "test: more checks\x1f\x1e",
   "fix: map colours on small screens\x1f\x1e",
+  "fix: marketing posts claim only what the sources say\x1f- The news line explains jargon\x1e",
+  "feat: post to X through Buffer\x1f- Marketing posts carry a picture\x1e",
 ].join("\n");
 const changes = changesFromGitLog(log);
 assert.deepEqual(changes, ["Three lines per call, each opening to the sentence it came from on the company's transcript", "Map colours on small screens"]);
 assert.deepEqual(changesFromProgress("## Week 1\n- [x] old\n## Week 9\n- [x] Weekly page\n- [ ] not done\n- [x] Fix lib/x.ts typo"), ["Weekly page"]);
+for (const o of OFFERINGS) {
+  const at = o.demo.find((s) => s.do === "goto");
+  assert(at?.do === "goto" && at.path.startsWith(o.path.split("?")[0]), `${o.id}: the clip starts on the page its post links to`);
+  assert(!/[\u0900-\u097F]/.test(JSON.stringify(offeringStory(o, "2026-12-25").card)), `${o.id}: the picture tool breaks Hindi letters`);
+}
 const news = await buildWhatsNew(changes, "2026-12-20", { ai: false });
 assert.equal(news.posts.length, 1);
 assert.equal((await buildWhatsNew([], "2026-12-20", { ai: false })).posts.length, 0, "no post in a quiet week");
@@ -405,7 +418,7 @@ const made = (status = "sending") => () => Response.json({ data: { createPost: {
 const inputOf = (calls: Call[]) => calls.find((c) => c.body?.query.includes("createPost"))!.body!.variables.input!;
 
 const good = await withBuffer("a", made(), [bufferPost("sending"), bufferPost("sent", { externalLink: "https://x.com/stockaar/status/1" })], "x");
-assert.deepEqual(good.result, { channel: "x", ok: true, url: "https://x.com/stockaar/status/1" });
+assert.deepEqual(good.result, { channel: "x", ok: true, ref: "post1", url: "https://x.com/stockaar/status/1" });
 assert.deepEqual(inputOf(good.calls), { channelId: "c1", text: daily.posts[0].channels.x.text, mode: "shareNow", schedulingType: "automatic", assets: [{ image: { id: "asset1", metadata: { altText: daily.posts[0].alt } } }] });
 assert.equal((await withBuffer("b", made(), [bufferPost("sent")], "linkedin").then((r) => inputOf(r.calls))).channelId, "p1", "LinkedIn goes to the page");
 const refused = await withBuffer("c", made(), [bufferPost("error", { error: { message: "Status is a duplicate" } })], "x");
@@ -423,5 +436,79 @@ assert(draft.result.ok && inputOf(draft.calls).saveToDraft === true);
 process.env.BUFFER_API_KEY = "k";
 assert(configured("x") === true && configured("linkedin") === true, "Buffer's key covers X and LinkedIn");
 delete process.env.BUFFER_API_KEY;
+
+
+// --- the daily short: topic, script, voice timing, results
+{
+  const h = (title: string, publisher: string) => ({ title, publisher, publishedAt: 1 });
+  assert(aboutSister("CYIENT", "Cyient DLM cuts FY27 revenue growth guidance to 20-25%"), "Cyient DLM is another company");
+  assert(!aboutSister("CYIENT", "Cyient Q3 profit rises on new orders"));
+  assert(!aboutSister("YESBANK", "Yes Bank shares jump nearly 7% as SMFG keeps door open to higher stake"));
+  assert(!aboutSister("CYIENT", "Cyient and Cyient DLM both fall"), "named on its own too");
+  const news = [h("Yes Bank shares jump as SMFG keeps door open to higher stake", "Mint"), h("YES Bank surges to two-month high", "CNBC-TV18"), h("Stocks to watch: Yes Bank, NHPC", "Mint"), h("Sensex falls as IT and PSU banks drag", "Mint"), h("Nifty ends lower for third day", "CNBC-TV18")];
+  const topics = companyTopics(news, () => 6.6);
+  assert.deepEqual(topics.map((t) => [t.symbol, t.headlines.length, t.outlets.length]), [["YESBANK", 2, 2]], "round-ups are not about a company");
+  const market = (pct: number) => marketTopic(news, pct);
+  assert.equal(topicScore(market(-0.3)), 0, "a flat market is no story");
+  assert(topicScore(market(-1)) > 0);
+  assert.equal(topicScore({ ...topics[0], outlets: ["Mint"] }), 0, "one paper is not buzz");
+  assert.equal(topicScore({ ...topics[0], dayPct: 0.4 }), 0, "nor is a share that did not move");
+  assert.deepEqual(rankTopics([topics[0]], { recent: ["YESBANK"] }), [], "not the same company twice in a week");
+  assert(newsworthy([h("Buy Yes Bank, target price ₹30", "ET"), news[0]]).length === 1, "tips are never summed up");
+
+  assert(tellsMove("Yes Bank shares jumped 9.5% to a two-month high"));
+  assert(tellsMove("Sensex fell 786 points, dragged by IT"));
+  assert(!tellsMove("SMFG keeps the door open to a higher stake"));
+  assert(!tellsMove("The company cut its growth goal to 20-25%"));
+  assert(namesFrom("The fall came as Mint reported", "mint said") && !namesFrom("A deal with Reliance", "a deal was signed"));
+  assert.equal(inPlainWords("SMFG keeps the door open."), "The Japanese bank SMFG keeps the door open.");
+
+  const closes = Array.from({ length: 248 }, (_, i) => 20 + 5 * Math.sin(i / 30));
+  const facts = { symbol: "YESBANK", name: "Yes Bank", date: "2026-12-24", dayPct: 6.6, price: 18, closes, pe: 15.2 };
+  assert.deepEqual(hooksFor(6.6, -9, false), ["number", "contrast"], "'why' only when the papers give a reason");
+  assert.deepEqual(hooksFor(6.6, 20, true), ["question", "number"], "a contrast needs the year to point the other way");
+  for (const hook of HOOKS) for (const text of [null, "SMFG keeps the door open to a higher stake."]) {
+    const plans = [
+      companyPlan(facts, topics[0], { text, cause: !!text }, hook),
+      companyPlan({ ...facts, dayPct: -11.04, closes: closes.slice(0, 40), pe: null }, topics[0], { text }, hook),
+      marketPlan({ date: "2026-12-24", nifty: { price: 25280.4, changePct: -0.962 }, closes, inputs: { breadth: { up: 226, down: 520, flat: 4, highs: 1, lows: 2 }, sectors: ["Media", "Banks", "Metals", "FMCG", "Realty", "IT"].map((name, i) => ({ name, changePct: 0.8 - i * 0.5, n: 9 })) } }, market(-1), { text }, hook),
+    ];
+    for (const p of plans) {
+      assert.deepEqual(planProblems(p), []);
+      assert.equal(p.shots[0].show, "hook");
+      assert.equal(p.shots.at(-1)!.show, "end");
+      const story = shortStory(p, "hf_alpha");
+      assert.deepEqual(storyProblems(story), []);
+      assert.deepEqual(postProblems(toPost(story)), []);
+      if (!text) assert(!/^Why/.test(p.title), "no 'why' in the title without a reason");
+    }
+    assert(plans[2].shots[0].say.includes("246") || hook === "question", "the Nifty's points, as the exchange gives them");
+    assert(!plans[1].shots.some((s) => s.show === "line" || s.show === "coins"), "no year chart for a new listing, no P/E without one");
+  }
+
+  assert.deepEqual(spokenWords("It got a ₹1,034 crore order, up 9.5%."), ["It", "got", "a", "1034", "crore rupees", "order,", "up", "9.5 percent."]);
+  assert.deepEqual(spokenWords("₹15 for every ₹1 it earned"), ["15 rupees", "for", "every", "1 rupee", "it", "earned"]);
+  assert.equal(spokenWords("on Stockaar.")[1], "Stock aar.");
+  const timed = timeWords("Up 9% today.", [[0, 0.2], [0.3, 0.5], [0.5, 0.9], [1, 1.4]], 1.5);
+  assert.deepEqual(timed.map((w) => [w.start, w.end]), [[0, 0.2], [0.3, 0.9], [1, 1.4]], "'9%' is two spoken words");
+  const shared = timeWords("Up 9% today.", [[0.1, 1.3]], 1.5);
+  assert(shared[0].start === 0.1 && Math.abs(shared[2].end - 1.3) < 1e-9 && shared[1].start === shared[0].end, "shared out when the voice joined words");
+  assert.deepEqual([thin(closes, 120).length, thin(closes, 120)[0], thin(closes, 120).at(-1)], [120, closes[0], closes.at(-1)]);
+
+  // Learning: nothing known takes turns, results lean the choice, one lucky post does not settle it.
+  const turns = ["2026-12-21", "2026-12-22", "2026-12-23"].map((d) => choose("hook", HOOKS, {}, d));
+  assert.equal(new Set(turns).size, 3, "each opening gets its turn");
+  const sent = (n: number, hook: string, likes: number): Sent => ({ date: `2026-11-${String(n).padStart(2, "0")}`, post: "short", channel: "bluesky", ref: `at://${n}`, at: "2026-11-01T00:00:00Z", traits: { hook }, counts: { likes } });
+  const many = Array.from({ length: 24 }, (_, i) => sent(i + 1, HOOKS[i % 3], i % 3 === 2 ? 9 : 1));
+  assert.equal(choose("hook", HOOKS, learn(many), "2026-12-24"), "contrast", "what does better is chosen");
+  assert(learn([sent(1, "number", 0), sent(2, "question", 0), sent(3, "contrast", 50)]).hook.contrast.mean < 0.5, "one lucky video counts for little");
+  assert.equal(leanOf("topic", "market", {}), 1);
+  const now = Date.parse("2026-12-24T12:00:00Z");
+  const old = { ...sent(1, "number", 1), counts: undefined, at: "2026-12-22T12:00:00Z" };
+  const today = { ...old, ref: "at://new", at: "2026-12-24T11:00:00Z" };
+  const read = await readResults([old, today, { ...old, channel: "mastodon", ref: "7" }], now, { bluesky: () => async (refs) => new Map(refs.map((r) => [r, { likes: 4 }])), mastodon: () => async () => { throw new Error("503"); } });
+  assert.deepEqual(read.sent.map((s) => s.counts?.likes), [4, undefined, undefined], "a day old is read, an hour old is not, and a network that fails is left alone");
+  assert.deepEqual(read.notes, ["mastodon: results not read (503)"]);
+}
 
 console.log("marketing checks passed");

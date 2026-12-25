@@ -28,6 +28,8 @@ export const WINDOWS = [
   { slot: "morning", from: at(7, 30), to: at(15), on: weekday },
   { slot: "midday", from: at(12), to: at(22), on: () => true },
   { slot: "evening", from: at(16, 30), to: at(23, 45), on: weekday },
+  // After the evening posts, when people are on their phones; headlines are complete by then.
+  { slot: "short", from: at(18), to: at(23), on: weekday },
   { slot: "weekly", from: at(9, 30), to: at(22), on: (t) => t.dow === 6 },
   { slot: "whats-new", from: at(10, 30), to: at(22), on: (t) => t.dow === 0 },
   { slot: "monthly", from: at(10), to: at(22), on: (t) => t.dom === 1 },
