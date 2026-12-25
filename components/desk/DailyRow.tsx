@@ -14,22 +14,24 @@ import { cn } from "@/lib/utils";
 
 const SEEN = "stockaar:daily:v1";
 const ORDER: { id: FeatureId; name: string }[] = [
-  { id: "market", name: "Today" }, { id: "rotation", name: "Sectors" }, { id: "scans", name: "Lists" }, { id: "volume", name: "Big volume" },
+  { id: "watch", name: "Stories" }, { id: "play", name: "Riddle" }, { id: "market", name: "Today" }, { id: "flows", name: "Who buys" }, { id: "world", name: "World" }, { id: "rotation", name: "Sectors" }, { id: "scans", name: "Lists" }, { id: "volume", name: "Big volume" },
   { id: "results", name: "Results" }, { id: "concalls", name: "Calls" }, { id: "materials", name: "Oil and gold" }, { id: "mood", name: "Mood" },
 ];
 const NEW: DeskCard = {
   says: "What we added lately.",
   rows: [
-    { label: "A desk that learns what you use", note: "Your most-used tool, open on today's figures", href: "/dashboard#desk" },
-    { label: "Stock pages in pictures", note: "Sales, cash, debt and owners, each with one chart", href: "/stock/TCS" },
+    { label: "Guess the company", note: "One a day, hidden behind its own figures", href: "/play" },
+    { label: "Who is buying", note: "Foreign funds against everyone else, over a year", href: "/flows" },
+    { label: "2026 in one minute", note: "A hundred dots tell the market's year", href: "/2026" },
+    { label: "Build a basket", note: "Your own index, against the Nifty 50", href: "/tools/basket" },
+    { label: "Every company in 30 seconds", note: "A hundred dots tell its year. Tap the ring on any stock page", href: "/watch" },
     { label: "Draw a chart, find the stocks", note: "Sketch a line and see who moved like it", href: "/shapes" },
-    { label: "What if profit doubles?", note: "Try your own numbers on any stock page", href: "/stock/ITC#value" },
   ],
 };
 
 type Story = { id: string; name: string; icon: LucideIcon; tint: string; href?: string; open?: string; card: DeskCard };
 
-/** The day in eight short cards, opened from a row of circles. A circle keeps its ring until it has been read today. */
+/** The day in a few short cards, opened from a row of circles. A circle keeps its ring until it has been read today. */
 export function DailyRow({ regulars = false, className }: { /** Beside the picture on the home page: two rows of circles, and only for people who have been here before. */ regulars?: boolean; className?: string }) {
   const desk = useDesk(regulars);
   const [seen, setSeen] = useState<string[]>([]);
@@ -62,7 +64,7 @@ export function DailyRow({ regulars = false, className }: { /** Beside the pictu
   return (
     <section aria-label="Today in short" className={className}>
       <ul className={cn("-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0", regulars && "lg:grid lg:max-w-lg lg:grid-cols-5 lg:gap-y-4 lg:[&>li]:justify-self-center")}>
-        {desk === undefined ? Array.from({ length: 9 }, (_, i) => <li key={i} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5"><span className="h-[60px] w-[60px] rounded-full shimmer" /><span className="h-4 w-12 rounded shimmer" /></li>)
+        {desk === undefined ? Array.from({ length: 10 }, (_, i) => <li key={i} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5"><span className="h-[60px] w-[60px] rounded-full shimmer" /><span className="h-4 w-12 rounded shimmer" /></li>)
           : stories.map((s, i) => (
             <li key={s.id} className="shrink-0">
               <button type="button" onClick={() => show(i)} className="flex w-[68px] flex-col items-center gap-1.5" style={{ ["--tint" as string]: `var(${s.tint})` }}>

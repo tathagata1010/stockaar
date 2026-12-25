@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HistoryChart } from "@/components/charts/HistoryChart";
 import { MarketTabs } from "@/components/market/MarketTabs";
+import { YearSwarm } from "@/components/market/YearSwarm";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/Visuals";
 import { PageFooter } from "@/components/PageFooter";
@@ -67,6 +68,10 @@ async function Body() {
         <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {STAGES.map((s) => <li key={s.value}><StatTile href={`/screener?stage=${s.value}`} value={counts.get(s.value) ?? 0} label={s.label} note={s.means} className="h-full" /></li>)}
         </ul>
+      </Panel>
+
+      <Panel id="year" title="The past year, company by company" lead="All set out together. Each moves right as its price rises and left as it falls" className="mt-4">
+        <YearSwarm />
       </Panel>
 
       <div className="mt-8">

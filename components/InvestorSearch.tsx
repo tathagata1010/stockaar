@@ -24,7 +24,7 @@ export function InvestorSearch({ query }: { query: string }) {
     <label className="relative block max-w-xl">
       <span className="sr-only">Search shareholders by name</span>
       <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Jhunjhunwala, SBI Mutual Fund, Government of Singapore" className={cn("h-11 w-full rounded-md border border-border bg-card pl-9 pr-3 text-base outline-none focus:border-brand sm:text-sm", pending && "opacity-60")} autoComplete="off" />
+      <input type="search" autoCorrect="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="Jhunjhunwala, SBI Mutual Fund, Government of Singapore" className={cn("h-11 w-full rounded-md border border-border bg-card pl-9 pr-3 text-base outline-none focus:border-brand sm:text-sm", pending && "opacity-60")} autoComplete="off" />
     </label>
   );
 }

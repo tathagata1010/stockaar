@@ -116,7 +116,11 @@ html, body {
   overflow-x: clip;
 }
 html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; }
+/* Room for the bar an iPhone draws at the foot of the screen. A little less than it asks for, as its own apps do. */
+:root { --safe-b: max(0px, calc(env(safe-area-inset-bottom, 0px) - 12px)); }
 body {
+  /* Held sideways, the page stays clear of the camera. */
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   font-family: var(--font-ext), var(--font-deva), var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
@@ -220,22 +224,50 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 @keyframes caret { 50% { opacity: 0; } }
 .fill-up { transform-origin: left; animation: fill-up linear both; }
 @keyframes fill-up { from { transform: scaleX(0); } }
+/* Moving pictures (components/anim/DotStage.tsx): a headline comes word by word, and the words beside the dots once they have landed. */
+.word-in { animation: word-in 420ms var(--ease-draw) backwards; }
+@keyframes word-in { from { opacity: 0; transform: translateY(0.5em); } }
+.arrive { transform: translateY(var(--off, 0%)); animation: arrive 420ms var(--ease-out) backwards; }
+@keyframes arrive { from { opacity: 0; transform: translateY(calc(var(--off, 0%) + 8px)); } }
 .sheet-in { animation: sheet-in 220ms var(--ease-out) both; }
 @keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
 /* A section arrives from the side it was swiped or tapped from. */
 [data-way="next"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: 28px; }
 [data-way="back"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: -28px; }
 @keyframes turn { from { transform: translateX(var(--from)); opacity: 0; } }
+/* What floats above the phone's tabs moves up while a page's section bar is there too. */
+.above-bar { bottom: 1.5rem; }
+@media (max-width: 1023px) {
+  .above-bar { bottom: calc(5rem + var(--safe-b)); }
+  html:has([data-pager]) .above-bar { bottom: calc(7.75rem + var(--safe-b)); }
+}
+/* An iPhone zooms the whole page into any box whose text is smaller than 16px, and the installed app
+   has no way back out. So on touch screens every box people type in is 16px. Do not make one smaller. */
+@media (any-pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [class*="text-lg"]), textarea, select { font-size: 16px !important; }
+  input:placeholder-shown { text-overflow: ellipsis; }
+}
+/* The icon lands on the home screen (components/InstallCard.tsx). */
+.drop-in { animation: drop-in 620ms var(--ease-out) 320ms backwards; }
+@keyframes drop-in { 0% { transform: translateY(-26px) scale(1.25); opacity: 0; } 65% { transform: translateY(3px) scale(0.96); opacity: 1; } }
+/* The installed iPhone app has no back button of its own, so the wordmark gives way to one inside. */
+.app-back { display: none; }
+[data-app="ios"] .app-back { display: flex; }
+[data-app="ios"] .app-back + * { display: none; }
 /* On a phone there is no hover, so what is touched gives a little. */
 @media (pointer: coarse) {
   html { -webkit-tap-highlight-color: transparent; }
+  /* Two quick taps are two taps, not a zoom. Holding a tab or a button does not select its words. */
+  a, button, summary, label, select, input, textarea { touch-action: manipulation; }
+  button, .pill, nav a { -webkit-user-select: none; user-select: none; }
+  nav a { -webkit-touch-callout: none; }
   a.card, .card-link, .pill, .btn-brand, .btn-ghost, .btn-outline, .seg > button { transition: transform 120ms var(--ease-out), background-color var(--dur-fast), border-color var(--dur-fast); }
   a.card:active, .card-link:active { transform: scale(0.985); background: rgb(var(--bg-2)); }
   .pill:active, .btn-brand:active, .btn-ghost:active, .btn-outline:active, .seg > button:active { transform: scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) { 
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .fill-up, .sheet-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .word-in, .arrive, .fill-up, .sheet-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
 }
 /* A small square behind an icon. Set --tint to one of the --t-* colours. */
 .icon-tile {

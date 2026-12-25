@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { Activity, BadgeIndianRupee, Gauge, Grid2x2, Landmark, LayoutGrid, Layers, List, PackageCheck } from "lucide-react";
+import { Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Gauge, Globe, Grid2x2, Landmark, LayoutGrid, Layers, List, PackageCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { id: "market", href: "/market", label: "Health", icon: Activity },
   { id: "mood", href: "/mood", label: "Mood", icon: Gauge },
+  { id: "flows", href: "/flows", label: "Who is buying", icon: ArrowLeftRight },
   { id: "rotation", href: "/rotation", label: "Rotation", icon: Grid2x2 },
+  { id: "futures", href: "/futures", label: "Futures", icon: CandlestickChart },
+  { id: "world", href: "/world", label: "World", icon: Globe },
   { id: "valuation", href: "/valuation", label: "Valuation", icon: BadgeIndianRupee },
   { id: "indices", href: "/indices", label: "Indices", icon: List },
   { id: "volume", href: "/volume", label: "Volume and delivery", icon: PackageCheck },

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cache } from "react";
 import { AlertTriangle, Check, CircleAlert, Minus } from "lucide-react";
 import { ScanArt } from "@/components/scans/ScanArt";
+import { MoreItems } from "@/components/ui/More";
 import { Panel } from "@/components/ui/Panel";
 import { Delta } from "@/components/ui/StockCells";
 import { companyChecks, type Check as CheckItem } from "@/lib/checks";
@@ -99,7 +100,7 @@ export async function PassesScans({ entry }: { entry: SymbolEntry }) {
   return (
     <Panel title={scans.length ? `On ${scans.length} of our lists today` : "On none of our lists today"} lead="Open one to see the rule, the other stocks on it, and how such stocks did next">
       {scans.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <MoreItems first={6} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {scans.map((s) => (
             <li key={s.id}>
               <Link href={`/scans/${s.id}`} prefetch={false} className="card-link flex h-full items-center gap-3 rounded-lg border border-hairline bg-card-2 p-2.5">
@@ -108,7 +109,7 @@ export async function PassesScans({ entry }: { entry: SymbolEntry }) {
               </Link>
             </li>
           ))}
-        </ul>
+        </MoreItems>
       )}
       {themes.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm t-mid">Part of {themes.map((th) => <Link key={th.id} href={`/themes/${th.id}`} prefetch={false} className="pill">{th.name}{th.kind === "group" ? " group" : ""}</Link>)}</div>}
       {!snap && <p className="mt-3 t-caption">Lists based on price are still loading. Reload in a few minutes.</p>}

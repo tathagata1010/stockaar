@@ -33,6 +33,8 @@ export function InPageSearch({
         <input
           ref={inputRef}
           type="search"
+          autoCapitalize="none"
+          autoCorrect="off"
           value={value}
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") { set(""); inputRef.current?.blur(); } }}

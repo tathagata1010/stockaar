@@ -7,7 +7,7 @@ import { SHAREHOLDING_CATEGORIES } from "@/lib/chart-theme";
 
 const day = (s: string) => (Number.isFinite(Date.parse(s)) ? new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : s);
 const month = (s: string, year: "2-digit" | "numeric" = "2-digit") => new Date(s).toLocaleDateString("en-IN", { month: "short", year });
-const NAMES: Record<string, string> = { promoter: "Promoters", fii: "Foreign institutions", dii: "Indian institutions", retail: "Individuals", others: "Others" };
+const NAMES: Record<string, string> = { promoter: "Promoters", fii: "Foreign institutions", dii: "Indian institutions", retail: "Public", others: "Others" };
 const TONES: Record<string, Tone> = { promoter: "d1", fii: "d2", dii: "d3", retail: "d4", others: "soft" };
 
 /** Who holds the shares, quarter by quarter, and who has been adding or cutting. */

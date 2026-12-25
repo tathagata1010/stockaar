@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { InstallCard } from "@/components/InstallCard";
 import { featureOf } from "@/lib/journeys";
 import { opened, spent } from "@/lib/usage";
 
@@ -34,5 +33,5 @@ export function UseTracker() {
       save();
     };
   }, [path]);
-  return <InstallCard path={path} />;
+  return null;
 }

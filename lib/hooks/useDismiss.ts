@@ -24,3 +24,15 @@ export function useDismiss(
     };
   }, [open, ref, onDismiss, options.escape]);
 }
+
+type Watcher = { onclose: (() => void) | null; destroy: () => void };
+/** On Android the back button closes what is open, and only then leaves the page. Dialogs do this by themselves. */
+export function useBackCloses(open: boolean, onClose: () => void) {
+  useEffect(() => {
+    const Watch = (window as unknown as { CloseWatcher?: new () => Watcher }).CloseWatcher;
+    if (!open || !Watch || !window.matchMedia("(pointer: coarse)").matches) return;
+    const w = new Watch();
+    w.onclose = onClose;
+    return () => { w.onclose = null; w.destroy(); };
+  }, [open, onClose]);
+}

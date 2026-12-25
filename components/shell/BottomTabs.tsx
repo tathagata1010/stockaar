@@ -35,7 +35,7 @@ export function BottomTabs({ onMenu, menuOpen }: { onMenu: () => void; menuOpen:
     <nav
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-bg lg:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "var(--safe-b)", paddingInline: "env(safe-area-inset-left) env(safe-area-inset-right)" }}
     >
       {[...TABS, mine].map(({ href, label, icon: Icon }) => {
         const on = !menuOpen && active === href;

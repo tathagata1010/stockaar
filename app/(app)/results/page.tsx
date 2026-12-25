@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
+import { ResultsSwarm } from "@/components/scans/ResultsSwarm";
 import { ScanTable } from "@/components/scans/ScanTable";
 import { ScanArt } from "@/components/scans/ScanArt";
 import { Panel } from "@/components/ui/Panel";
 import { CountBars, StatTile } from "@/components/ui/Visuals";
 import { getScanData } from "@/lib/scan-data";
 import { SCANS } from "@/lib/scans";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +69,7 @@ async function Body() {
       {known.length >= 25 && (
         <div className="swipe mt-4 grid gap-4 lg:grid-cols-2 max-sm:[&>*]:!basis-[92%]">
           <Panel title="How far profit moved" lead={`${up} earned more than a year ago and ${known.length - up} did not. ${known.filter((r) => r.ey! > 100).length} more than doubled their profit`}>
-            <Spread values={known.map((r) => r.ey!)} />
+            <ResultsSwarm rows={[...known].sort((a, b) => (b.mc ?? 0) - (a.mc ?? 0)).map((r) => ({ s: r.s, n: r.n, e: Math.round(r.ey!) }))} />
           </Panel>
           <Panel title="Which sectors grew" lead={bySector.length ? `${bySector[0].label} did best: ${bySector[0].count}% of them earned more than a year ago` : undefined}>
             <CountBars rows={bySector} format={(n) => `${n}%`} most={100} />
@@ -81,22 +81,5 @@ async function Body() {
       </div>
       <p className="mt-3 max-w-3xl t-caption">Growth compares the latest quarter with the same quarter a year earlier. Net profit can include one-off gains. Figures come from Yahoo Finance and can trail a company&apos;s own filing by a few days.</p>
     </>
-  );
-}
-
-const STEPS: [string, number, number][] = [["Halved or worse", -Infinity, -50], ["Down 20 to 50%", -50, -20], ["Down up to 20%", -20, 0], ["Up to 20%", 0, 20], ["Up 20 to 50%", 20, 50], ["Up 50 to 100%", 50, 100], ["More than doubled", 100, Infinity]];
-/** How many companies landed in each band of growth, falls in red and rises in green. */
-function Spread({ values }: { values: number[] }) {
-  const counts = STEPS.map(([, lo, hi]) => values.filter((v) => v > lo && v <= hi).length), top = Math.max(...counts, 1);
-  return (
-    <ol className="flex h-56 items-end gap-2">
-      {STEPS.map(([label, , hi], i) => (
-        <li key={label} className="flex h-full min-w-0 flex-1 flex-col justify-end text-center">
-          <span className="text-sm font-medium tabular-nums">{counts[i]}</span>
-          <span aria-hidden className={cn("col-in mt-1 rounded-t", hi <= 0 ? "bg-danger" : "bg-accent")} style={{ height: `${(counts[i] / top) * 130 + 2}px`, ["--i" as string]: i, opacity: [1, 0.7, 0.45, 0.45, 0.6, 0.8, 1][i] }} />
-          <span className="mt-1.5 h-10 text-[11px] leading-tight t-muted">{label}</span>
-        </li>
-      ))}
-    </ol>
   );
 }

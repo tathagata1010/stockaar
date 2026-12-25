@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { AgentPanel } from "./AgentPanel";
 import { useSession } from "@/components/useSession";
+import { useBackCloses } from "@/lib/hooks/useDismiss";
 import { PanelContextProvider } from "./PanelContext";
 
 const STORAGE_KEY = "sb:agentFabOpen";
@@ -37,6 +38,7 @@ function AgentFabButton() {
     sessionStorage.setItem(STORAGE_KEY, open ? "1" : "0");
   }, [open, hidden]);
 
+  useBackCloses(open, useCallback(() => setOpen(false), []));
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(false);
@@ -53,7 +55,7 @@ function AgentFabButton() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close research agent" : "Open research agent"}
-        className="btn-brand fixed bottom-20 right-4 z-30 shadow-e3 lg:bottom-6 lg:right-6"
+        className="btn-brand above-bar fixed right-4 z-30 shadow-e3 lg:right-6"
       >
         {open ? "Close" : <>Ask<span className="hidden sm:inline"> about a stock</span></>}
       </button>
@@ -66,12 +68,12 @@ function AgentFabButton() {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-bg/60 backdrop-blur-sm"
           />
-          <aside className="absolute right-0 top-0 flex h-full w-full max-w-2xl flex-col surface-glass shadow-e4">
+          <aside className="absolute bottom-[var(--keys,0px)] right-0 top-0 flex w-full max-w-2xl flex-col surface-glass shadow-e4">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close"
-              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface-1/80 t-muted backdrop-blur transition-colors duration-fast ease-out hover:border-brand/40 hover:bg-surface-1 hover:text-fg"
+              className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center sm:right-3 sm:top-3 sm:h-8 sm:w-8 justify-center rounded-full border border-hairline bg-surface-1/80 t-muted backdrop-blur transition-colors duration-fast ease-out hover:border-brand/40 hover:bg-surface-1 hover:text-fg"
             >
               <span aria-hidden className="text-base leading-none">×</span>
             </button>

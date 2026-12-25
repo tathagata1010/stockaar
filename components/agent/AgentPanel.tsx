@@ -454,7 +454,7 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
           e.preventDefault();
           send();
         }}
-        className="relative border-t border-hairline surface-glass p-3"
+        className="relative border-t border-hairline surface-glass p-3 pb-[max(0.75rem,var(--safe-b))]"
       >
         <div className="group flex items-center gap-2 rounded-md border border-hairline bg-surface-2/60 px-2 py-1 shadow-inner transition-all duration-fast ease-out focus-within:border-brand/60 focus-within:shadow-[0_0_0_3px_rgb(var(--brand)/0.15)]">
           <span className="pl-1.5 text-brand/80" aria-hidden>

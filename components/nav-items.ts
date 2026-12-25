@@ -1,5 +1,5 @@
 import {
-  Activity, BadgeIndianRupee, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
+  Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
   GitCompareArrows, Grid2x2, HeartPulse, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -21,6 +21,9 @@ export const MENU: NavGroup[] = [
     { href: "/week", label: "This week", desc: "Five sessions in a few numbers", icon: CalendarRange },
     { href: "/market", label: "Market health", desc: "Is the rise shared, or just the index", icon: Activity },
     { href: "/mood", label: "Market mood", desc: "Fear or greed, from 0 to 100", icon: Gauge },
+    { href: "/flows", label: "Who is buying", desc: "Foreign funds, Indian funds, everyone else", icon: ArrowLeftRight },
+    { href: "/futures", label: "Futures and options", desc: "New buyers, new sellers, in plain words", icon: CandlestickChart },
+    { href: "/world", label: "World markets", desc: "Who is open, up and down, round the clock", icon: Globe },
     { href: "/rotation", label: "Sector rotation", desc: "Who leads and who is fading", icon: Grid2x2 },
     { href: "/valuation", label: "Is it expensive?", desc: "Each index against its own past", icon: BadgeIndianRupee },
     { href: "/volume", label: "Volume and delivery", desc: "Any day of the past year", icon: PackageCheck },
@@ -31,10 +34,14 @@ export const MENU: NavGroup[] = [
     { href: "/etfs", label: "ETFs", desc: "Which are easy to sell", icon: Landmark },
   ] },
   { title: "Companies", tint: "--t-sea", items: [
+    { href: "/watch", label: "Company stories", desc: "Twelve a day, thirty seconds each", icon: CirclePlay },
+    { href: "/play", label: "Guess the company", desc: "One a day, six clues", icon: Puzzle },
+    { href: "/2026", label: "2026 in one minute", desc: "The market's year, told by a hundred dots", icon: CalendarRange },
     { href: "/results", label: "Quarterly results", desc: "Who grew and who shrank", icon: ChartNoAxesColumn },
     { href: "/concalls", label: "Earnings calls", desc: "Every latest call in three lines", icon: MessagesSquare },
     { href: "/guidance", label: "Management guidance", desc: "Whose management sounds upbeat", icon: Quote },
     { href: "/announcements", label: "Announcements", desc: "Company filings that matter", icon: Megaphone },
+    { href: "/warnings", label: "Shares NSE is watching", desc: "Extra watch, insolvency, pledged shares", icon: ShieldAlert },
     { href: "/investors", label: "Big investors", desc: "Who owns what, and what they bought", icon: Users },
     { href: "/materials", label: "Raw materials", desc: "Oil, gold, cotton, and who they affect", icon: Fuel },
     { href: "/calendar", label: "Coming up", desc: "Result dates and IPOs", icon: CalendarDays },
@@ -47,6 +54,7 @@ export const MENU: NavGroup[] = [
     { href: "/shapes", label: "Draw a chart", desc: "Find stocks that look like your line", icon: PenLine },
     { href: "/scans/match", label: "Scan Match", desc: "Every scan a stock passes", icon: ScanSearch },
     { href: "/compare", label: "Compare stocks", desc: "Two to eight companies side by side", icon: GitCompareArrows },
+    { href: "/tools/basket", label: "Build a basket", desc: "Your own index, against the Nifty", icon: ShoppingBasket },
     { href: "/tools/returns", label: "Returns time machine", desc: "What an investment would be worth now", icon: History },
     { href: "/tools/priced-in", label: "What the price expects", desc: "How much growth a share price assumes", icon: Target },
     { href: "/tools/doctor", label: "Portfolio Doctor", desc: "Check your holdings for risks", icon: HeartPulse },
@@ -63,7 +71,7 @@ export const MENU: NavGroup[] = [
 
 const ALL = [...PRIMARY, ...MENU.flatMap((g) => g.items)];
 /** Pages that sit under another one's tab in the top bar. */
-const UNDER: Record<string, string> = Object.fromEntries(["/mood", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/market"]));
+const UNDER: Record<string, string> = Object.fromEntries(["/mood", "/flows", "/futures", "/world", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/market"]));
 
 /** The most specific match wins, so /scans/match does not also light up /scans. */
 export function activeHref(pathname: string): string | null {

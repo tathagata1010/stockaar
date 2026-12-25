@@ -26,6 +26,8 @@ export function ThemeToggle() {
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("theme", next);
+    // The phone's own bar at the top follows. The same two colours as in app/layout.tsx.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#101216" : "#f9f8f5");
   };
 
   if (!mounted) {

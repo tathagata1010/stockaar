@@ -152,7 +152,7 @@ export function FiveSteps({ here = null, tried: given, className }: { here?: Sta
                 <span aria-hidden className={cn("flex h-10 w-10 items-center justify-center rounded-full border-2 bg-card", on ? "border-mark text-mark" : "border-border t-mid group-hover:border-border-strong")}><Icon className="h-[18px] w-[18px]" /></span>
                 <span className="mt-1.5 text-sm font-medium">{s.name}</span>
                 <span className="hidden text-xs t-muted sm:block">{on ? "You are here" : s.does}</span>
-                <span aria-hidden className="mt-1.5 flex gap-1">{s.tools.map((t) => <span key={t} className={cn("h-1.5 w-1.5 rounded-full", tried?.includes(t) ? "bg-mark" : "bg-border")} />)}</span>
+                <span aria-hidden className="mt-1.5 flex max-w-[46px] flex-wrap justify-center gap-1 sm:max-w-none">{s.tools.map((t) => <span key={t} className={cn("h-1.5 w-1.5 rounded-full", tried?.includes(t) ? "bg-mark" : "bg-border")} />)}</span>
                 <span className="sr-only">Opens {LOOKS[next].name}</span>
               </Link>
             </li>

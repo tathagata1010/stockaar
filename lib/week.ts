@@ -15,6 +15,8 @@ export type Week = {
   down: WeekMove[];
   sectors: { name: string; r: number }[];
   climbers: ScanRow[];
+  /** Every company, largest first. */
+  all: WeekMove[];
 };
 
 export function summariseWeek(snap: TechnicalSnapshot, results: ScanResults): Week {
@@ -30,6 +32,7 @@ export function summariseWeek(snap: TechnicalSnapshot, results: ScanResults): We
   const h = snap.history;
   const share = (p: (typeof h)[number] | undefined) => (p?.n ? Math.round((p.above200 / p.n) * 100) : 0);
   return {
+    all: [...rows].sort((a, b) => (b.row.mc ?? 0) - (a.row.mc ?? 0)).map(({ row, r }) => ({ s: row.s, n: row.n, r })),
     asOf: snap.asOf,
     nifty: snap.nifty.r1w,
     rose: rows.length ? Math.round((rows.filter((x) => x.r > 0).length / rows.length) * 100) : 0,

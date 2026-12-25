@@ -1,8 +1,14 @@
-import { Activity, BellRing, Building2, ChartNoAxesColumn, Fuel, Gauge, GitCompareArrows, Grid2x2, HeartPulse, History, LayoutGrid, ListFilter, MessagesSquare, PackageCheck, PenLine, Rocket, SlidersHorizontal, Star, Users, type LucideIcon } from "lucide-react";
+import { Activity, ArrowLeftRight, BellRing, Building2, CandlestickChart, ChartNoAxesColumn, CirclePlay, Fuel, Gauge, GitCompareArrows, Globe, Grid2x2, HeartPulse, History, LayoutGrid, ListFilter, MessagesSquare, PackageCheck, PenLine, Puzzle, Rocket, ShoppingBasket, SlidersHorizontal, Star, Users, type LucideIcon } from "lucide-react";
 import type { FeatureId } from "@/lib/journeys";
 
 /** The icon and tint each tool wears on the desk and in the daily row. */
 export const LOOKS: Record<FeatureId, { icon: LucideIcon; tint: string; name: string; /** For the bar at the bottom of a phone. */ short?: string }> = {
+  watch: { icon: CirclePlay, tint: "--t-plum", name: "Company stories", short: "Stories" },
+  flows: { icon: ArrowLeftRight, tint: "--t-sun", name: "Who is buying", short: "Flows" },
+  futures: { icon: CandlestickChart, tint: "--t-clay", name: "Futures", short: "Futures" },
+  world: { icon: Globe, tint: "--t-sky", name: "World markets", short: "World" },
+  play: { icon: Puzzle, tint: "--t-sun", name: "Guess the company", short: "Riddle" },
+  basket: { icon: ShoppingBasket, tint: "--t-sea", name: "Build a basket", short: "Basket" },
   scans: { icon: ListFilter, tint: "--t-clay", name: "Scans" },
   screener: { icon: SlidersHorizontal, tint: "--t-sky", name: "Screener" },
   map: { icon: LayoutGrid, tint: "--t-sea", name: "Market map", short: "Map" },

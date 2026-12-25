@@ -1,6 +1,7 @@
 // Run: npx tsx scripts/build-logos.mts
 // Finds each company's website and keeps the ones with a usable icon, so pages
 // never request a logo that does not exist. Rerun when lib/nse-symbols.ts changes.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { NSE_SYMBOLS } from "../lib/nse-symbols";
 import { STOCK_DOMAINS } from "../lib/stock-domains";
@@ -15,9 +16,14 @@ function bigEnough(b: Buffer, min: number): boolean {
   return b.subarray(1, 4).toString() === "PNG" ? b.readUInt32BE(16) >= min : b.length > min * 60;
 }
 
+/** Icons that are no logo: the one WordPress shows when none was set, blank squares, and one too coarse to read. Looked at by hand. */
+const NOT_A_LOGO = new Set(["e8f5f175ac4ba5f256cfc0a59dad15cb", "d242acde6b1fec81bccabe7de2dd8688", "7bbdf725743d93a834168e4b3c130e32", "1876587f6000d9f1f1edeff40912691a", "5748661d83ffe64a14f6310e1acb111f", "f2e94d598bbbe7d6914fe5231382e249", "d9bde75d33f3b30b3f5a723ed1f562d2", "e362f80dc91f6923c421ca9c0893fe40"]);
+
 async function hasIcon(domain: string, min = 22): Promise<boolean> {
   const res = await fetch(iconUrl(domain), { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Mozilla/5.0" } }).catch(() => null);
-  return !!res?.ok && /^image\//.test(res.headers.get("content-type") ?? "") && bigEnough(Buffer.from(await res.arrayBuffer()), min);
+  if (!res?.ok || !/^image\//.test(res.headers.get("content-type") ?? "")) return false;
+  const icon = Buffer.from(await res.arrayBuffer());
+  return bigEnough(icon, min) && !NOT_A_LOGO.has(createHash("md5").update(icon).digest("hex"));
 }
 
 /** Larger icons a site offers for phone home screens, biggest first. */

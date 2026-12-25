@@ -4,7 +4,9 @@ import { getRecentGuidance, type GuidanceFeedRow } from "@/lib/guidance";
 import { getOutlooks } from "@/lib/outlook";
 import { OUTLOOKS } from "@/lib/outlook-view";
 import { StockLogo } from "@/components/StockLogo";
-import { SplitBar, StatTile } from "@/components/ui/Visuals";
+import { ColumnSwarm } from "@/components/anim/ColumnSwarm";
+import { StatTile } from "@/components/ui/Visuals";
+import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { MoreItems } from "@/components/ui/More";
 import { PageFooter } from "@/components/PageFooter";
 import { InPageSearch } from "@/components/InPageSearch";
@@ -58,12 +60,12 @@ type StockGroup = {
 
 /** How many companies sound upbeat or careful, each a link to the list. */
 async function OutlookSummary() {
-  const all = Object.values(await getOutlooks());
+  const outlooks = Object.entries(await getOutlooks()), all = outlooks.map(([, o]) => o), order = [...OUTLOOKS].reverse(), ink = [["warn", 1], ["soft", 1], ["d1", 0.5], ["d1", 1]] as const;
   if (!all.length) return null;
   return (
     <section className="mb-10">
       <p className="text-lg">We read the latest call or presentation of <b>{all.length}</b> companies. This is how their management sounded.</p>
-      <SplitBar className="mt-4" parts={[...OUTLOOKS].reverse().map((o, i) => ({ label: o.label, count: all.filter((x) => x.view === o.value).length, tone: ["bg-d2", "bg-border-strong", "bg-d1/50", "bg-d1"][i] }))} />
+      <div className="card mt-4 p-4 sm:p-5"><ColumnSwarm hash="#outlook" className="h-[230px]" columns={order.map((o, k) => ({ label: o.label, ink: ink[k][0], a: ink[k][1] }))} rows={outlooks.map(([s, x]) => ({ s, n: SYMBOL_META_BY_SYMBOL[s]?.name ?? s, k: order.findIndex((o) => o.value === x.view) }))} /></div>
       <ul className="swipe mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 max-sm:[&>*]:!basis-[62%]">
         {OUTLOOKS.map((o) => <li key={o.value}><StatTile href={`/screener?outlook=${o.value}`} value={all.filter((x) => x.view === o.value).length} label={o.label} note={o.means} className="h-full" /></li>)}
       </ul>
