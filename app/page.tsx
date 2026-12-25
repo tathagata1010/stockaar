@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { DailyRow } from "@/components/desk/DailyRow";
 import { MyTool, Welcome } from "@/components/desk/Welcome";
 import { YourDesk } from "@/components/desk/YourDesk";
+import { StoriesRow } from "@/components/film/StoriesRow";
 import { AskMarket } from "@/components/home/AskMarket";
 import { FieldSection, FieldWaiting } from "@/components/home/FieldSection";
 import { MarketStrip } from "@/components/home/MarketStrip";
@@ -16,6 +17,7 @@ import { TrackRecord } from "@/components/scans/TrackRecord";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
+import { twelveOf } from "@/lib/twelve";
 
 export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
@@ -49,6 +51,8 @@ export default function HomePage() {
 
         <YourDesk onlyIfKnown className="pb-10" />
         <Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense>
+
+        <div className="pt-10"><Suspense fallback={<div className="h-32 rounded-lg shimmer" />}><Stories /></Suspense></div>
 
         <section className="pt-10">
           <h2 className="t-hero">Tools you will come back to</h2>
@@ -91,6 +95,11 @@ export default function HomePage() {
 
 function Example({ s }: { s: string }) {
   return <Link href={`/stock/${s}`} className="text-fg underline underline-offset-4">{s}</Link>;
+}
+
+async function Stories() {
+  const data = await getScanData();
+  return data && <StoriesRow list={twelveOf(data)} />;
 }
 
 const PROOF = ["fresh-52-week-highs", "volume-surge"];

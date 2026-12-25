@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f9f8f5">
+<meta name="robots" content="noindex">
+<title>No internet | Stockaar</title>
+<style>
+  :root { --bg: #f9f8f5; --fg: #182642; --mid: #55607a; --dot: #d9d6cd; --mark: #e08c00; }
+  :root[data-theme="dark"] { --bg: #101216; --fg: #e8ecf4; --mid: #a3abba; --dot: #2f3540; --mark: #f5a524; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 20rem; padding: 1.5rem; text-align: center; }
+  svg { width: 9rem; height: 5rem; }
+  circle { fill: var(--dot); } circle.on { fill: var(--mark); }
+  h1 { margin: 1rem 0 .25rem; font-size: 1.375rem; letter-spacing: -.01em; }
+  p { margin: 0; color: var(--mid); }
+  button { margin-top: 1.5rem; min-height: 2.75rem; padding: 0 1.5rem; border: 0; border-radius: .5rem; background: var(--fg); color: var(--bg); font: inherit; font-weight: 500; }
+</style>
+<script>try { if (localStorage.getItem("theme") === "dark") { document.documentElement.setAttribute("data-theme", "dark"); document.querySelector("meta[name=theme-color]").content = "#101216"; } } catch (e) {}</script>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 144 80" aria-hidden="true"><circle cx="12" cy="52" r="6"/><circle cx="32" cy="40" r="6"/><circle cx="52" cy="46" r="6"/><circle cx="72" cy="28" r="6"/><circle class="on" cx="98" cy="58" r="8"/><circle cx="124" cy="20" r="6"/></svg>
+  <h1>No internet</h1>
+  <p>Prices and pages need a connection. This opens by itself when you are back online.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+<script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

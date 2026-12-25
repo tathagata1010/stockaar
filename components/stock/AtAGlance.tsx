@@ -1,58 +1,14 @@
 import { Check, CircleAlert, Minus } from "lucide-react";
-import { atAGlance, type Visual } from "@/lib/at-a-glance";
+import type { Visual } from "@/lib/at-a-glance";
+import { glanceOf } from "@/lib/glance";
 import { middleOf, PairBars } from "@/components/charts/Compare";
 import { Meter, MiniBars, Spark, StepScale } from "@/components/ui/MiniCharts";
-import { getStatements } from "@/lib/statements";
 import { formatMoney } from "@/lib/utils";
-import { isLender } from "@/lib/company-metrics";
-import { changesOf, getConcalls } from "@/lib/concalls";
-import { getDocNotes } from "@/lib/doc-notes";
-import type { DocNote } from "@/lib/guidance/document";
-import { getFundamentals } from "@/lib/fundamentals";
-import { callHeldOn, getDocuments } from "@/lib/guidance";
 import type { SymbolEntry } from "@/lib/nse-symbols";
-import { peerGroup } from "@/lib/peer-group";
-import { getTechnicals } from "@/lib/technical-universe";
-import { getUniverse } from "@/lib/universe";
-import { demergedOn } from "@/lib/year-range";
 
 /** Six plain answers at the top of a stock page, each opening the section with the working. */
 export async function AtAGlance({ entry }: { entry: SymbolEntry }) {
-  const [f, universe, snap, calls, statements, documents, demerged, notes] = await Promise.all([
-    getFundamentals(entry.symbol, entry.exchange).catch(() => null),
-    getUniverse(),
-    getTechnicals(),
-    getConcalls(),
-    getStatements().catch(() => null),
-    getDocuments(entry.symbol).catch(() => []),
-    demergedOn(entry.symbol),
-    getDocNotes().catch(() => ({}) as Record<string, DocNote>),
-  ]);
-  // The newest filing we have read, preferring one about results or plans.
-  const read = documents.filter((d) => notes[d.url]).sort((a, b) => b.at.localeCompare(a.at));
-  const told = read.find((d) => /guidance|expects?|target|results/i.test(notes[d.url].gist)) ?? read[0];
-  const row = universe.find((r) => r.entry.symbol === entry.symbol);
-  const group = peerGroup(entry.symbol, 4);
-  const members = new Set(group?.members ?? []);
-  const peerPe = universe
-    .filter((r) => r.entry.symbol !== entry.symbol && members.has(r.entry.symbol))
-    .map((r) => r.fundamentals?.trailingPE)
-    .filter((p): p is number => typeof p === "number" && p > 0 && p < 500);
-  const call = calls[entry.symbol];
-  const answers = atAGlance({
-    f: f ?? row?.fundamentals ?? null,
-    m: row?.metrics,
-    t: snap?.rows[entry.symbol],
-    niftyR3m: snap?.nifty.r3m ?? null,
-    outlook: row?.outlook,
-    call,
-    changes: call?.previousAt ? changesOf(call) : undefined,
-    callHeld: call ? null : callHeldOn(documents),
-    told: told ? { kind: notes[told.url].kind, at: told.at, gist: notes[told.url].gist } : null,
-    lender: isLender(entry.sector),
-    peers: group && group.level !== "sector" ? { pe: peerPe, group: group.name } : null,
-    years: statements?.[entry.symbol],
-  });
+  const { answers, demerged } = await glanceOf(entry);
   const fine = answers.filter((a) => a.good === true).length;
   const look = answers.filter((a) => a.good === false).length;
 

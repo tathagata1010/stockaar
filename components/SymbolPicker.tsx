@@ -161,6 +161,8 @@ export function SymbolPicker({
             <input
               ref={inputRef}
               type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
               placeholder={placeholder}
               value={query}
               disabled={disabled}

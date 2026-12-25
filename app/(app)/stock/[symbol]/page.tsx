@@ -23,7 +23,7 @@ import { Financials } from "@/components/Financials";
 import { Shareholding } from "@/components/Shareholding";
 import { AboutCompany } from "@/components/AboutCompany";
 import { Disclaimer } from "@/components/Disclaimer";
-import { StockLogo } from "@/components/StockLogo";
+import { StoryRing } from "@/components/film/StoryRing";
 import { LiveHeroPrice } from "@/components/LiveHeroPrice";
 import { AtAGlance } from "@/components/stock/AtAGlance";
 import { Everywhere } from "@/components/stock/Everywhere";
@@ -56,7 +56,9 @@ import { AnnouncementList } from "@/components/AnnouncementList";
 import { KINDS, getAnnouncements } from "@/lib/announcements";
 import { HeroMetrics } from "@/components/stock/HeroMetrics";
 import { ShareButton } from "@/components/stock/ShareButton";
-import { MobileActionBar } from "@/components/stock/MobileActionBar";
+import { QuickActions } from "@/components/stock/QuickActions";
+import { Warned } from "@/components/stock/Warned";
+import { FuturesCard } from "@/components/stock/FuturesCard";
 import { ScanTable } from "@/components/scans/ScanTable";
 import { Preparing } from "@/components/scans/Preparing";
 import { getScanData } from "@/lib/scan-data";
@@ -79,7 +81,7 @@ import { RedFlags } from "@/components/stock/RedFlags";
 import { annualReports } from "@/lib/annual-reports";
 import { AnnualReports, LongGrowth, Segments } from "@/components/stock/Segments";
 import { ResultsInWords } from "@/components/stock/ResultsInWords";
-import { Bell } from "lucide-react";
+import { Bell, Building2, ChartColumn, ChartLine, ChartPie, LayoutGrid, ListChecks, MessageSquareQuote, Newspaper, Tag, Users } from "lucide-react";
 
 // Rendered on request, and the same for every visitor: the watchlist button and the AI
 // summary fill themselves in from the browser. That lets Vercel's CDN keep the page for
@@ -127,14 +129,15 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
     <div className="card grid gap-x-10 gap-y-4 p-4 sm:gap-y-5 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
       <div className="min-w-0">
         <div className="flex items-center gap-3">
-          <span data-hero-logo className="shrink-0"><StockLogo symbol={symbol} sector={meta.sector} size="md" animated={false} /></span>
-          <div className="min-w-0 flex-1">
-            <h1 className="t-hero max-sm:!text-xl">{meta.name}</h1>
-            <p className="truncate text-sm t-muted">
-              {symbol} on {meta.exchange} · <Link href={`/sectors/${encodeURIComponent(meta.sector)}`} className="underline-offset-4 hover:underline">{meta.sector}</Link>
-              {meta.industry && meta.industry !== meta.sector ? ` · ${meta.industry}` : ""}
-            </p>
-          </div>
+          <StoryRing symbol={symbol} name={meta.name} line={
+            <>
+              <h1 className="t-hero max-sm:!text-xl">{meta.name}</h1>
+              <p className="truncate text-sm t-muted">
+                {symbol} on {meta.exchange} · <Link href={`/sectors/${encodeURIComponent(meta.sector)}`} className="underline-offset-4 hover:underline">{meta.sector}</Link>
+                {meta.industry && meta.industry !== meta.sector ? ` · ${meta.industry}` : ""}
+              </p>
+            </>
+          } />
           <span className="self-start sm:hidden"><ShareButton symbol={symbol} name={meta.name} small /></span>
         </div>
         <Suspense fallback={<div className="mt-4 h-12 w-56 rounded shimmer" />}>
@@ -147,6 +150,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
           <Link href={`/tools/returns?s=${encodeURIComponent(symbol)}`} className="btn-ghost max-sm:hidden">What if I had invested?</Link>
           <span className="max-sm:hidden"><ShareButton symbol={symbol} name={meta.name} /></span>
         </div>
+        <Suspense fallback={null}><Warned symbol={symbol} /></Suspense>
       </div>
       <div className="min-w-0 border-t border-hairline pt-4 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
         <Suspense fallback={<div className="h-44 rounded shimmer" />}>
@@ -156,17 +160,18 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
     </div>
   );
 
+  const icon = "h-4 w-4";
   const sections: TS[] = [
-    { id: "overview", label: "Overview" },
-    { id: "price", label: "Price" },
-    { id: "outlook", label: "Management" },
-    { id: "financials", label: "Results" },
-    { id: "checks", label: "Checks" },
-    { id: "value", label: "Value" },
-    { id: "peers", label: "Peers" },
-    { id: "shareholding", label: "Owners" },
-    { id: "announcements", label: "News" },
-    { id: "about", label: "About" },
+    { id: "overview", label: "Overview", hint: "Six quick answers", icon: <LayoutGrid className={icon} />, tint: "--t-sky" },
+    { id: "price", label: "Price", hint: "Trend, strength and returns", icon: <ChartLine className={icon} />, tint: "--t-clay" },
+    { id: "outlook", label: "Management", hint: "What they said, in their words", icon: <MessageSquareQuote className={icon} />, tint: "--t-sea" },
+    { id: "financials", label: "Results", hint: "Sales, profit, debt and cash", icon: <ChartColumn className={icon} />, tint: "--t-sun" },
+    { id: "checks", label: "Checks", hint: "The rules it passes", icon: <ListChecks className={icon} />, tint: "--t-plum" },
+    { id: "value", label: "Value", hint: "What the price expects", icon: <Tag className={icon} />, tint: "--t-sky" },
+    { id: "peers", label: "Peers", hint: "Beside its rivals", icon: <Users className={icon} />, tint: "--t-clay" },
+    { id: "shareholding", label: "Owners", hint: "Who holds the shares", icon: <ChartPie className={icon} />, tint: "--t-sea" },
+    { id: "announcements", label: "News", hint: "Filings and headlines", icon: <Newspaper className={icon} />, tint: "--t-sun" },
+    { id: "about", label: "About", hint: "The business and its dividends", icon: <Building2 className={icon} />, tint: "--t-plum" },
   ];
 
   const site = siteUrl();
@@ -199,6 +204,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         hero={heroShell}
         sections={sections}
         rightRail={<StockRightRail symbol={symbol} exchange={meta.exchange} sector={meta.sector} />}
+        actions={<QuickActions symbol={symbol} exchange={meta.exchange} />}
         compact={<Suspense fallback={null}><Compact symbol={symbol} exchange={meta.exchange} /></Suspense>}
         lead={
           <StickySection id="overview" className="space-y-4">
@@ -223,12 +229,11 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
             <Suspense fallback={<SectionSkeleton h={320} />}>
               <PriceLevels symbol={symbol} exchange={meta.exchange} name={meta.name} />
             </Suspense>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="min-w-0 space-y-4">
-                <Suspense fallback={<SectionSkeleton h={300} />}><StrengthAndTrend entry={meta} /></Suspense>
-                <Suspense fallback={null}><IndicesHolding symbol={symbol} /></Suspense>
-              </div>
+            <div className="swipe grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+              <Suspense fallback={<SectionSkeleton h={300} />}><StrengthAndTrend entry={meta} /></Suspense>
               <Suspense fallback={<SectionSkeleton h={300} />}><ReturnsAgainstNifty symbol={symbol} /></Suspense>
+              <Suspense fallback={null}><FuturesCard symbol={symbol} /></Suspense>
+              <Suspense fallback={null}><IndicesHolding symbol={symbol} /></Suspense>
             </div>
             <Suspense fallback={<SectionSkeleton h={200} />}><PassesScans entry={meta} /></Suspense>
           </div>
@@ -292,11 +297,11 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
               <Panel title="Told to the exchange" lead="Without the routine notices">
                 <Suspense fallback={<SectionSkeleton h={200} />}><AnnouncementsSection symbol={symbol} exchange={meta.exchange} /></Suspense>
               </Panel>
-              <div id="news" className="min-w-0 scroll-mt-28">
+              <div id="news" className="min-w-0 scroll-mt-4 lg:scroll-mt-16">
                 <Suspense fallback={<SectionSkeleton h={300} />}><NewsSection symbol={symbol} exchange={meta.exchange} limit={12} /></Suspense>
               </div>
             </div>
-            <div id="ai-brief" className="scroll-mt-28">
+            <div id="ai-brief" className="scroll-mt-4 lg:scroll-mt-16">
               <Suspense fallback={<SectionSkeleton h={320} />}><AIBriefBlock symbol={symbol} exchange={meta.exchange} /></Suspense>
             </div>
             <Suspense fallback={null}><Story symbol={symbol} exchange={meta.exchange} /></Suspense>
@@ -316,10 +321,6 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
           </div>
         </StickySection>
       </StickyScrollLayout>
-
-      <Suspense fallback={null}>
-        <MobileActionBarWrapper symbol={symbol} exchange={meta.exchange} name={meta.name} />
-      </Suspense>
 
       <div className="mt-8">
         <Disclaimer variant="bold" />
@@ -347,12 +348,6 @@ async function HeroPrice({ symbol, exchange, name }: { symbol: string; exchange:
 async function HeroNumbers({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
   const [quote, fundamentals, universe] = await Promise.all([getQuote(symbol, exchange), getFundamentals(symbol, exchange), getUniverse()]);
   return <HeroMetrics fundamentals={fundamentals} quote={quote} year={await yearRange(symbol, quote, fundamentals)} roce={universe.find((r) => r.entry.symbol === symbol)?.metrics?.roce} />;
-}
-
-
-
-function MobileActionBarWrapper({ symbol, exchange, name }: { symbol: string; exchange: "NSE" | "BSE"; name: string }) {
-  return <MobileActionBar symbol={symbol} exchange={exchange} name={name} />;
 }
 
 function HeroActions({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {

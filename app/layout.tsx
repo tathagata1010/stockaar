@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { APP_TAGLINE, BRAND_ASCII as APP_NAME, APP_NAME as BRAND_STYLED } from "@/lib/constants";
 import { Carry } from "@/components/anim/Carry";
+import { PhoneApp } from "@/components/PhoneApp";
 import { StockPeek } from "@/components/StockPeek";
 import { motionScript } from "@/lib/motion-script";
 import { siteUrl } from "@/lib/seo";
@@ -76,7 +77,11 @@ export const metadata: Metadata = {
   },
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
   category: "finance",
+  // The name under the icon on an iPhone, and a page that starts below the clock.
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
+/** "cover" is what makes an iPhone tell the page how much room its own bars need. */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 const noFlashScript = `
 (function() {
@@ -84,12 +89,21 @@ const noFlashScript = `
     var t = localStorage.getItem('theme');
     if (t !== 'dark') t = 'light';
     document.documentElement.setAttribute('data-theme', t);
+    var m = document.createElement('meta');
+    m.name = 'theme-color';
+    m.content = t === 'dark' ? '#101216' : '#f9f8f5';
+    document.head.appendChild(m);
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
   try {
     var u = JSON.parse(localStorage.getItem('stockaar:time:v1') || '{}');
     for (var k in u) if (u[k].s * Math.pow(0.5, (Date.now() - u[k].at) / 12096e5) >= 60) document.documentElement.setAttribute('data-known', '');
+  } catch (e) {}
+  try {
+    var n = navigator;
+    if (n.standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.setAttribute('data-app', /iphone|ipad|ipod/i.test(n.userAgent) || (/macintosh/i.test(n.userAgent) && n.maxTouchPoints > 1) ? 'ios' : 'other');
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__install = e; });
   } catch (e) {}
 })();
 `.trim();
@@ -136,6 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Carry />
         <StockPeek />
+        <PhoneApp />
         {process.env.VERCEL && <Analytics />}
       </body>
     </html>

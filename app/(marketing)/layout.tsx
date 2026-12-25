@@ -10,7 +10,7 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col pb-16 lg:pb-0">
+    <div className="flex min-h-screen flex-col pb-[calc(4rem+var(--safe-b))] lg:pb-0">
       <Suspense fallback={null}><NavProgress /></Suspense>
       <SiteHeader />
       <div className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6">

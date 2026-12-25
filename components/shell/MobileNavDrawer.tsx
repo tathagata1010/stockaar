@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Smartphone, X } from "lucide-react";
+import { askToInstall, isInstalled } from "@/components/InstallCard";
+import { useBackCloses } from "@/lib/hooks/useDismiss";
 import { cn } from "@/lib/utils";
 import { MENU, PRIMARY, activeHref, type NavGroup } from "@/components/nav-items";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -34,6 +36,8 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
     if (pathname !== initialPath.current) onClose();
   }, [pathname, onClose]);
 
+  useBackCloses(true, onClose);
+
   const active = activeHref(pathname);
   // The menu opens on a tap, so this runs in the browser only.
   const mine: NavGroup = { title: "You use these most", tint: "--mark", items: favourites(readUsage()).slice(0, 4).map((id) => ({ href: FEATURES.find((f) => f.id === id)!.href, label: LOOKS[id].name, icon: LOOKS[id].icon })) };
@@ -49,7 +53,12 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
           </button>
         </span>
       </div>
-      <div className="space-y-6 p-4 pb-10">
+      <div className="space-y-6 p-4 pb-[calc(2.5rem+var(--safe-b))]">
+        {!isInstalled() && (
+          <button type="button" onClick={() => { onClose(); askToInstall(); }} className="card-link flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left text-sm">
+            <Smartphone aria-hidden className="h-5 w-5 shrink-0 text-mark" /><span><span className="block font-medium">Keep Stockaar on your phone</span><span className="block text-xs t-muted">Opens full screen in one tap</span></span>
+          </button>
+        )}
         {mine.items.length > 1 && <Group group={mine} active={active} />}
         <Group group={{ title: "Main", tint: "--brand", items: PRIMARY }} active={active} />
         {MENU.map((g) => <Group key={g.title} group={g} active={active} />)}

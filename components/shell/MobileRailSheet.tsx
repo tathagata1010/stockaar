@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useBackCloses } from "@/lib/hooks/useDismiss";
 
 export function MobileRailSheet({
   title,
@@ -26,6 +27,8 @@ export function MobileRailSheet({
     };
   }, [onClose]);
 
+  useBackCloses(true, onClose);
+
   if (typeof document === "undefined") return null;
 
   return createPortal(
@@ -34,7 +37,7 @@ export function MobileRailSheet({
         className="absolute inset-0 bg-bg/70 backdrop-blur-sm animate-in fade-in duration-150"
         onClick={onClose}
       />
-      <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-hidden rounded-t-3xl border border-border-strong bg-card shadow-glow animate-in slide-in-from-bottom duration-200">
+      <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-hidden rounded-t-3xl border border-border-strong bg-card shadow-glow animate-in slide-in-from-bottom duration-200">
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-8 rounded-full bg-border-strong" />
@@ -43,13 +46,13 @@ export function MobileRailSheet({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted transition hover:bg-bg-2 hover:text-fg"
+            className="-mr-2 rounded-lg p-3 text-muted transition hover:bg-bg-2 hover:text-fg"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[calc(85vh-3.5rem)] overflow-y-auto p-4">{children}</div>
+        <div className="max-h-[calc(85dvh-3.5rem)] overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+var(--safe-b))]">{children}</div>
       </div>
     </div>,
     document.body,

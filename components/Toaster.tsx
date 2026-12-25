@@ -35,7 +35,7 @@ export function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+    <div className="pointer-events-none above-bar fixed inset-x-3 z-[100] flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-full sm:max-w-sm">
       {toasts.map((t) => {
         const style = TONE_STYLE[t.tone];
         const Icon = style.icon;
@@ -53,7 +53,7 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-              className="absolute right-2 top-2 rounded p-0.5 text-muted hover:text-fg"
+              className="absolute right-0 top-0 rounded p-3 text-muted hover:text-fg"
               aria-label="Dismiss"
             >
               <X className="h-3 w-3" />

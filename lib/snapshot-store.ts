@@ -33,7 +33,7 @@ function remember<T>(key: string, value: T, memorySec: number): T {
 }
 
 /** Snapshots that are published and shipped. The name of each file is its key with ":" as "-". */
-export const PUBLISHED = ["technicals:v4", "universe:v6", "statements:v1", "index-days:v1", "stock-days:v1", "etf-days:v1"] as const;
+export const PUBLISHED = ["technicals:v4", "universe:v6", "statements:v1", "index-days:v1", "stock-days:v1", "etf-days:v1", "futures-days:v1", "exchange-watch-days:v1"] as const;
 export const publishedName = (key: string) => `${key.replace(/:/g, "-")}.json.gz`;
 /** Older than this, a published copy may mean the job has stopped, so Redis is asked as well. */
 const RECENT_MS = 4 * 3_600_000;

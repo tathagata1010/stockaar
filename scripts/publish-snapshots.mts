@@ -18,7 +18,8 @@ const { loadSnapshot, publishedName, PUBLISHED, saveSnapshot } = await import(".
 const { warmTechnicals } = await import("../lib/technical-universe");
 const { warmUniverse } = await import("../lib/universe");
 const { warmStatements } = await import("../lib/statements");
-const { warmMarketDays, getIndexFile, getStockDays, getEtfDays } = await import("../lib/market-days");
+const { warmMarketDays, daysAfter, getIndexFile, getStockDays, getEtfDays } = await import("../lib/market-days");
+const { warmFutures, getFutures, getWatch } = await import("../lib/futures-days");
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 
 const ship = process.argv.includes("--ship"), out = process.argv.slice(2).find((a) => !a.startsWith("--"));
@@ -46,6 +47,7 @@ async function part(name: string, work: () => Promise<string | null>) {
 const days = part("daily files", async () => { const r = await warmMarketDays(); return `indices to ${r.indices}, stocks to ${r.stocks}, added ${r.added.length}`; });
 // One after the other: together they ask Yahoo for enough at once to be turned away.
 await days;
+await part("futures", async () => { const r = await warmFutures(daysAfter(new Date(Date.now() - 12 * 86_400_000).toISOString().slice(0, 10))); return `to ${r.futures}, watch list to ${r.watch}, added ${r.added}`; });
 await part("prices", async () => { const r = await warmTechnicals(); const n = r ? Object.keys(r.rows).length : 0; return n > NSE_SYMBOLS.length * 0.9 ? `${n} stocks` : null; });
 await part("companies", async () => { let n = 0; for (let i = 0; i < 3; i++) { n = await warmUniverse(); const now = await loadSnapshot<{ builtAt: number }>("universe:v6"); if (now && Date.now() - now.builtAt < 60_000) break; } const saved = await loadSnapshot<{ rows: { quote: unknown; fundamentals: unknown }[] }>("universe:v6"); const full = saved?.rows.filter((r) => r.quote && r.fundamentals).length ?? 0; return full > NSE_SYMBOLS.length * 0.85 ? `${full} of ${n} complete` : null; });
 const yearly = held("statements:v1") ?? (ship ? { at: 0, value: (await loadSnapshot<{ builtAt?: number }>("statements:v1")) ?? {} } : null);
@@ -57,6 +59,7 @@ const values: Record<string, unknown> = {
   "universe:v6": problems.includes("companies") ? null : await loadSnapshot("universe:v6"),
   "statements:v1": problems.includes("yearly figures") ? null : await loadSnapshot("statements:v1"),
   "index-days:v1": await getIndexFile(), "stock-days:v1": await getStockDays(), "etf-days:v1": await getEtfDays(),
+  "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(),
 };
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "snapshots");
 for (const key of PUBLISHED) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertTriangle, Check } from "lucide-react";
+import { ColumnSwarm } from "@/components/anim/ColumnSwarm";
 import { ConcallFilters } from "@/components/ConcallFilters";
 import { PageFooter } from "@/components/PageFooter";
 import { StepScale } from "@/components/ui/MiniCharts";
@@ -21,9 +22,10 @@ export const metadata = {
   alternates: { canonical: "/concalls" },
 };
 
-const PAGE = 8;
+const PAGE = 6;
 /** Careful first, upbeat last. */
 const TONES = [...OUTLOOKS].reverse();
+const TONE_INK = [["warn", 1], ["soft", 1], ["d1", 0.5], ["d1", 1]] as const;
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
@@ -124,9 +126,9 @@ function said(c: { headline: { text: string }[]; results: { text: string }[]; ou
   return [...c.headline, ...c.results, ...c.outlook, ...c.drivers, ...c.risks, ...c.dodged].map((b) => b.text).concat(c.said).join(" ").toLowerCase();
 }
 
-type Read = { tone: string | null; quality: string | null; changes: { raised: number; cut: number } };
+type Read = { symbol: string; name: string; call: { at: string }; tone: string | null; quality: string | null; changes: { raised: number; cut: number } };
 
-/** The season in three small charts. Each bar is a filter: click it to see those calls. */
+/** The season at a glance: every company in the column its management sounded like, and two short counts. Each label is a filter. */
 function Season({ all }: { all: Read[] }) {
   const count = (test: (c: Read) => boolean) => all.filter(test).length, share = (n: number, of: number) => Math.round((n / (of || 1)) * 100);
   const toned = count((c) => !!c.tone), graded = count((c) => !!c.quality), raised = count((c) => c.changes.raised > 0), cut = count((c) => c.changes.cut > 0);
@@ -139,8 +141,11 @@ function Season({ all }: { all: Read[] }) {
     ] },
   ];
   return (
-    <section aria-label="This season" className="swipe mb-6 grid gap-4 md:grid-cols-3">
-      {groups.map((g) => <Panel key={g.title} title={g.title} lead={g.says}><CountBars rows={g.rows} /></Panel>)}
+    <section aria-label="This season" className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <Panel title="How management sounded" lead={groups[0].says} aside={<span className="flex flex-wrap gap-1.5">{groups[0].rows.map((r) => <Link key={r.label} href={r.href} className="pill">{r.label}</Link>)}</span>}>
+        <ColumnSwarm hash="#outlook" columns={TONES.map((o, k) => ({ label: o.label, ink: TONE_INK[k][0], a: TONE_INK[k][1] }))} rows={all.filter((c) => c.tone).map((c) => ({ s: c.symbol, n: c.name, k: TONES.findIndex((o) => o.value === c.tone), v: day(c.call.at) }))} />
+      </Panel>
+      <div className="swipe grid gap-4 max-lg:md:grid-cols-2 lg:grid-cols-1">{groups.slice(1).map((g) => <Panel key={g.title} title={g.title} lead={g.says}><CountBars rows={g.rows} /></Panel>)}</div>
     </section>
   );
 }

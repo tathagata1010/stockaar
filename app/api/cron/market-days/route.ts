@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { warmMarketDays } from "@/lib/market-days";
+import { daysAfter, warmMarketDays } from "@/lib/market-days";
+import { warmFutures } from "@/lib/futures-days";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -14,5 +15,8 @@ function isAuthorized(req: Request): boolean {
 export async function GET(req: Request) {
   if (!isAuthorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const started = Date.now();
-  return NextResponse.json({ data: { ...(await warmMarketDays()), ms: Date.now() - started } });
+  const days = await warmMarketDays();
+  // Futures and the exchange's watch list never hold up the prices.
+  const futures = await warmFutures(daysAfter(new Date(Date.now() - 12 * 86_400_000).toISOString().slice(0, 10))).catch((e: Error) => ({ error: e.message }));
+  return NextResponse.json({ data: { ...days, futures, ms: Date.now() - started } });
 }

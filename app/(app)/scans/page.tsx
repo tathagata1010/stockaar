@@ -57,7 +57,7 @@ async function LoadedList() {
 
 function ScanList({ data }: { data: Awaited<ReturnType<typeof getScanData>> }) {
   return (
-    <Tabbed label="Kinds of scan" items={SCAN_GROUPS.map(({ group, intro }) => {
+    <Tabbed onward label="Kinds of scan" items={SCAN_GROUPS.map(({ group, intro }) => {
       const scans = SCANS.filter((s) => s.group === group);
       return { id: `g-${group}`, label: group, count: scans.length, content: (
         <>

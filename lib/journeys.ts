@@ -5,7 +5,8 @@
 
 export type FeatureId =
   | "scans" | "screener" | "map" | "stock" | "compare" | "concalls" | "results"
-  | "market" | "mood" | "rotation" | "volume" | "shapes" | "themes" | "investors" | "materials" | "doctor" | "returns" | "watchlist" | "alerts";
+  | "market" | "mood" | "rotation" | "volume" | "shapes" | "themes" | "investors" | "materials" | "doctor" | "returns" | "watchlist" | "alerts" | "watch"
+  | "flows" | "futures" | "world" | "play" | "basket";
 
 export type Feature = { id: FeatureId; label: string; href: string; prefix: string[] };
 
@@ -13,6 +14,7 @@ export const FEATURES: Feature[] = [
   { id: "scans", label: "Scans", href: "/scans", prefix: ["/scans"] },
   { id: "screener", label: "Screener", href: "/screener", prefix: ["/screener"] },
   { id: "map", label: "Market map", href: "/map", prefix: ["/map"] },
+  { id: "watch", label: "Company stories", href: "/watch", prefix: ["/watch"] },
   { id: "stock", label: "A stock page", href: "/stocks", prefix: ["/stock/"] },
   { id: "compare", label: "Compare companies", href: "/compare", prefix: ["/compare"] },
   { id: "concalls", label: "Earnings calls", href: "/concalls", prefix: ["/concalls"] },
@@ -20,6 +22,11 @@ export const FEATURES: Feature[] = [
   { id: "market", label: "Market health", href: "/market", prefix: ["/market"] },
   { id: "mood", label: "Market mood", href: "/mood", prefix: ["/mood", "/valuation"] },
   { id: "rotation", label: "Sector rotation", href: "/rotation", prefix: ["/rotation", "/indices", "/etfs"] },
+  { id: "flows", label: "Who is buying", href: "/flows", prefix: ["/flows"] },
+  { id: "futures", label: "Futures and options", href: "/futures", prefix: ["/futures"] },
+  { id: "world", label: "World markets", href: "/world", prefix: ["/world"] },
+  { id: "play", label: "Guess the company", href: "/play", prefix: ["/play"] },
+  { id: "basket", label: "Build a basket", href: "/tools/basket", prefix: ["/tools/basket"] },
   { id: "volume", label: "Volume and delivery", href: "/volume", prefix: ["/volume"] },
   { id: "shapes", label: "Draw a chart", href: "/shapes", prefix: ["/shapes"] },
   { id: "themes", label: "Themes", href: "/themes", prefix: ["/themes"] },
@@ -40,15 +47,16 @@ export type PageId =
   | "compare" | "compare-pair" | "investors" | "investor" | "materials" | "watchlist" | "alerts"
   | "doctor" | "portfolio" | "priced-in" | "returns" | "rsi" | "stock-check" | "sip" | "tax"
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
-  | "news" | "reader" | "stock" | "home";
+  | "news" | "reader" | "stock" | "home" | "watch"
+  | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
 export const PATH: { id: StageId; name: string; does: string; tools: FeatureId[] }[] = [
-  { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "rotation", "map", "volume"] },
-  { id: "find", name: "Find", does: "Find stocks worth a look", tools: ["scans", "screener", "shapes", "themes", "investors"] },
+  { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume"] },
+  { id: "find", name: "Find", does: "Find stocks worth a look", tools: ["watch", "play", "scans", "screener", "shapes", "themes", "investors"] },
   { id: "read", name: "Read", does: "Read up on a company", tools: ["stock", "concalls", "results", "materials"] },
-  { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "returns"] },
+  { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "basket", "returns"] },
   { id: "keep", name: "Follow", does: "Keep an eye on it", tools: ["watchlist", "alerts", "doctor"] },
 ];
 /** Pages that are not a tool of their own. */
@@ -56,6 +64,7 @@ const ALSO: Partial<Record<PageId, StageId>> = {
   dashboard: "market", week: "market", sectors: "market", indices: "market", valuation: "market", etfs: "market",
   theme: "find", stocks: "find", scan: "find", "scan-match": "find", "hot-stocks": "find", anomalies: "find", trending: "find", investor: "find", rsi: "find",
   announcements: "read", guidance: "read", calendar: "read", news: "read", reader: "read",
+  warnings: "read", year: "market",
   "compare-pair": "weigh", "priced-in": "weigh", "stock-check": "weigh", sip: "weigh", portfolio: "keep", tax: "keep",
 };
 export const stageOf = (page: PageId): StageId | null => ALSO[page] ?? PATH.find((s) => (s.tools as string[]).includes(page))?.id ?? null;
@@ -64,6 +73,46 @@ export type Step = { to: FeatureId; why: string };
 
 /** Three steps per page, the most natural first. */
 export const NEXT: Record<PageId, Step[]> = {
+  flows: [
+    { to: "futures", why: "The same bets, stock by stock" },
+    { to: "mood", why: "Fear or greed in one number, and what usually followed" },
+    { to: "investors", why: "Which large investors bought what, by name" },
+  ],
+  futures: [
+    { to: "flows", why: "Who holds these bets: foreign funds, or everyone else" },
+    { to: "volume", why: "Whether shares were bought to keep as well" },
+    { to: "stock", why: "Open a stock to see whether the business backs the bet" },
+  ],
+  world: [
+    { to: "flows", why: "What foreign funds did in India today" },
+    { to: "materials", why: "Oil, gold and the dollar, and who they affect here" },
+    { to: "market", why: "How many Indian stocks share the move" },
+  ],
+  warnings: [
+    { to: "stock", why: "Open one to see the reasons beside its figures" },
+    { to: "doctor", why: "Check whether something you hold is on a warning list" },
+    { to: "scans", why: "Our own warning lists, from the accounts" },
+  ],
+  play: [
+    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
+    { to: "stock", why: "Get to know any company in six plain answers" },
+    { to: "compare", why: "Put today's answer beside its closest rival" },
+  ],
+  basket: [
+    { to: "doctor", why: "Check the same companies for risks" },
+    { to: "compare", why: "Put them side by side on growth, debt and price" },
+    { to: "returns", why: "Go back further than a year" },
+  ],
+  year: [
+    { to: "rotation", why: "Ten years of sectors, raced against each other" },
+    { to: "watch", why: "The same, for any company" },
+    { to: "market", why: "The year week by week, with every company as a dot" },
+  ],
+  watch: [
+    { to: "stock", why: "Every company has a story like these on its own page" },
+    { to: "scans", why: "The lists today's companies came from, with track records" },
+    { to: "compare", why: "Put two of them side by side" },
+  ],
   news: [
     { to: "stock", why: "Open a company to see whether its figures match the story" },
     { to: "concalls", why: "Hear it from the management itself" },
@@ -95,12 +144,12 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "watchlist", why: "Follow the ones that interest you with a morning email" },
   ],
   home: [
-    { to: "scans", why: "See which stocks the market sorted into lists today" },
+    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
     { to: "stock", why: "Open any company and get six plain answers first" },
     { to: "concalls", why: "Read what management said, line by line" },
   ],
   dashboard: [
-    { to: "scans", why: "Short lists of what is moving, each with its track record" },
+    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
     { to: "rotation", why: "Which sectors lead, and which are losing pace" },
     { to: "shapes", why: "Draw a chart and find the stocks that match" },
   ],
@@ -111,8 +160,8 @@ export const NEXT: Record<PageId, Step[]> = {
   ],
   market: [
     { to: "mood", why: "Fear or greed in one number, and what usually followed" },
+    { to: "flows", why: "Who is buying, and which way each side is betting" },
     { to: "rotation", why: "See which sectors carry the market and which are fading" },
-    { to: "scans", why: "Find the stocks behind the breadth figures" },
   ],
   mood: [
     { to: "rotation", why: "See which sectors the money is moving to" },
@@ -300,6 +349,36 @@ export type Deeper = { label: string; why: string; href: string };
 
 /** What regulars do with each tool next. Shown once someone has settled into it. */
 export const DEEPER: Record<FeatureId, Deeper[]> = {
+  flows: [
+    { label: "Futures, stock by stock", why: "Where new buyers and new sellers are", href: "/futures" },
+    { label: "Fear or greed in one number", why: "And what usually came after", href: "/mood" },
+    { label: "Institutions buying", why: "Filter by change in their stake", href: "/screener?instNetMin=25" },
+  ],
+  futures: [
+    { label: "Who holds these bets", why: "Foreign funds against everyone else", href: "/flows" },
+    { label: "Shares NSE is watching", why: "Including those leaving futures and options", href: "/warnings" },
+    { label: "Unusual volume, stock by stock", why: "Were shares bought to keep as well?", href: "/volume" },
+  ],
+  world: [
+    { label: "Oil, gold and the dollar", why: "And the Indian companies they affect", href: "/materials" },
+    { label: "What foreign funds did today", why: "Bought and sold, in rupees", href: "/flows" },
+    { label: "Every Indian index", why: "One week to one year", href: "/indices" },
+  ],
+  play: [
+    { label: "Watch today's twelve", why: "Good practice for tomorrow's riddle", href: "/watch" },
+    { label: "Every company, A to Z", why: "Each with its own story", href: "/stocks" },
+    { label: "The largest companies on one map", why: "Learn who is big in each sector", href: "/map" },
+  ],
+  basket: [
+    { label: "Check it for risks", why: "Too much in one place is easy to miss", href: "/tools/doctor" },
+    { label: "Ready-made baskets", why: "33 themes, each against the Nifty", href: "/themes" },
+    { label: "Further back than a year", why: "The same money, year by year", href: "/tools/returns" },
+  ],
+  watch: [
+    { label: "Watch any company's story", why: "Tap the ring round the logo on its page", href: "/stocks" },
+    { label: "See the lists they came from", why: "Each with what happened next in the past", href: "/scans" },
+    { label: "Read the calls behind the raised targets", why: "Set beside what they said last time", href: "/concalls?change=raised" },
+  ],
   scans: [
     { label: "Check one stock against every scan", why: "See all the lists it is on at once", href: "/scans/match" },
     { label: "Read a scan's track record", why: "What such stocks did next, beside any stock", href: "/scans/strength-leaders" },

@@ -38,7 +38,7 @@ export function ViewPanel({ title, lead, note, id, className, views }: { title: 
   };
   const tables = views.some((v) => v.table);
   return (
-    <section id={id} className={cn("card min-w-0 scroll-mt-28 p-4 sm:p-5", className)}>
+    <section id={id} className={cn("card min-w-0 scroll-mt-4 lg:scroll-mt-16 p-4 sm:p-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h3 className="t-h3">{title}</h3>

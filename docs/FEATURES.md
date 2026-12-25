@@ -7,6 +7,9 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | Page | What it does | Main code |
 | --- | --- | --- |
 | `/scans`, `/scans/[id]` | 50 ready-made lists, each with its rule. Price scans also show a track record and who is new this week | `lib/scans.ts`, `lib/price-rules.ts`, `lib/track-record.ts` |
+| `/watch` | Twelve companies a day, each told in thirty seconds by a hundred dots: its price, profit, sales, owners and six answers. Picked by fixed rules, with the reason on each. `?s=TCS` starts with any company | `lib/twelve.ts`, `lib/story.ts`, `components/film/` |
+| `/play` | One of the Nifty 100 a day to guess from its own figures: six clues, six tries, hints on sector, size and year after each guess. The answer is worked out from the date and checked on the server; what is played stays in the browser. `?d=` opens an earlier day | `lib/riddle.ts`, `lib/riddle-data.ts`, `components/play/` |
+| `/warnings` | Shares on NSE's watch lists (ASM, GSM, ESM), in insolvency, behind on a loan, with many shares pledged or leaving futures, each explained, with a search over the whole list. The same notice stands at the head of a stock's page | `lib/exchange-watch.ts`, `components/stock/Warned.tsx` |
 | `/scans/match` | Every scan one stock passes, and stocks ranked by matches | `lib/scans.ts` |
 | `/screener` | 46 filters, themes, management outlook, typed search in English, Hindi or Hinglish, saved scans | `lib/screen.ts`, `lib/ask-scan.ts` |
 | `/screener?rule=` | Write a rule by hand, or paste one from Screener.in | `lib/formula.ts` |
@@ -24,15 +27,19 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | `/` | Every company as a dot; tap a question and the ones that pass gather in the middle. Someone who has been here before gets their daily cards and most-used tool first | `lib/field.ts`, `components/home/MarketField.tsx`, `components/desk/` |
 | Every page with prices | Prices, moves, index levels, the map and the home dots update once a minute while the market is open, from one shared file | `lib/pulse.ts`, `lib/live.ts`, `components/anim/Live.tsx` |
 | `/dashboard` | Indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `components/desk/` |
-| `/market` | Breadth over the past year: how many stocks are behind the index | `lib/technical-universe.ts` |
+| `/market` | Breadth over the past year: how many stocks are behind the index, and the year replayed with every company as a dot | `lib/technical-universe.ts`, `lib/market-year.ts` |
 | `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |
 | `/sectors`, `/indices`, `/indices/[slug]` | Industry pages, and every NSE index with its own past, the stocks in it and the ETFs that track it | `lib/market.ts`, `lib/market-days.ts` |
-| `/rotation` | Which sectors and themes are ahead of the market and which way each is heading, with what came next in the past | `lib/index-days.ts`, `lib/market-view.ts` |
+| `/rotation` | Which sectors and themes are ahead of the market and which way each is heading, with what came next in the past. Also ₹10,000 in each sector since 2016, as a race | `lib/index-days.ts`, `lib/market-view.ts`, `lib/sector-race.ts` |
+| `/flows` | What foreign and Indian funds bought and sold, and which way each side is betting on the index, day by day over a year. Says whether those bets have been a useful guide | `lib/futures.ts`, `lib/futures-view.ts`, `components/futures/TugOfWar.tsx` |
+| `/futures` | Every stock with futures, placed by whether buyers or sellers are arriving or leaving, and where index options are piled up. Also a card on each stock's Price section. Always beside SEBI's count of traders who lost money | `lib/futures.ts`, `components/futures/` |
+| `/world` | Thirteen markets on India's clock: who is open, how each last did, and where the Nifty stands over a year | `lib/world.ts`, `lib/world-hours.ts` |
+| `/2026` | The calendar year in one minute, told by a hundred dots | `lib/year-film.ts`, `components/film/Reel.tsx` |
 | `/valuation` | Each index's P/E against its own past | `lib/index-days.ts` |
 | `/mood` | How fearful or greedy prices are, 0 to 100, with what came next | `lib/index-days.ts` |
 | `/volume` | Stocks that traded far more than usual on any day of the past year, and how much of it was kept | `lib/stock-days.ts` |
 | `/etfs` | Every ETF on NSE: how easy it is to sell and how closely it followed its index | `lib/etfs.ts` |
-| `/results` | Latest quarter against a year ago, for every company | `lib/fundamentals.ts` |
+| `/results` | Latest quarter against a year ago, for every company, each a dot in the column its profit earned | `lib/fundamentals.ts`, `components/scans/ResultsSwarm.tsx` |
 | `/announcements` | NSE filings sorted by kind, without routine notices | `lib/announcements.ts` |
 | `/concalls` | Every latest earnings call in three lines, with tone, result grade, targets raised or cut, and search across what was said | `lib/concalls.ts`, `lib/guidance/concall.ts` |
 | `/guidance` | Whose management is upbeat or careful, with exact quotes | `lib/outlook.ts`, `lib/guidance/transcripts.ts` |
@@ -41,7 +48,7 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 
 ## One stock: `/stock/[symbol]`
 
-Ten tabs, one shown at a time: Overview, Price, Management, Results, Checks, Value, Peers, Owners, News, About.
+Ten tabs, one shown at a time: Overview, Price, Management, Results, Checks, Value, Peers, Owners, News, About. On a phone a bar by the thumb goes back, on, or to any of them; every section ends with the next one. The ring round the logo opens the company's story: thirty seconds, five pictures.
 
 Chart, strength and trend, what is going well and what is worth a closer look, quick checks, the latest earnings call (three lines, what happened, what they expect against the call before, growth drivers, admitted problems, questions they did not answer, each line opening to the exact words), the results in plain words (quarter, year, three years, cash, debt, by fixed rules), results by quarter and year, nine-question health score (Piotroski), full statements and ratios by year with a four-year trend on each line, the growth its price assumes, P/E at each year end against today, what management expects, press releases and presentations summarised in plain words with each point opening to the lines it came from, how it compares with a typical company in the same industry (NSE's classification, never an unrelated sector) and a table of those peers, announcements, news, AI summary (login), returns against the Nifty, scores, fundamentals, owners, dividends and splits, analysts, about, what changed since you last looked (kept in the browser), recently viewed stocks, and next steps that compare it with its closest rivals.
 
@@ -59,9 +66,14 @@ From the companies' own filings with NSE:
 
 ## Tools
 
-`/tools/returns`, `/tools/priced-in` (reverse DCF), `/tools/sip-calculator`, `/tools/capital-gains-tax-calculator`, `/tools/doctor`, `/tools/portfolio`, `/tools/stock-check`, `/tools/rsi`.
+`/tools/basket` (equal money in up to ten companies against the Nifty 50, `lib/basket.ts`), `/tools/returns`, `/tools/priced-in` (reverse DCF), `/tools/sip-calculator`, `/tools/capital-gains-tax-calculator`, `/tools/doctor`, `/tools/portfolio`, `/tools/stock-check`, `/tools/rsi`.
 
 `/connect` explains the MCP server at `/api/mcp`, which lets Claude, ChatGPT and other assistants use the scans. It is read-only and returns our own ratings and lists, not a price feed.
+
+## On a phone
+
+- **Install card** (`components/InstallCard.tsx`, rules in `lib/install.ts`). Offered on phones after 20 seconds on the first page of a visit, or 6 on a later one, once the reader has stopped scrolling. At most once a day, then after 2 days, 4 days and weekly. Never over a menu, a search or a half-typed word, and never on the login, account, reading, story or game pages. Android installs in one tap; an iPhone gets three pictured steps; inside Instagram, Facebook, LinkedIn or X it explains how to get to the real browser. Menu always has the same offer until it is installed.
+- **Installed app** (`components/PhoneApp.tsx`, `app/manifest.ts`). Clear of the iPhone's own bars, a back button on the iPhone, a fresh page after ten minutes away, shortcuts from the icon on Android, and a page of our own when there is no internet (`public/sw.js`, which stores nothing else).
 
 ## Login needed
 

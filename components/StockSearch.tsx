@@ -8,7 +8,7 @@ import { Sparkline } from "@/components/charts/Sparkline";
 import { MENU } from "@/components/nav-items";
 import { StockLogo } from "@/components/StockLogo";
 import { forgetRecent, readRecent, type Recent } from "@/components/stock/SinceLastVisit";
-import { useDismiss } from "@/lib/hooks/useDismiss";
+import { useBackCloses, useDismiss } from "@/lib/hooks/useDismiss";
 import type { FeatureId } from "@/lib/journeys";
 import { NSE_SYMBOLS, type SymbolEntry } from "@/lib/nse-symbols";
 import type { Place, SearchStart } from "@/lib/search-start";
@@ -82,6 +82,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
   }, []);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(boxRef, open, close, { escape: false });
+  useBackCloses(open, close);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -139,6 +140,10 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
           aria-controls={`${id}-panel`}
           aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
           value={q}
           onChange={(e) => { setQ(e.target.value); if (!open) show(); }}
           onFocus={show}
@@ -146,10 +151,11 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
           onKeyDown={onKeyDown}
           placeholder="Search stocks, indices…"
           aria-label="Search stocks, indices, lists and tools"
-          className="h-10 w-full rounded-full border border-border bg-card pl-9 pr-10 text-sm outline-none placeholder:text-muted focus:border-border-strong [&::-webkit-search-cancel-button]:hidden"
+          className={cn("h-10 w-full rounded-full border border-border bg-card pl-9 text-sm outline-none placeholder:text-muted focus:border-border-strong [&::-webkit-search-cancel-button]:hidden", q || open ? "pr-11" : "pr-3 md:pr-10")}
         />
-        {q ? (
-          <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-bg-2 hover:text-fg" aria-label="Clear search">
+        {q || open ? (
+          // On a phone the list covers the page, so an empty box has a way to close it too.
+          <button type="button" onClick={() => { if (q) { setQ(""); inputRef.current?.focus(); } else leave(); }} className={cn("absolute right-0 top-0 grid h-10 w-11 place-items-center rounded-full text-muted hover:text-fg", !q && "sm:hidden")} aria-label={q ? "Clear search" : "Close search"}>
             <X className="h-4 w-4" />
           </button>
         ) : (
@@ -161,7 +167,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
         <div
           ref={panelRef}
           id={`${id}-panel`}
-          className="z-50 overflow-y-auto overscroll-contain bg-card max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:border-t max-sm:border-border max-sm:pb-20 sm:absolute sm:left-0 sm:top-full sm:mt-2 sm:max-h-[min(80vh,720px)] sm:w-[min(640px,calc(100vw-3rem))] sm:rounded-2xl sm:border sm:border-border sm:shadow-pop"
+          className="z-50 overflow-y-auto overscroll-contain bg-card max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[var(--keys,0px)] max-sm:top-14 max-sm:border-t max-sm:border-border max-sm:pb-[calc(5rem+var(--safe-b))] sm:absolute sm:left-0 sm:top-full sm:mt-2 sm:max-h-[min(80vh,720px)] sm:w-[min(640px,calc(100vw-3rem))] sm:rounded-2xl sm:border sm:border-border sm:shadow-pop"
         >
           {found ? (
             <div className="p-2">

@@ -28,7 +28,7 @@ export default function StocksPage() {
         <h1 className="t-hero">All stocks, A to Z</h1>
         <p className="mt-1 text-sm t-mid">{NSE_SYMBOLS.length} companies listed on NSE. Pick a letter.</p>
       </div>
-      <Tabbed label="First letter" items={GROUPS.map(([k, items]) => ({
+      <Tabbed onward label="First letter" items={GROUPS.map(([k, items]) => ({
         id: `letter-${k}`, label: k, content: (
           <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((s) => (
