@@ -12,7 +12,7 @@ export const VOICES = ["hf_alpha", "hm_omega"] as const;
 export type VoiceName = (typeof VOICES)[number];
 
 const SAY: [RegExp, string][] = [
-  [/\bStockaar\b/g, "Stock aar"],
+  [/\bStockaar\b/g, "Stock aar"], [/\bBazaardots\b/g, "Bazaar dots"],
   [/\bNSE\b/g, "N S E"], [/\bBSE\b/g, "B S E"], [/\bSEBI\b/g, "Sebby"], [/\bRBI\b/g, "R B I"], [/\bIPO\b/g, "I P O"], [/\bUPI\b/g, "U P I"], [/\bIT\b/g, "I T"], [/\bFMCG\b/g, "F M C G"], [/\bPSU\b/g, "P S U"],
   [/&/g, " and "],
 ];

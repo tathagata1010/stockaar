@@ -1,6 +1,7 @@
 // What each post says, worked out from MarketingInputs with plain templates. No
 // network and no model: the one model-written paragraph (the stock explainer) is
 // passed in, already checked. Every line here is a number the linked page shows.
+import { BRAND } from "./brand";
 import type { CallSummary, MarketingInputs, OutlookChange, RecordFacts, ScanSummary, StockFacts } from "./inputs";
 import { clip, crore, groupNum, isClean, longDay, monthName, moved, shortDay, signed, tidyQuote, weekday } from "./text";
 import type { CardSpec, Story, Tone } from "./types";
@@ -356,10 +357,10 @@ export function whatsNewStory(items: string[], date: string): Story | null {
   if (!lines.length) return null;
   return story({
     id: "whats-new", slot: "whats-new", date, path: "/",
-    headline: `New on Stockaar this week: ${lines.length === 1 ? "one change" : `${lines.length} changes`}, all free and without a login.`,
+    headline: `New on ${BRAND} this week: ${lines.length === 1 ? "one change" : `${lines.length} changes`}, all free and without a login.`,
     points: lines,
     cta: "Try it:",
-    method: ["Stockaar is built by one person in India. Tell me what to fix next: reply here, or write to stockaarin@gmail.com."],
+    method: [`${BRAND} is built by one person in India. Tell me what to fix next: reply here, or write to stockaarin@gmail.com.`],
     tags: ["BuildInPublic", "StockMarketIndia"],
     card: {
       kicker: `What's new · week to ${shortDay(date)}`,

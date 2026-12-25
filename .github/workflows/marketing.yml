@@ -18,11 +18,11 @@ on:
         options: [morning, midday, evening, short, weekly, whats-new, monthly]
         default: morning
       topic:
-        description: "For the short: an NSE symbol in today's news, or MARKET (empty: picked from the news)"
+        description: "Short: an NSE symbol in today's news, or MARKET. Midday: a feature's id, such as hindi-search (empty: picked)"
         type: string
         default: ""
       voice:
-        description: "For the short: hf_alpha (woman) or hm_omega (man); empty takes turns"
+        description: "For the videos: hf_alpha (woman) or hm_omega (man); empty takes turns"
         type: string
         default: ""
       post:
@@ -108,8 +108,8 @@ jobs:
           flags=""
           if [ "$mode" = "post" ]; then flags="--post"; fi
           if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
-          # Only a symbol's own characters, since this ends up on a command line.
-          topic="$(printf '%s' "$MANUAL_TOPIC" | tr -cd 'A-Z0-9&_-')"
+          # Only the characters of a symbol or a feature's id, since this ends up on a command line.
+          topic="$(printf '%s' "$MANUAL_TOPIC" | tr -cd 'A-Za-z0-9&_-')"
           if [ -n "$topic" ]; then flags="$flags --fresh --topic $topic"; fi
           voice="$(printf '%s' "$MANUAL_VOICE" | tr -cd 'a-z_')"
           if [ -n "$voice" ]; then flags="$flags --voice $voice"; fi
@@ -126,30 +126,30 @@ jobs:
       - run: npm ci
         if: steps.pick.outputs.slots != ''
 
-      # The midday and evening videos are made with Playwright's browser. The midday one is a screen recording of the live site, made with Playwright's browser.
-      # ffmpeg turns the recording into the MP4 that Instagram and Telegram need; GitHub's
-      # machines do not come with it.
-      - name: Install the browser and ffmpeg for screen recordings
+      # The midday and evening videos are drawn picture by picture in Playwright's browser, with
+      # screens photographed on the live site. ffmpeg joins the pictures and the sound into an
+      # MP4; GitHub's machines do not come with it.
+      - name: Install the browser and ffmpeg for the videos
         if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version | head -1
 
-      # The short's voice: Kokoro, a free model (Apache 2.0) that runs here on the CPU, about 190 MB.
+      # The videos' voice: Kokoro, a free model (Apache 2.0) that runs here on the CPU, about 190 MB.
       - uses: actions/cache@v4
-        if: contains(steps.pick.outputs.slots, 'short')
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         with:
           path: ~/kokoro
           key: kokoro-v1.0-fp16
       # The voice tool does not take the newest Python yet.
       - uses: actions/setup-python@v5
-        if: contains(steps.pick.outputs.slots, 'short')
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         with:
           python-version: "3.12"
       - name: Install the voice
-        if: contains(steps.pick.outputs.slots, 'short')
-        # Without it the video still has its captions, so a failed download does not stop the day.
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        # A failed download does not stop the day: the post goes out with its picture, and the silent video is not posted.
         continue-on-error: true
         run: |
           mkdir -p ~/kokoro && cd ~/kokoro

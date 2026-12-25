@@ -30,8 +30,13 @@ import { aboutSister, companyTopics, marketTopic, newsworthy, rankTopics, topicS
 import { toPost } from "../lib/marketing/channels";
 import { inPlainWords, namesFrom, tellsMove } from "../lib/marketing/explain";
 import { choose, leanOf, learn, readResults, type Sent } from "../lib/marketing/results";
+import { BRAND, wordmark } from "../lib/marketing/brand";
+import { fit } from "../lib/marketing/film";
+import { compose, effects, seedOf } from "../lib/marketing/sound";
+import type { Takes } from "../lib/marketing/takes";
+import { layOut, parseSay, plainSay, type Shot } from "../lib/marketing/timeline";
 import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shortStory, thin } from "../lib/marketing/short";
-import { spokenWords, timeWords } from "../lib/marketing/voice";
+import { speak, spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
 
 // --- text and the guard
@@ -169,7 +174,7 @@ for (const p of daily.posts) {
       assert(all.every((t) => (c === "x" ? xLength(t) <= LIMITS.x : true)));
     }
   }
-  assert(p.channels.reddit.text.includes("Disclosure: I build Stockaar"), "Reddit posts disclose who wrote them");
+  assert(p.channels.reddit.text.includes(`Disclosure: I build ${BRAND}`), "Reddit posts disclose who wrote them");
   assert(p.channels.linkedin.text.includes("How this is worked out"), "LinkedIn carries the method");
   assert(!p.channels.instagram.text.includes("utm_"), "Instagram captions do not carry tracking links");
   assert(p.alt.length > 20 && p.card.title.length > 3);
@@ -232,7 +237,7 @@ const changes = changesFromGitLog(log);
 assert.deepEqual(changes, ["Three lines per call, each opening to the sentence it came from on the company's transcript", "Map colours on small screens"]);
 assert.deepEqual(changesFromProgress("## Week 1\n- [x] old\n## Week 9\n- [x] Weekly page\n- [ ] not done\n- [x] Fix lib/x.ts typo"), ["Weekly page"]);
 for (const o of OFFERINGS) {
-  const at = o.demo.find((s) => s.do === "goto");
+  const at = o.tour.find((s) => s.do === "goto");
   assert(at?.do === "goto" && at.path.startsWith(o.path.split("?")[0]), `${o.id}: the clip starts on the page its post links to`);
   assert(!/[\u0900-\u097F]/.test(JSON.stringify(offeringStory(o, "2026-12-25").card)), `${o.id}: the picture tool breaks Hindi letters`);
 }
@@ -336,8 +341,8 @@ assert.equal(seen.size, OFFERINGS.length, "every feature is posted once per cycl
 assert.equal(shortTitle("Step-up SIP calculator", "What does a monthly SIP that rises every year add up to? Change the numbers and see.", 91), "Step-up SIP calculator: What does a monthly SIP that rises every year add up to?");
 assert.equal(shortTitle("Capital gains", "A very long first sentence that goes on and on well past any sensible length for a title. Short.", 40), "Capital gains");
 for (const o of OFFERINGS) {
-  assert.equal(o.demo[0].do, "goto", `${o.id} starts on a page`);
-  for (const st of o.demo) if (st.do === "goto") assert(st.path.startsWith("/"), `${o.id} records our own site only`);
+  assert.equal(o.tour[0].do, "goto", `${o.id} starts on a page`);
+  for (const st of o.tour) if (st.do === "goto") assert(st.path.startsWith("/"), `${o.id} records our own site only`);
   assert(o.path.startsWith("/"));
 }
 
@@ -475,7 +480,7 @@ delete process.env.BUFFER_API_KEY;
     ];
     for (const p of plans) {
       assert.deepEqual(planProblems(p), []);
-      assert.equal(p.shots[0].show, "hook");
+      assert.equal(p.shots[0].show, "title");
       assert.equal(p.shots.at(-1)!.show, "end");
       const story = shortStory(p, "hf_alpha");
       assert.deepEqual(storyProblems(story), []);
@@ -509,6 +514,59 @@ delete process.env.BUFFER_API_KEY;
   const read = await readResults([old, today, { ...old, channel: "mastodon", ref: "7" }], now, { bluesky: () => async (refs) => new Map(refs.map((r) => [r, { likes: 4 }])), mastodon: () => async () => { throw new Error("503"); } });
   assert.deepEqual(read.sent.map((s) => s.counts?.likes), [4, undefined, undefined], "a day old is read, an hour old is not, and a network that fails is left alone");
   assert.deepEqual(read.notes, ["mastodon: results not read (503)"]);
+}
+
+// --- the films: scripts, timing, sound
+{
+  assert.deepEqual(parseSay("Try *one page!* now"), { text: "Try one page! now", words: [{ text: "Try", star: false }, { text: "one", star: true }, { text: "page!", star: true }, { text: "now", star: false }] });
+  assert(wordmark("Bazaardots").includes("dot"), "the logo's o is the dot");
+  const FACTS: Record<string, Record<string, string>> = {
+    "hindi-search": { n: "77", all: "750", rules: "Under ₹10,000 Cr, Debt, as % of equity ≤ 50%, Profit growth ≥ 5%" }, "english-search": { n: "16", all: "750", rules: "Defence, Management outlook: positive or better" }, "hinglish-search": { n: "1", all: "750" },
+    "scan-record": { a: "55", b: "49" }, concalls: { n: "660" }, "market-map": { n: "400" }, "sip-calculator": { value: "43,41,925", put: "19,06,349" }, "capital-gains": { gain: "2,00,000", tax: "9,750" },
+  };
+  const wordsOf = (shots: Shot[]) => shots.reduce((n, s) => n + plainSay(s.say).split(" ").length, 0);
+  // With the page's figures and without any: a page that changed must not break the film or make it claim something.
+  for (const o of OFFERINGS) for (const facts of [FACTS[o.id] ?? {}, {}]) {
+    const shots = o.film(facts);
+    const why = `${o.id}${facts === FACTS[o.id] ? "" : " without figures"}`;
+    assert.equal(shots.at(-1)!.show, "end", why);
+    assert.equal(shots.filter((s) => s.show === "end").length, 1, why);
+    for (const s of shots) {
+      assert.deepEqual(problems(plainSay(s.say)), [], `${why}: ${s.say}`);
+      assert.equal((s.say.match(/\*/g) ?? []).length % 2, 0, `${why}: a star is not closed: ${s.say}`);
+      assert(!/undefined|NaN|null/.test(JSON.stringify(s)), `${why}: a figure is missing: ${JSON.stringify(s)}`);
+    }
+    assert(wordsOf(shots) <= 75, `${why}: ${wordsOf(shots)} words is too long to hold anyone`);
+    // Every part of a page a shot points at is one the tour looks for.
+    const looked = new Map(o.tour.flatMap((s) => (s.do === "take" ? [[s.as, Object.keys(s.marks ?? {})] as const] : [])));
+    for (const s of shots) {
+      const uses = s.show === "cards" ? s.marks.map((m) => [s.take, m]) : s.show === "phone" ? [[s.take, s.from?.mark], [s.take, s.tap?.mark], [s.then?.take ?? s.take, s.then?.view?.mark], ...(s.moves ?? []).map((m) => [s.then && s.tap && m.at > s.tap.at ? s.then.take : s.take, m.to.mark])] : [];
+      for (const [take, mark] of uses) assert(looked.has(take!) && (!mark || looked.get(take!)!.includes(mark)), `${why}: ${take}/${mark} is not in the tour`);
+    }
+    // Every cut is on the beat, nothing overlaps, and every word is over before the cut.
+    const tl = layOut(shots, speak(shots.map((s) => plainSay(s.say)), { voice: "none", dir: "." }), seedOf(o.id));
+    assert(tl.seconds >= 11 && tl.seconds <= 32, `${why}: ${tl.seconds.toFixed(1)} s`);
+    for (const [i, s] of tl.scenes.entries()) {
+      const beats = (s.at / tl.beat) * 2;
+      assert(Math.abs(beats - Math.round(beats)) < 1e-6, `${why}: cut ${i} is off the beat`);
+      assert.equal(s.at, i ? tl.scenes[i - 1].until : 0);
+      assert(s.at + (s.words.at(-1)?.end ?? 0) <= s.until, `${why}: cut ${i} falls into a word`);
+      assert(i === 0 || s.look !== tl.scenes[i - 1].look, `${why}: two shots in a row look the same`);
+    }
+    assert(tl.cues.length > 5 && tl.cues.every((c) => c.at >= 0 && c.at < tl.seconds), why);
+  }
+  // A page that changed costs a close-up, not the video.
+  const page = { image: "", height: 900, marks: { a: { x: 0, y: 0, w: 9, h: 9 } }, typing: {} };
+  const got = fit([{ say: "x", show: "cards", take: "p", marks: ["a", "gone"] }, { say: "x", show: "cards", take: "p", marks: ["gone"] }, { say: "x", show: "phone", take: "nowhere" }, { say: "x", show: "phone", take: "p", from: { mark: "gone", zoom: 2 } }], { pages: { p: page }, facts: {}, missing: [] } as Takes);
+  assert.deepEqual(got.shots.map((s) => [s.show, s.show === "cards" ? s.marks : s.show === "phone" ? s.from?.mark : null]), [["cards", ["a"]], ["phone", undefined], ["phone", undefined]]);
+  assert.equal(got.notes.length, 2);
+  // The music is written here: the same day gives the same tune, and it never clips or falls silent.
+  const score = { seconds: 6, bpm: 112, seed: 5, drop: 2, last: 4 };
+  const one = compose(score), two = compose(score);
+  const loud = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  assert(one.l.every((v, i) => v === two.l[i]), "the same seed gives the same tune");
+  assert(one.l.every(Number.isFinite) && loud(one.l) > 0.05, "there is music");
+  assert(loud(effects([{ at: 0.1, sound: "pop" }, { at: 0.3, sound: "ding" }], 1).l) > 0.02, "and sounds");
 }
 
 console.log("marketing checks passed");
