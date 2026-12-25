@@ -17,7 +17,7 @@ const FPS = 30;
 const W = 1080;
 const H = 1920;
 
-export type Film = { mp4: string | null; stills: string[]; seconds: number; /** Whether anybody speaks in it. */ voice: boolean; notes: string[] };
+export type Film = { mp4: string | null; stills: string[]; seconds: number; /** Whether anybody speaks in it. */ voice: boolean; /** The moment, in ms, that makes the best cover: the opening line, all of it on screen. */ cover: number; notes: string[] };
 
 export const ffmpegBin = () => process.env.FFMPEG_PATH || "ffmpeg";
 export function hasFfmpeg(): boolean {
@@ -89,6 +89,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
   const wav = path.join(tmp, "sound.wav");
   const voice = mixDown({ seconds: tl.seconds, voice: tl.scenes.map((s, i) => ({ wav: spoken[i].wav, at: s.voiceAt })), music: tl.music, cues: tl.cues, file: wav });
   const seconds = Math.round(tl.seconds * 10) / 10;
+  const opening = tl.scenes[0], cover = Math.round((opening.at + Math.min(opening.until - 0.25, (opening.words.at(-1)?.end ?? 1) + 0.05)) * 1000);
   const browser = await chromium.launch();
   try {
     const open = () => openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") });
@@ -105,7 +106,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
     }
     if (!hasFfmpeg()) {
       log("ffmpeg not found: saved stills only (the GitHub workflow has ffmpeg and makes the video)");
-      return { mp4: null, stills, seconds, voice, notes };
+      return { mp4: null, stills, seconds, voice, cover, notes };
     }
 
     const mp4 = path.join(job.outDir, `${job.name}.mp4`);
@@ -126,7 +127,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
     ff.stdin.end();
     const [code] = await closed;
     if (code !== 0) throw new Error(`ffmpeg: ${said.trim().split("\n").pop() ?? `exit ${code}`}`);
-    return { mp4, stills, seconds, voice, notes };
+    return { mp4, stills, seconds, voice, cover, notes };
   } finally {
     await browser.close();
     fs.rmSync(tmp, { recursive: true, force: true });
