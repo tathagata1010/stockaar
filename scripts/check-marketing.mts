@@ -36,7 +36,7 @@ import { compose, effects, seedOf } from "../lib/marketing/sound";
 import type { Takes } from "../lib/marketing/takes";
 import { layOut, parseSay, plainSay, type Shot } from "../lib/marketing/timeline";
 import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shortStory, thin } from "../lib/marketing/short";
-import { speak, spokenWords, timeWords } from "../lib/marketing/voice";
+import { aloud, inWords, speak, spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
 
 // --- text and the guard
@@ -494,6 +494,8 @@ delete process.env.BUFFER_API_KEY;
   assert.deepEqual(spokenWords("It got a ₹1,034 crore order, up 9.5%."), ["It", "got", "a", "1034", "crore rupees", "order,", "up", "9.5 percent."]);
   assert.deepEqual(spokenWords("₹15 for every ₹1 it earned"), ["15 rupees", "for", "every", "1 rupee", "it", "earned"]);
   assert.equal(spokenWords("on Stockaar.")[1], "Stock aar.");
+  assert.deepEqual([101, 943000, 20000000].map(inWords), ["one hundred one", "nine lakh forty three thousand", "two crore"], "numbers the Indian way");
+  assert.deepEqual(aloud("₹9,750 of tax, up 0.8%."), ["nine thousand seven hundred fifty rupees", "of", "tax,", "up", "zero point eight percent."]);
   const timed = timeWords("Up 9% today.", [[0, 0.2], [0.3, 0.5], [0.5, 0.9], [1, 1.4]], 1.5);
   assert.deepEqual(timed.map((w) => [w.start, w.end]), [[0, 0.2], [0.3, 0.9], [1, 1.4]], "'9%' is two spoken words");
   const shared = timeWords("Up 9% today.", [[0.1, 1.3]], 1.5);
