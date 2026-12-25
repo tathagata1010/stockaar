@@ -75,9 +75,10 @@ async function finishRun(code: number): Promise<never> {
 
 function weekChanges(): string[] {
   try {
-    const raw = execFileSync("git", ["log", "--since=8 days ago", "--no-merges", "--format=%s%x1f%b%x1e"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    const lines = changesFromGitLog(raw);
-    if (lines.length) return lines;
+    // Only changes to the site's own pages: work on these posts or the servers is not news to a visitor.
+    const raw = execFileSync("git", ["log", "--since=8 days ago", "--no-merges", "--format=%s%x1f%b%x1e", "--", "app", "components"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // A quiet week stays quiet: the progress file would bring back older news.
+    return changesFromGitLog(raw);
   } catch {
     log("git history not available, reading docs/PROGRESS.md");
   }

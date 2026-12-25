@@ -46,7 +46,7 @@ export const OFFERINGS: Offering[] = [
     ],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Hindi"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "english-search", name: "Typed search in English", path: "/screener",
@@ -59,7 +59,7 @@ export const OFFERINGS: Offering[] = [
     ],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Investing"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "defence stocks where management expects strong growth" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "defence stocks where management expects strong growth" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "hinglish-search", name: "Typed search in Hinglish", path: "/screener",
@@ -72,7 +72,7 @@ export const OFFERINGS: Offering[] = [
     ],
     cta: "Try your own sentence:",
     tags: ["StockScreener", "NSE", "Railways"],
-    demo: [{ do: "goto", path: "/" }, { do: "type", label: "Describe the stocks you are looking for", text: "sasti railway stocks jinka profit badh raha hai" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
+    demo: [{ do: "goto", path: "/screener" }, { do: "type", label: "Describe the stocks you are looking for", text: "sasti railway stocks jinka profit badh raha hai" }, { do: "click", role: "button", name: "Find" }, { do: "waitUrl", contains: "/screener?" }, { do: "wait", ms: 2500 }, ...read(700), ...read(700)],
   },
   {
     id: "scan-record", name: "Scans with a track record", path: "/scans/fresh-52-week-highs",
