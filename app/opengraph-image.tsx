@@ -1,7 +1,8 @@
 import { OG_SIZE, shareCard } from "@/lib/og";
 import { SCANS } from "@/lib/scans";
+import { APP_NAME } from "@/lib/constants";
 
-export const alt = "Stockaar: stock research that shows its working";
+export const alt = `${APP_NAME}: stock research that shows its working`;
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

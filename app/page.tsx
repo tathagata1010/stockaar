@@ -18,6 +18,7 @@ import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
 import { twelveOf } from "@/lib/twelve";
+import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
@@ -25,7 +26,7 @@ export const metadata = { alternates: { canonical: "/" } };
 const FAQS = [
   { q: "Is it free?", a: "Yes. Every feature is free right now. Paid plans have not launched, and you do not need a card to sign up." },
   { q: "Where do the numbers come from?", a: "Prices and company figures come from Yahoo Finance and NSE. Prices can be about 15 minutes late, so do not use them to time a trade." },
-  { q: "Do you tell me what to buy?", a: "No. Scans and scores describe what prices and reports show. Stockaar is not registered with SEBI as a Research Analyst or Investment Adviser, and nothing here is investment advice." },
+  { q: "Do you tell me what to buy?", a: `No. Scans and scores describe what prices and reports show. ${APP_NAME} is not registered with SEBI as a Research Analyst or Investment Adviser, and nothing here is investment advice.` },
   { q: "Do I need an account?", a: "Not for research. Sign up for a watchlist, email alerts and AI summaries. You can export or delete your data at any time." },
 ];
 

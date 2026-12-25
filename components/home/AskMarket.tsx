@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, Loader2, Mic, Search, Square } from "lucide-react";
 import { hear, SPELL, tell } from "@/lib/ask-event";
 import { cn } from "@/lib/utils";
+import { APP_NAME } from "@/lib/constants";
 
 type Answer = { params: Record<string, string>; rules: string[]; missing: string[]; hits?: string[]; stock?: string };
 type Heard = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
@@ -110,7 +111,7 @@ export function AskMarket() {
         {answer && (
           <div className="sheet-in mt-3">
             {answer.rules.length > 0 && <p className="flex flex-wrap items-center gap-1.5"><span className="t-muted">We looked for</span>{answer.rules.map((r) => <span key={r} className="rounded-full border border-border bg-card px-2.5 py-0.5 font-medium">{r}</span>)}</p>}
-            {answer.missing.length > 0 && <p className="mt-2 t-mid">{advice ? "Stockaar does not say what to buy or sell. Describe the kind of company you want to read about instead." : `Left out, because we cannot filter by it yet: ${answer.missing.join(", ")}.`}</p>}
+            {answer.missing.length > 0 && <p className="mt-2 t-mid">{advice ? `${APP_NAME} does not say what to buy or sell. Describe the kind of company you want to read about instead.` : `Left out, because we cannot filter by it yet: ${answer.missing.join(", ")}.`}</p>}
             {none && !advice && <p className="mt-2 t-mid">{answer.rules.length ? "No company passes all of that today." : "Nothing in that could be turned into a filter. Try a theme such as defence, a size, or “low debt”."}</p>}
             {answer.rules.length > 0 && <Link href={`/screener?${new URLSearchParams(answer.params)}`} className="group mt-2 inline-flex items-center gap-1 font-medium">{none ? "Change the rules" : `See ${answer.hits!.length === 1 ? "it" : `all ${answer.hits!.length}`} with every figure`}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>}
           </div>

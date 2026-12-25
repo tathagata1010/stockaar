@@ -1,4 +1,5 @@
 import { siteUrl } from "@/lib/seo";
+import { APP_NAME } from "@/lib/constants";
 // Thin Resend wrapper. No-ops gracefully when RESEND_API_KEY is missing.
 
 type SendArgs = {
@@ -73,7 +74,7 @@ export function alertEmailHtml({
   return `<!doctype html>
 <html><body style="font-family:Inter,system-ui,sans-serif;background:#f6f8fc;margin:0;padding:24px;color:#0e1525">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:28px">
-    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">stocकaar alert</div>
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">${APP_NAME} alert</div>
     <h1 style="margin:8px 0 16px;font-size:24px">${symbol} crossed your target ${arrow}</h1>
     <p style="margin:0 0 20px;color:#5a6478">${exchange} · ${condition === "above" ? "Above" : "Below"} ${inr(target)}</p>
     <div style="background:#f6f8fc;border-radius:12px;padding:16px;margin-bottom:20px">
@@ -81,7 +82,7 @@ export function alertEmailHtml({
       <div style="font-size:28px;font-weight:700;color:${color};margin-top:4px">${inr(current)}</div>
     </div>
     <a href="${site}/stock/${encodeURIComponent(symbol)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">View ${symbol} →</a>
-    <p style="margin-top:24px;font-size:11px;color:#5a6478;line-height:1.5">For informational purposes only. Not investment advice. You received this because you set an alert at stocकaar.</p>
+    <p style="margin-top:24px;font-size:11px;color:#5a6478;line-height:1.5">For informational purposes only. Not investment advice. You received this because you set an alert at ${APP_NAME}.</p>
   </div>
 </body></html>`;
 }

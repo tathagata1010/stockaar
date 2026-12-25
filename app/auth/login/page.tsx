@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { signIn, signInWithGoogle, type AuthState } from "../actions";
+import { APP_NAME } from "@/lib/constants";
 
 export default function LoginPage() {
   const [state, formAction] = useActionState<AuthState, FormData>(signIn, null);
@@ -14,7 +15,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-6">
       <Link href="/" className="mb-8 text-sm text-muted hover:text-fg">← Back</Link>
       <h1 className="text-3xl font-bold">Welcome back</h1>
-      <p className="mt-2 text-muted">Log in to your Stockaar account.</p>
+      <p className="mt-2 text-muted">Log in to your {APP_NAME} account.</p>
 
       <form action={signInWithGoogle} className="mt-8">
         <input type="hidden" name="next" value={next} />

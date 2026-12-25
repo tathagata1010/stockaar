@@ -33,7 +33,7 @@ export async function GET() {
     {
       headers: {
         "content-type": "application/json",
-        "content-disposition": 'attachment; filename="stockaar-data.json"',
+        "content-disposition": 'attachment; filename="bazaardots-data.json"',
         "cache-control": "no-store",
       },
     },

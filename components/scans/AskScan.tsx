@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
+import { APP_NAME } from "@/lib/constants";
 
 const EXAMPLES = ["Defence stocks where management expects strong growth", "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", "sasti railway stocks jinka profit badh raha hai"];
 
@@ -73,7 +74,7 @@ export function AskScan({ examples = true }: { examples?: boolean }) {
         {answer && answer.missing.length > 0 && (
           <p className="mt-1 t-mid">
             {answer.missing.some((m) => /buy or sell/i.test(m))
-              ? "Stockaar does not say what to buy or sell. Describe the kind of company you want to read about instead."
+              ? `${APP_NAME} does not say what to buy or sell. Describe the kind of company you want to read about instead.`
               : `Left out, because we cannot filter by it yet: ${answer.missing.join(", ")}.`}
           </p>
         )}

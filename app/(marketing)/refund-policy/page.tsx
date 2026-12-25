@@ -1,11 +1,11 @@
 import { RefreshCcw } from "lucide-react";
-import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
 
 export const metadata = {
   title: "Refund Policy",
-  description: "How cancellations and refunds work on Stockaar.",
+  description: `How cancellations and refunds work on ${APP_NAME}.`,
   alternates: { canonical: "/refund-policy" },
 };
 

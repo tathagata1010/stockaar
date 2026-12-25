@@ -72,7 +72,7 @@ async function Results({ params }: { params: ScreenParams }) {
         columns={columns}
         sortBy={sortBy}
         filters={false}
-        filename="stockaar-scan"
+        filename="bazaardots-scan"
         empty="No stocks match all of these. Loosen or remove a filter."
       />
       <p className="mt-3 t-caption">Prices up to {asOfLabel(snap.asOf)}. Company figures are the latest reported.</p>

@@ -14,6 +14,7 @@ import { signOut } from "@/app/auth/actions";
 import { LOOKS } from "@/components/desk/looks";
 import { FEATURES } from "@/lib/journeys";
 import { favourites, readUsage } from "@/lib/usage";
+import { APP_NAME } from "@/lib/constants";
 
 export function MobileNavDrawer({ email, onClose }: { email: string | null; onClose: () => void }) {
   const pathname = usePathname();
@@ -56,7 +57,7 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
       <div className="space-y-6 p-4 pb-[calc(2.5rem+var(--safe-b))]">
         {!isInstalled() && (
           <button type="button" onClick={() => { onClose(); askToInstall(); }} className="card-link flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left text-sm">
-            <Smartphone aria-hidden className="h-5 w-5 shrink-0 text-mark" /><span><span className="block font-medium">Keep Stockaar on your phone</span><span className="block text-xs t-muted">Opens full screen in one tap</span></span>
+            <Smartphone aria-hidden className="h-5 w-5 shrink-0 text-mark" /><span><span className="block font-medium">Keep {APP_NAME} on your phone</span><span className="block text-xs t-muted">Opens full screen in one tap</span></span>
           </button>
         )}
         {mine.items.length > 1 && <Group group={mine} active={active} />}

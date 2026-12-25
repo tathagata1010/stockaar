@@ -21,7 +21,7 @@ export function shareCard(c: Card): ImageResponse {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 64px", background: "#ffffff", color: INK }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", fontSize: 36, fontWeight: 700 }}>stoc<span style={{ color: "#e08c00" }}>क</span>aar</div>
+          <div style={{ display: "flex", alignItems: "center", fontSize: 36, fontWeight: 700 }}>bazaard<div style={{ width: 19, height: 19, borderRadius: 10, background: "#e08c00", margin: "7px 1px 0 -1px" }} />ts</div>
           <div style={{ display: "flex", fontSize: 26, color: MUTED }}>{c.kicker}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 40 }}>

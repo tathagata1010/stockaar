@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { APP_NAME } from "@/lib/constants";
 
 declare global {
   interface Window {
@@ -51,7 +52,7 @@ export function CheckoutButton({
       const rzp = new window.Razorpay({
         key: data.key_id,
         subscription_id: data.subscription_id,
-        name: "stocकaar",
+        name: APP_NAME,
         description: plan === "pro_annual" ? "Pro Annual" : "Pro Monthly",
         prefill: email ? { email } : undefined,
         theme: { color: "#4f46e5" },

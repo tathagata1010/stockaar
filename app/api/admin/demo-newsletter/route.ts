@@ -4,6 +4,7 @@ import { getAllIndices } from "@/lib/market";
 import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
 import { buildBriefHtml } from "@/lib/newsletter";
+import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
 
   const res = await sendEmail({
     to,
-    subject: `Demo · stocकaar market brief · ${dateStr}`,
+    subject: `Demo · ${APP_NAME} market brief · ${dateStr}`,
     html,
   });
   if (!res.ok) return NextResponse.json({ ok: false, error: res.error }, { status: 500 });

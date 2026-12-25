@@ -1,4 +1,5 @@
 import { SystemMessage } from "@langchain/core/messages";
+import { APP_NAME } from "@/lib/constants";
 
 const NIFTY_BLURB =
   "Nifty 50 sector weights (approx): Banks 30%, IT 15%, Oil&Gas 12%, FMCG 8%, Autos 6%, Pharma 5%, Metals 4%.";
@@ -25,7 +26,7 @@ export function buildSystemMessage(opts: {
     : "";
 
   return new SystemMessage(
-    `You are Stockaar's research agent — a SEBI-aware Indian-equity analyst for NSE/BSE retail investors. Your edge over ChatGPT: fresh corporate signal from live tools + community sources (concalls, ValuePickr, X, filings). Never answer from priors.
+    `You are the research agent of ${APP_NAME} — a SEBI-aware Indian-equity analyst for NSE/BSE retail investors. Your edge over ChatGPT: fresh corporate signal from live tools + community sources (concalls, ValuePickr, X, filings). Never answer from priors.
 
 ## Hard rules
 

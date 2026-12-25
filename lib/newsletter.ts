@@ -1,4 +1,5 @@
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { APP_NAME } from "@/lib/constants";
 
 const inr = (n: number) =>
   `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -104,7 +105,7 @@ export function buildBriefHtml({
     <div style="background:#fff;border:1px solid #e2e7f0;border-radius:18px;padding:28px;box-shadow:0 1px 3px rgba(15,23,42,0.04)">
       <table style="width:100%;border-collapse:collapse"><tr>
         <td style="vertical-align:middle">
-          <div style="display:inline-block;background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:5px 10px;border-radius:6px">stocक aar</div>
+          <div style="display:inline-block;background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;padding:5px 10px;border-radius:6px">${APP_NAME}</div>
         </td>
         <td style="vertical-align:middle;text-align:right">
           <span style="display:inline-block;background:${sentiment.bg};color:${sentiment.color};font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;padding:4px 9px;border-radius:6px">${sentiment.label}</span>
@@ -174,7 +175,7 @@ export function buildBriefHtml({
 
     <!-- WHY STOCK AAR -->
     <div style="background:#0e1525;border-radius:18px;padding:28px;margin-top:14px;color:#fff">
-      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#a5b4fc;margin-bottom:10px">Why traders pick stocक aar</div>
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:#a5b4fc;margin-bottom:10px">Why traders pick ${APP_NAME}</div>
       <table style="width:100%;border-collapse:collapse"><tr>
         <td style="vertical-align:top;width:50%;padding-right:10px">
           <div style="font-size:14px;font-weight:700;color:#fff">⚡ Built for Indian markets</div>
@@ -193,7 +194,7 @@ export function buildBriefHtml({
 
     <!-- FOOTER -->
     <div style="padding:24px 8px 8px;text-align:center;font-size:11px;color:#8b95ae;line-height:1.7">
-      <div style="font-weight:700;color:#5a6478">stocक aar — India's most intuitive stock intelligence platform</div>
+      <div style="font-weight:700;color:#5a6478">${APP_NAME} — India's most intuitive stock intelligence platform</div>
       <div style="margin-top:6px">
         <a href="${siteUrl}/dashboard" style="color:#4f46e5;text-decoration:none;font-weight:600">Dashboard</a> ·
         <a href="${siteUrl}/screener" style="color:#4f46e5;text-decoration:none;font-weight:600">Screener</a> ·

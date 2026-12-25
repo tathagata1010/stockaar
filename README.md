@@ -1,4 +1,4 @@
-# stocकaar
+# Bazaardots
 
 Indian stock intelligence platform — live NSE/BSE prices, scorecards, AI briefs, FII/DII flow tracking, screener, watchlist, alerts, daily newsletter.
 
@@ -27,7 +27,7 @@ Open Supabase → SQL Editor → run each file in `supabase/migrations/` in orde
 
 > Solo-operable subscription SaaS for Indian stock intelligence. Built on managed services so one engineer can ship, run, and scale it without ops overhead.
 
-![Stockaar system architecture](docs/images/Architecture-diagram.png)
+![Bazaardots system architecture](docs/images/Architecture-diagram.png)
 
 ---
 
@@ -273,7 +273,7 @@ GitHub Actions calls `/api/cron/*` from `.github/workflows/jobs.yml` with `Autho
 Paste this into [eraser.io](https://app.eraser.io) for a polished rendered version of the system diagram:
 
 ```
-title Stockaar — System Architecture
+title Bazaardots — System Architecture
 
 Client [icon: browser, color: blue] {
   Next.js App Router [icon: nextjs]

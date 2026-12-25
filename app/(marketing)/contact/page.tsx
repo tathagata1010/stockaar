@@ -1,11 +1,11 @@
 import { Mail, MessageSquareWarning, ShieldCheck } from "lucide-react";
-import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
 
 export const revalidate = 86400;
 
 export const metadata = {
   title: "Contact",
-  description: "Contact Stockaar for support, privacy requests and grievances.",
+  description: `Contact ${APP_NAME} for support, privacy requests and grievances.`,
   alternates: { canonical: "/contact" },
 };
 

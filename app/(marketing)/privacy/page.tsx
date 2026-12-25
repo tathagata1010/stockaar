@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
 
 export const revalidate = 86400;
 
 export const metadata = {
   title: "Privacy Policy",
-  description: "What personal data Stockaar collects, why, who processes it, and how to export or delete it.",
+  description: `What personal data ${APP_NAME} collects, why, who processes it, and how to export or delete it.`,
   alternates: { canonical: "/privacy" },
 };
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { BRAND_ASCII as APP_NAME, PLANS } from "@/lib/constants";
+import { APP_NAME, PLANS } from "@/lib/constants";
 import { SCANS } from "@/lib/scans";
 import { FILTERS } from "@/lib/screen";
 
