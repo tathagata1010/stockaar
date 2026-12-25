@@ -21,7 +21,7 @@ const LEAST: Record<string, number> = { hook: 2.2, news: 2.6, line: 3.2, dots: 2
 
 export type Film = { mp4: string | null; stills: string[]; seconds: number; voice: boolean };
 
-const font = (file: string) => `data:font/woff2;base64,${fs.readFileSync(path.join("app/fonts", file)).toString("base64")}`;
+export const font = (file: string) => `data:font/woff2;base64,${fs.readFileSync(path.join("app/fonts", file)).toString("base64")}`;
 
 /** A tall picture of a page on the live site as a phone shows it. */
 async function sitePicture(browser: Browser, url: string): Promise<string> {

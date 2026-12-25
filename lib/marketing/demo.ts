@@ -1,5 +1,5 @@
 // Records a short phone-shaped video of someone using one feature on the live
-// site: an intro card, the steps (typing a search, filling a calculator,
+// site: an opening screen, the steps (typing a search, filling a calculator,
 // scrolling), and a closing card with the disclaimer. Playwright drives only our
 // own pages; it never signs in anywhere. The browser records WebM; with ffmpeg on
 // the machine (GitHub's runners have it) it is also converted to MP4, which
@@ -8,7 +8,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Page } from "playwright";
+import { font } from "./film";
 import type { DemoStep, Offering } from "./offerings";
+import { DISCLAIMER } from "./text";
 
 export type DemoVideo = { webm: string; mp4: string | null; seconds: number };
 
@@ -86,7 +88,30 @@ async function runStep(page: Page, step: DemoStep, base: string) {
   }
 }
 
-export async function recordDemo(o: Offering, opts: { baseUrl: string; outDir: string; intro: Buffer; outro: Buffer; log?: (msg: string) => void }): Promise<DemoVideo> {
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * The first and last screen, in the look of the daily short. Drawn by the browser, which joins
+ * Hindi letters correctly; the tool that draws the post's pictures does not.
+ */
+export function screenHtml(o: Offering, which: "start" | "end", site: string): string {
+  const typed = o.demo.find((s) => s.do === "type");
+  const big = which === "start" ? o.hook : "Free, and no login needed";
+  const small = which === "start" ? (typed?.do === "type" ? `“${typed.text}”` : "") : `${site}${o.path}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+@font-face{font-family:Ext;src:url(${font("plex-sans-ext.woff2")});font-weight:400 700}
+@font-face{font-family:Deva;src:url(${font("plex-devanagari-600.woff2")});font-weight:600}
+@font-face{font-family:Sans;src:url(${font("plex-sans.woff2")});font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+body{width:540px;height:960px;overflow:hidden;background:#182642;color:#fff;font-family:Ext,Deva,Sans,sans-serif;padding:75px 48px 0 40px}
+.brand{font-size:23px;font-weight:700}.brand i{font-style:normal;color:#e08c00}
+.big{margin-top:150px;font-size:56px;line-height:1.1;font-weight:700;letter-spacing:-1.4px}
+.small{margin-top:34px;font-size:27px;line-height:1.45;font-weight:600;color:#ffc46b;overflow-wrap:anywhere}
+.foot{position:absolute;left:40px;right:40px;top:765px;font-size:13.5px;color:#b9c1d0}
+</style></head><body><div class="brand">stoc<i>क</i>aar</div><div class="big">${esc(big)}</div><div class="small">${esc(small)}</div><div class="foot">${esc(DISCLAIMER)}</div></body></html>`;
+}
+
+export async function recordDemo(o: Offering, opts: { baseUrl: string; site: string; outDir: string; log?: (msg: string) => void }): Promise<DemoVideo> {
   const log = opts.log ?? (() => {});
   const tmp = path.join(opts.outDir, `.video-${o.id}`);
   fs.rmSync(tmp, { recursive: true, force: true });
@@ -95,16 +120,17 @@ export async function recordDemo(o: Offering, opts: { baseUrl: string; outDir: s
   // The site's phone layout at 540×960. The browser records at that size; ffmpeg scales it to 1080×1920.
   const context = await browser.newContext({ viewport: { width: 540, height: 960 }, recordVideo: { dir: tmp, size: { width: 540, height: 960 } }, locale: "en-IN", colorScheme: "light" });
   const page = await context.newPage();
-  const show = async (png: Buffer, ms: number) => {
-    await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff"><img alt="" src="data:image/png;base64,${png.toString("base64")}" style="display:block;width:100vw;height:100vh;object-fit:contain"></body></html>`);
+  const show = async (which: "start" | "end", ms: number) => {
+    await page.setContent(screenHtml(o, which, opts.site));
+    await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(ms);
   };
   const started = Date.now();
   let failed: Error | null = null;
   try {
-    await show(opts.intro, 2600);
+    await show("start", 2600);
     for (const step of o.demo) await runStep(page, step, opts.baseUrl);
-    await show(opts.outro, 3200);
+    await show("end", 3200);
   } catch (e) {
     failed = e as Error;
   }

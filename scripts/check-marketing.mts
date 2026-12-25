@@ -16,7 +16,7 @@ import { displayLink, utmLink } from "../lib/marketing/links";
 import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
 import { pickAccount, postViaBuffer, type BufferAccount } from "../lib/marketing/buffer";
 import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader } from "../lib/marketing/posters";
-import { OFFERINGS, offeringFor } from "../lib/marketing/offerings";
+import { OFFERINGS, offeringFor, offeringStory } from "../lib/marketing/offerings";
 import { buildOffering } from "../lib/marketing/compose";
 import { CARD_FORMATS } from "../lib/marketing/card";
 import { BANNERS } from "../lib/marketing/banner";
@@ -234,6 +234,7 @@ assert.deepEqual(changesFromProgress("## Week 1\n- [x] old\n## Week 9\n- [x] Wee
 for (const o of OFFERINGS) {
   const at = o.demo.find((s) => s.do === "goto");
   assert(at?.do === "goto" && at.path.startsWith(o.path.split("?")[0]), `${o.id}: the clip starts on the page its post links to`);
+  assert(!/[\u0900-\u097F]/.test(JSON.stringify(offeringStory(o, "2026-12-25").card)), `${o.id}: the picture tool breaks Hindi letters`);
 }
 const news = await buildWhatsNew(changes, "2026-12-20", { ai: false });
 assert.equal(news.posts.length, 1);

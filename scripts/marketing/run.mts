@@ -240,13 +240,11 @@ async function main() {
   if (slot === "midday" && !flag("no-video")) {
     for (const p of posts) {
       const o = offeringFor(bundle.date);
-      const existing = ["mp4", "webm"].map((ext) => path.join(dir, `demo-${o.id}.${ext}`)).find((f) => fs.existsSync(f));
+      const existing = ["mp4", "webm"].map((ext) => path.join(dir, `demo-${o.id}.${ext}`)).find((f) => !flag("fresh") && fs.existsSync(f));
       try {
         let file = existing;
         if (!file) {
-          const intro = await renderCard(p.card, "story", site);
-          const outro = await renderCard({ kicker: site, title: "Free, and no login needed", note: `${p.cta} ${site}${p.path === "/" ? "" : p.path}`, table: { head: [""], align: ["left"], rows: [{ cells: [DISCLAIMER] }] } }, "story", site);
-          const v = await recordDemo(o, { baseUrl: siteUrl(), outDir: dir, intro, outro, log });
+          const v = await recordDemo(o, { baseUrl: siteUrl(), site, outDir: dir, log });
           file = v.mp4 ?? v.webm;
           log(`recorded a ${v.seconds}-second video of "${o.name}"`);
         }
