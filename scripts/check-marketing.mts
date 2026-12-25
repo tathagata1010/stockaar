@@ -225,10 +225,16 @@ const log = [
   "chore: bump deps\x1f\x1e",
   "test: more checks\x1f\x1e",
   "fix: map colours on small screens\x1f\x1e",
+  "fix: marketing posts claim only what the sources say\x1f- The news line explains jargon\x1e",
+  "feat: post to X through Buffer\x1f- Marketing posts carry a picture\x1e",
 ].join("\n");
 const changes = changesFromGitLog(log);
 assert.deepEqual(changes, ["Three lines per call, each opening to the sentence it came from on the company's transcript", "Map colours on small screens"]);
 assert.deepEqual(changesFromProgress("## Week 1\n- [x] old\n## Week 9\n- [x] Weekly page\n- [ ] not done\n- [x] Fix lib/x.ts typo"), ["Weekly page"]);
+for (const o of OFFERINGS) {
+  const at = o.demo.find((s) => s.do === "goto");
+  assert(at?.do === "goto" && at.path.startsWith(o.path.split("?")[0]), `${o.id}: the clip starts on the page its post links to`);
+}
 const news = await buildWhatsNew(changes, "2026-12-20", { ai: false });
 assert.equal(news.posts.length, 1);
 assert.equal((await buildWhatsNew([], "2026-12-20", { ai: false })).posts.length, 0, "no post in a quiet week");
