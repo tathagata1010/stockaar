@@ -1,20 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { GoogleAgain, needsGoogle, ProofFields, type Owner } from "@/components/account/Proof";
 
-export function DataControls() {
+export function DataControls({ owner }: { owner: Owner }) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function remove() {
+  async function remove(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const typed = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm }),
+        body: JSON.stringify({ confirm, password: typed.get("current") ?? undefined, code: typed.get("code") ?? undefined }),
       });
       if (res.ok) {
         window.location.href = "/";
@@ -41,24 +44,28 @@ export function DataControls() {
           This permanently deletes your account, watchlist, alerts, portfolio checks, chats and newsletter
           subscription. It cannot be undone.
         </p>
-        <label className="mt-3 block text-sm">
+        {needsGoogle(owner) ? <div className="mt-4"><GoogleAgain /></div> : (
+        <form onSubmit={remove} className="mt-4 max-w-sm space-y-4">
+        <ProofFields owner={owner} />
+        <label className="block text-sm">
           Type DELETE to confirm
           <input
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="off"
-            className="mt-1 block w-full max-w-xs rounded-md border border-border bg-card px-3 py-2 outline-none focus:border-danger"
+            className="mt-1 block w-full rounded-md border border-border bg-card px-3 py-2 outline-none focus:border-danger"
           />
         </label>
         <button
-          type="button"
-          onClick={remove}
+          type="submit"
           disabled={busy || confirm !== "DELETE"}
-          className="mt-3 rounded-md border border-danger/50 px-4 py-2 text-sm font-medium text-danger disabled:opacity-50"
+          className="rounded-md border border-danger/50 px-4 py-2 text-sm font-medium text-danger disabled:opacity-50"
         >
           {busy ? "Deleting…" : "Permanently delete"}
         </button>
-        {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        </form>
+        )}
       </details>
     </section>
   );

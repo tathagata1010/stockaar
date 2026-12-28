@@ -5,18 +5,13 @@ import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
 import { buildBriefHtml } from "@/lib/newsletter";
 import { APP_NAME } from "@/lib/constants";
+import { isJob } from "@/lib/auth/job-key";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function isAuthorized(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return (req.headers.get("authorization") || "") === `Bearer ${secret}`;
-}
-
 export async function GET(req: Request) {
-  if (!isAuthorized(req)) {
+  if (!isJob(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const url = new URL(req.url);

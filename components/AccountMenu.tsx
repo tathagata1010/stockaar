@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { User2, Settings, LogOut, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { signOut } from "@/app/auth/actions";
+import { LogOutForm } from "@/components/auth/LogOutForm";
 import { useDismiss } from "@/lib/hooks/useDismiss";
 
 export function AccountMenu({ email }: { email: string }) {
@@ -67,15 +67,15 @@ export function AccountMenu({ email }: { email: string }) {
             </li>
           </ul>
           <div className="my-1 border-t border-border" />
-          <form action={signOut}>
+          <LogOutForm>
             <button
               type="submit"
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-danger transition-colors hover:bg-danger/10"
             >
               <LogOut className="h-4 w-4" />
-              Sign out
+              Log out
             </button>
-          </form>
+          </LogOutForm>
         </div>
       )}
     </div>

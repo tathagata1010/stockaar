@@ -8,7 +8,7 @@ import { pickAgentModel } from "./llm";
 import { buildSystemMessage, type ArticleContext } from "./prompt";
 import { runPreflight, formatBundleForLLM, type PreflightEvent } from "./preflight";
 import { pickPreflightKinds, PREFLIGHT_KIND_TOOL } from "./route";
-import { ACTION_EXECUTED_KEY, ACTION_PROPOSED_KEY } from "./tools";
+import { ACTION_EXECUTED_KEY, ACTION_PROPOSED_KEY, isPersonalTool, type AgentUser } from "./tools";
 import type { TurnRecorder } from "@/lib/ai/response-cache";
 
 type StreamOpts = {
@@ -17,7 +17,8 @@ type StreamOpts = {
   contextSymbol?: string;
   articleContext?: ArticleContext;
   planTier: "free" | "pro";
-  userId: string | null;
+  /** Whose lists the agent may read and change, as that person. Null on a developer's own computer. */
+  me: AgentUser;
   recorder?: TurnRecorder;
 };
 
@@ -157,7 +158,7 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
         // Until something has reached the reader, a busy or retired model can be swapped for the next one.
         for (;;) {
         tried.add(modelId(agentCfg));
-        const agent = makeAgent({ userId: opts.userId, excludeTools, modelConfig: agentCfg });
+        const agent = makeAgent({ me: opts.me, excludeTools, modelConfig: agentCfg });
         const events = agent.streamEvents(
           { messages },
           { version: "v2", recursionLimit: 12 },
@@ -180,6 +181,8 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
                 emit("delta", { text });
               }
             } else if (ev.event === "on_tool_start") {
+              // Its answer belongs to one person: no copy of this turn may be shown to anyone else.
+              if (isPersonalTool(ev.name)) opts.recorder?.poison();
               emit("tool_start", { name: ev.name, args: ev.data?.input });
             } else if (ev.event === "on_tool_end") {
               const output = ev.data?.output;
@@ -188,10 +191,9 @@ export function streamAgent(opts: StreamOpts): ReadableStream<Uint8Array> {
               if (action) {
                 answered = true;
                 emit(action.event, action.payload);
-                // Write-action turns must never be cached — the response
-                // describes a mutation that already happened and replaying it
-                // would misrepresent state on subsequent asks.
-                if (action.event === "action_executed") opts.recorder?.poison();
+                // Something done or offered for this person. Replayed, it would claim
+                // the same for whoever asks next.
+                opts.recorder?.poison();
               }
               emit("tool_end", { name: ev.name, preview: toolPreview(raw, output) });
             }

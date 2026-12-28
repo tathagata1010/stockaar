@@ -56,7 +56,7 @@ assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "stru
   assert.deepEqual([...jobs.values()].sort(), routes, "every route in app/api/cron must be scheduled exactly once in jobs.yml");
   assert.deepEqual([...byHand].sort(), routes, "every job can be started by hand");
   for (const t of times) assert.equal(t.split(" ").length, 5, t);
-  for (const r of routes) assert.match(fs.readFileSync(`app/api/cron/${r}/route.ts`, "utf8"), /CRON_SECRET/, `${r} must check CRON_SECRET`);
+  for (const r of routes) assert.match(fs.readFileSync(`app/api/cron/${r}/route.ts`, "utf8"), /if \(!isJob\(req\)\)/, `${r} must check CRON_SECRET with isJob`);
   // Vercel's Hobby plan rejects a deployment with jobs that run more than once a day.
   assert.ok(!("crons" in JSON.parse(fs.readFileSync("vercel.json", "utf8"))), "jobs are scheduled in jobs.yml, not vercel.json");
   // 1:00 and 23:59 in India on 22 December both belong to that day.

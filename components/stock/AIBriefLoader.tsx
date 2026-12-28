@@ -22,8 +22,7 @@ function load(symbol: string, exchange: string): Promise<Brief | null> {
 }
 
 function useBrief(symbol: string, exchange: string) {
-  const { email, ready } = useSession();
-  const allowed = !!email || process.env.NODE_ENV !== "production";
+  const { ready, allowed } = useSession();
   const [brief, setBrief] = useState<Brief | null | undefined>(undefined);
   useEffect(() => {
     if (!ready || !allowed) return;

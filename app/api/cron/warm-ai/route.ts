@@ -4,6 +4,7 @@ import { getFundamentals } from "@/lib/fundamentals";
 import { getStockStory } from "@/lib/stock-story";
 import { getUniverse } from "@/lib/universe";
 import { getQuote } from "@/lib/upstox";
+import { isJob } from "@/lib/auth/job-key";
 
 // Writes the AI summary and the "today" story for the largest companies before anyone
 // asks, so visitors read a stored copy instead of waiting for a model. Every visitor of a
@@ -14,14 +15,8 @@ import { getQuote } from "@/lib/upstox";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-function isAuthorized(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return (req.headers.get("authorization") || "") === `Bearer ${secret}`;
-}
-
 export async function GET(req: Request) {
-  if (!isAuthorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isJob(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const t0 = Date.now();
   const deadline = t0 + 240_000;
   const limit = Math.min(50, Math.max(1, Number(new URL(req.url).searchParams.get("limit")) || 12));

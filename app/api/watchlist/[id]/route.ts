@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { failed, isId, NOT_FOUND } from "@/lib/api";
+import { requireUser } from "@/lib/auth/user";
 
-export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const me = await requireUser(req);
+  if (me instanceof NextResponse) return me;
+  const { supabase, user } = me;
+  const { id } = await props.params;
+  if (!isId(id)) return NOT_FOUND();
 
-  const { error } = await supabase.from("watchlist_items").delete().eq("id", params.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { error } = await supabase.from("watchlist_items").delete().eq("id", id).eq("user_id", user.id);
+  if (error) return failed("watchlist:delete", error);
   return NextResponse.json({ ok: true });
 }

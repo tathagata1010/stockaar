@@ -9,7 +9,7 @@ import { getAnnouncements, KINDS } from "@/lib/announcements";
 import { getAllIndices } from "@/lib/market";
 import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
-import { createClient } from "@/lib/supabase/server";
+import { pageUser } from "@/lib/auth/user";
 import { getQuotes, type Quote } from "@/lib/upstox";
 import { PLANS } from "@/lib/constants";
 import { WatchlistTable } from "@/components/WatchlistTable";
@@ -37,11 +37,11 @@ export default function WatchlistPage() {
 }
 
 const loadCore = cache(async () => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  const me = await pageUser("/watchlist");
+  if (!me) {
     return { items: [], plan: "free" as keyof typeof PLANS, maxItems: PLANS.free.maxWatchlistItems, used: 0 };
   }
+  const { supabase, user } = me;
   const [{ data: items }, { data: profile }] = await Promise.all([
     supabase.from("watchlist_items").select("*").order("added_at", { ascending: false }),
     supabase.from("profiles").select("plan").eq("user_id", user.id).single(),

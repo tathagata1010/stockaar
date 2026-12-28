@@ -180,7 +180,7 @@ flowchart LR
     subgraph Auth["auth/"]
         LOGIN["/auth/login"]
         SIGNUP["/auth/signup"]
-        CB["/auth/callback (OAuth)"]
+        CB["/auth/callback, /auth/confirm"]
     end
 
     LAND --> SIGNUP
@@ -202,10 +202,10 @@ flowchart LR
 | `watchlist_items` | user_id | symbol + exchange tracked by user | self CRUD, unique `(user_id, symbol, exchange)` |
 | `alerts` | user_id | price targets + condition (`above` / `below`) | self CRUD; status: `active` / `triggered` / `cancelled` |
 | `alert_history` | user_id (via alert) | audit trail when alert fires | self read |
-| `newsletter_subscribers` | email | public signup w/ unsubscribe token | service-role write, anon insert |
+| `newsletter_subscribers` | email | public signup w/ unsubscribe token | service role only |
 | `ipo_snapshot` | — | single-row JSONB snapshot of upcoming IPOs | service-role only |
 
-All migrations live in `supabase/migrations/`. RLS is the only authz layer — service role is **never** used in user-facing routes (only cron, webhooks, admin).
+All migrations live in `supabase/migrations/`. RLS decides who reaches which row; service role is kept to cron, webhooks, admin and the few files listed in `scripts/check-security.mts`.
 
 ---
 

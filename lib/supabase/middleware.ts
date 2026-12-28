@@ -1,110 +1,72 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
+import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { devLogin } from "@/lib/auth/dev";
+import { whoIs } from "@/lib/auth/who";
+import { contentPolicy } from "@/lib/csp";
+import { motionScript } from "@/lib/motion-script";
+import { themeScript } from "@/lib/theme-script";
+import { SESSION_COOKIE, outgoing, sessionCookies, type CookieToSet } from "./cookies";
 
-// Personal surfaces: signed-out visitors go to login. Everything else under
-// app/(app) is public so visitors and search engines can read it. /read stays
-// gated because it renders third-party article text.
-const AUTHED_PREFIXES = ["/watchlist", "/alerts", "/account", "/read", "/research"];
+// Personal pages: signed-out visitors go to the login. Everything else is public and the same for
+// everyone, so it does no session work at all. /read is personal because it shows other
+// publishers' articles. next.config.js leaves these paths out of the public content policy.
+export const PERSONAL = ["/watchlist", "/alerts", "/account", "/read", "/research"];
+const LOGIN = ["/auth"];
 
-// Public pages that still personalise for signed-in users. Their session cookie
-// is refreshed only when one exists, so anonymous traffic never waits on Supabase.
-const SESSION_AWARE_PREFIXES = [
-  "/dashboard",
-  "/screener",
-  "/hot-stocks",
-  "/anomalies",
-  "/calendar",
-  "/trending",
-  "/guidance",
-  "/news",
-  "/stock",
-  "/stocks",
-  "/compare",
-  "/scans",
-  "/map",
-  "/themes",
-  "/concalls",
-  "/market",
-  "/week",
-  "/results",
-  "/announcements",
-  "/indices",
-  "/sectors",
-  "/tools",
-];
+const matches = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
-// API routes that read/write Supabase server-side: still need fresh auth
-// cookies even though they aren't user-facing pages.
-const AUTH_REFRESH_PREFIXES = [
-  "/api/watchlist",
-  "/api/alerts",
-  "/api/account",
-  "/api/razorpay",
-  "/api/me",
-  "/auth",
-];
+/** The two small scripts in app/layout.tsx that run before the page is drawn. */
+const hashes = [themeScript, motionScript].map((s) => `sha256-${createHash("sha256").update(s).digest("base64")}`);
 
-function matches(pathname: string, prefixes: string[]): boolean {
-  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
+/** Renews the session, turns away whoever is not logged in, and gives the page its own content policy. */
+export async function guardPage(request: NextRequest): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+  const personal = matches(pathname, PERSONAL);
+  if (!personal && !matches(pathname, LOGIN)) return NextResponse.next();
 
-export async function updateSession(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const response = NextResponse.next({ request });
-
-  const isAuthed = matches(pathname, AUTHED_PREFIXES);
-  // Skip Supabase entirely on read-only API routes, marketing, static assets.
-  // Cuts ~3s off most requests in dev because supabase.auth.getUser() makes
-  // a network call we don't need for these paths.
-  const hasSessionCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
-  const needsRefresh =
-    matches(pathname, AUTH_REFRESH_PREFIXES) ||
-    (hasSessionCookie && matches(pathname, SESSION_AWARE_PREFIXES));
-  if (!isAuthed && !needsRefresh) {
+  const policy = contentPolicy({ nonce: randomBytes(16).toString("base64"), hashes });
+  const cookiesOut: CookieToSet[] = [];
+  const finish = (response: NextResponse) => {
+    for (const c of cookiesOut) response.cookies.set(c.name, c.value, c.options);
+    response.headers.set("Content-Security-Policy", policy);
+    response.headers.set("Cache-Control", "private, no-store");
     return response;
-  }
+  };
+  const goOn = () => {
+    const headers = new Headers(request.headers);
+    // Next.js reads the one-time code from here and puts it on its own scripts.
+    headers.set("Content-Security-Policy", policy);
+    return finish(NextResponse.next({ request: { headers } }));
+  };
+  const sendTo = (path: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = `?next=${encodeURIComponent(pathname + search)}`;
+    return finish(NextResponse.redirect(url));
+  };
 
-  let mutableResponse = response;
+  // Forms and the way back from Google set the session themselves; two hands on the same cookie could
+  // leave the older one. They check who is asking on their own.
+  if (!["GET", "HEAD"].includes(request.method) || pathname === "/auth/callback") return goOn();
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value),
-          );
-          mutableResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            mutableResponse.cookies.set(name, value, options),
-          );
-        },
+  const has = sessionCookies(request.cookies.getAll()).some((c) => c.name.startsWith(SESSION_COOKIE.name));
+  if (!has) return !personal || devLogin ? goOn() : sendTo("/auth/login");
+
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookieOptions: SESSION_COOKIE,
+    cookies: {
+      getAll: () => sessionCookies(request.cookies.getAll()),
+      setAll: (toSet: CookieToSet[]) => {
+        const all = outgoing(toSet, request.cookies.getAll());
+        // For the page about to be made, and for the browser.
+        for (const c of all) if (c.value) request.cookies.set(c.name, c.value); else request.cookies.delete(c.name);
+        cookiesOut.push(...all);
       },
     },
-  );
-
-  let user = null;
-  try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
-  } catch (e) {
-    const code = (e as { code?: string })?.code;
-    if (code !== "refresh_token_already_used") {
-      console.warn("[supabase/middleware] getUser failed", e);
-    }
-  }
-
-  if (isAuthed && !user) {
-    if (process.env.NODE_ENV === "development") return mutableResponse;
-    const url = request.nextUrl.clone();
-    const next = pathname + request.nextUrl.search;
-    url.pathname = "/auth/login";
-    url.search = "";
-    url.searchParams.set("next", next);
-    return NextResponse.redirect(url);
-  }
-
-  return mutableResponse;
+  });
+  const who = await whoIs(supabase);
+  if (!personal || who.state === "in") return goOn();
+  if (who.state === "code") return sendTo("/auth/two-step");
+  return devLogin ? goOn() : sendTo("/auth/login");
 }
