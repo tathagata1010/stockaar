@@ -2,6 +2,7 @@ import { siteUrl } from "@/lib/seo";
 import type { TriggerKind, Triggers } from "@/lib/alerts/schema";
 import type { NewsItem } from "@/lib/news";
 import type { Filing } from "@/lib/filings";
+import { APP_NAME } from "@/lib/constants";
 
 export type SmartAlertEmailInput = {
   symbol: string;
@@ -106,7 +107,7 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
   return `<!doctype html>
 <html><body style="font-family:Inter,system-ui,sans-serif;background:#f6f8fc;margin:0;padding:24px;color:#0e1525">
   <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:28px">
-    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">stocकaar smart alert</div>
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">${APP_NAME} smart alert</div>
     <h1 style="margin:8px 0 4px;font-size:22px">${escapeHtml(i.label || i.symbol)}</h1>
     <div style="font-size:13px;color:#5a6478;margin-bottom:14px">${i.symbol} · ${i.exchange}</div>
 

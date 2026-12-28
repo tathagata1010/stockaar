@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileText, X, Mail, TrendingUp, Zap } from "lucide-react";
+import { APP_NAME } from "@/lib/constants";
 
 const STORAGE_KEY = "stockaar:subscribe-modal:v1";
 
@@ -100,7 +101,7 @@ export function SubscribeModal() {
             India's markets, decoded in 3 minutes.
           </h2>
           <p className="mt-2 text-sm text-muted">
-            Get the Stocक aar morning brief — Nifty pulse, top movers, anomalies, and one stock to watch. Free, every market day at 8:30 AM IST.
+            Get the {APP_NAME} morning brief — Nifty pulse, top movers, anomalies, and one stock to watch. Free, every market day at 8:30 AM IST.
           </p>
 
           <ul className="mt-4 space-y-2 text-[13px]">

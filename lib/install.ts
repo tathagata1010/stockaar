@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/constants";
 // When to offer the app, and how it is added on each kind of phone. Only rules, so they can be tested.
 
 export type Phone = { os: "ios" | "android" | null; /** The app whose built-in browser this is. Those cannot add a page to the home screen. */ inside: string | null };
@@ -24,24 +25,24 @@ export function isDue(s: Shown, now: number, phone: boolean): boolean {
 /** How long to let someone read first, in milliseconds. */
 export const readFirst = (pagesThisVisit: number) => (pagesThisVisit >= 2 ? 6_000 : 20_000);
 /** Places where nothing should come between a person and what they are doing. */
-export const isBusyPlace = (path: string) => /^\/(auth|admin|account|read|research|onboarding|watch|play|\d{4})(\/|$)/.test(path);
+export const isBusyPlace = (path: string) => /^\/(auth|admin|account|read|research|onboarding|watch|play|dots|\d{4})(\/|$)/.test(path);
 
 export type Step = { icon: "share" | "add" | "app" | "dots" | "out"; do: string; more: string };
 export function stepsFor({ os, inside }: Phone): Step[] {
   if (inside && os === "ios") return [
     { icon: "dots", do: "Tap ••• at the top", more: `This page is open inside ${inside}, which cannot add it.` },
     { icon: "out", do: "Choose Open in external browser", more: "Or copy the link and paste it in Safari." },
-    { icon: "share", do: "There, tap Share, then Add to Home Screen", more: "Stockaar then sits beside your other apps." },
+    { icon: "share", do: "There, tap Share, then Add to Home Screen", more: `${APP_NAME} then sits beside your other apps.` },
   ];
   if (os === "ios") return [
     { icon: "share", do: "Tap Share", more: "It is near the address. If you do not see it, tap ••• first." },
     { icon: "add", do: "Choose Add to Home Screen", more: "Scroll down the list. On some iPhones it is under View More." },
-    { icon: "app", do: "Tap Add", more: "Stockaar then sits beside your other apps." },
+    { icon: "app", do: "Tap Add", more: `${APP_NAME} then sits beside your other apps.` },
   ];
   return [
     { icon: "dots", do: "Open the browser's menu", more: "The dots or lines beside the address." },
     { icon: "add", do: "Choose Install app or Add to Home screen", more: "The words differ between browsers." },
-    { icon: "app", do: "Tap Install", more: "Stockaar then sits beside your other apps." },
+    { icon: "app", do: "Tap Install", more: `${APP_NAME} then sits beside your other apps.` },
   ];
 }
 /** Opens the same page in Chrome from inside another app on Android. */

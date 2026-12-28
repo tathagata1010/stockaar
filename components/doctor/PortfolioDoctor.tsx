@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Loader2, FileText, Stethoscope, RotateCcw, CheckCircle2 } from "lucide-react";
+import { hasAny, loadBook, today, useSaved } from "@/components/holdings/store";
+import { workOut } from "@/lib/holdings/work";
 import { parseHoldingsCsv } from "@/lib/doctor/portfolio";
 import type { Holding, Diagnosis } from "@/lib/doctor/schema";
 import type { AnalysisSummary, CsvParseResult } from "@/lib/doctor/portfolio";
@@ -40,6 +42,23 @@ export function PortfolioDoctor() {
   const [csvImport, setCsvImport] = useState<{ detected: CsvParseResult["detected"]; warnings: string[] } | null>(null);
 
   const [report, setReport] = useState<DiagnoseResponse | null>(null);
+
+  // Holdings already added on the portfolio page need not be typed in again.
+  const saved = useSaved(), kept = hasAny(saved) && !saved.sample;
+  const useKept = useCallback(async () => {
+    if (!hasAny(saved)) return;
+    setBusy(true);
+    setError(null);
+    const book = await loadBook();
+    setBusy(false);
+    if (!book) { setError("Your holdings could not be opened just now. Try again in a minute."); return; }
+    setHoldings(workOut(saved, book, () => undefined, today()).holdings.slice(0, 100).map((h) => ({ symbol: h.s, qty: +h.q.toFixed(3), avg: +h.a.toFixed(2) })));
+    setUnresolvedRows([]);
+    setImportSource("csv");
+    setCsvImport(null);
+    setStage("review");
+  }, [saved]);
+  useEffect(() => { if (kept && new URLSearchParams(window.location.search).get("from") === "portfolio") void useKept(); }, [kept, useKept]);
 
   const handleImage = useCallback(async (base64: string) => {
     setBusy(true);
@@ -212,6 +231,7 @@ export function PortfolioDoctor() {
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-2">
       <div className="space-y-3">
+        {kept && <button type="button" onClick={() => void useKept()} disabled={busy} className="btn-brand !min-h-11 w-full">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Stethoscope className="h-4 w-4" />} Use the holdings from your portfolio</button>}
         <div className="seg" role="group" aria-label="How to add holdings">
           <button type="button" aria-pressed={mode === "screenshot"} onClick={() => setMode("screenshot")}>Screenshot</button>
           <button type="button" aria-pressed={mode === "csv"} onClick={() => setMode("csv")}>File or text</button>

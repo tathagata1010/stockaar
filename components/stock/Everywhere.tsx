@@ -8,6 +8,8 @@ import { compareHref } from "@/lib/compare";
 import { QUADRANTS } from "@/lib/index-days";
 import { indicesOf } from "@/lib/index-members";
 import { getInvestors } from "@/lib/investors";
+import { hubName, hubsOf, indexIn } from "@/lib/links";
+import { getWeb } from "@/lib/links-data";
 import { getIndexFile } from "@/lib/market-days";
 import { rotationView } from "@/lib/market-view";
 import { getMaterials, materialsFor } from "@/lib/materials";
@@ -36,6 +38,9 @@ export async function Everywhere({ entry }: { entry: SymbolEntry }) {
     const rival = peers[0].entry;
     cards.push({ tool: "compare", title: `Beside ${rival.name}`, href: compareHref(symbol, rival.symbol), why: "Growth, debt, returns and price, line by line.", says: peers.length > 1 ? `Then add ${peers.slice(1).map((p) => p.entry.name).join(" or ")}` : "Its largest rival", art: <Faces symbols={[symbol, rival.symbol]} className="shrink-0" /> });
   }
+
+  const web = await attempt(getWeb), me = web ? indexIn(web, symbol) : -1, ties = web && me >= 0 ? hubsOf(web)[me] : [];
+  if (web && ties.length > 1) cards.push({ tool: "dots", title: `Tied to others in ${ties.length} ways`, href: `/dots?s=${s}`, why: "See the web around it, and how it connects to any other company.", says: ties.slice(0, 2).map((h) => hubName(web.h[h])).join(" and "), art: <Faces symbols={[...new Set(ties.slice(0, 4).map((h) => web.s[web.h[h].m.find((c) => c !== me)!]))]} /> });
 
   const mine = (investors ?? []).flatMap((i) => { const at = i.stakes.find((x) => x.symbol === symbol && !x.promoter); return at && i.stakes.length > 1 ? [{ i, at }] : []; }).sort((a, b) => b.at.pct - a.at.pct)[0];
   if (mine) cards.push({ tool: "investors", title: mine.i.name, href: `/investors/${mine.i.slug}`, why: `Owns ${mine.at.pct.toFixed(1)}% of it. See what else it holds.`, says: `${mine.i.stakes.length - 1} other companies`, art: <Faces symbols={mine.i.stakes.filter((x) => x.symbol !== symbol).slice(0, 4).map((x) => x.symbol)} className="shrink-0" /> });

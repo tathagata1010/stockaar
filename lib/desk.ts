@@ -14,6 +14,7 @@ import { basketOf, basketSays, worthOf } from "./basket";
 import { getFutures } from "./futures-days";
 import { betsSay, betsView, spansOf, strongest } from "./futures-view";
 import { getWorld } from "./world";
+import { getPair } from "./links-data";
 import { getRiddle } from "./riddle-data";
 import { indianDay } from "./riddle";
 import { SYMBOL_META_BY_SYMBOL } from "./nse-symbols";
@@ -70,7 +71,7 @@ function fromScans(data: ScanData): Desk {
   const season = reported.filter((r) => r.q === reported[0]?.q), grew = season.filter((r) => r.ey! > 0).length;
   const themes = THEMES.map((t) => themeStats(t, results)).filter((t) => t.r1m !== null).sort((a, b) => b.r1m! - a.r1m!);
   return {
-    watch: { says: "Twelve companies from today, thirty seconds each.", rows: twelveOf(data).slice(0, 5).map((b) => ({ symbol: b.symbol, label: b.name, note: b.why, href: `/watch?s=${encodeURIComponent(b.symbol)}` })) },
+    watch: { says: "Twelve companies from today, under a minute each.", rows: twelveOf(data).slice(0, 5).map((b) => ({ symbol: b.symbol, label: b.name, note: b.why, href: `/watch?s=${encodeURIComponent(b.symbol)}` })) },
     scans: { says: `${many(results.counts["fresh-52-week-highs"] ?? 0, "stock")} set a new 52-week high.`, rows: SCANS_SHOWN.map((id) => ({ label: findScan(id)!.name, href: `/scans/${id}`, value: many(results.counts[id] ?? 0, "stock"), faces: [...(results.byScan[id] ?? [])].sort((a, b) => (results.rows[b]?.mc ?? 0) - (results.rows[a]?.mc ?? 0)).slice(0, 4) })) },
     screener: { says: `Start from a ready-made filter and change any part of it.`, rows: STARTS.map((s) => ({ label: s.label, note: s.note, href: `/screener?${s.query}` })) },
     results: { says: season.length ? `Profit grew at ${grew} of the ${season.length} companies that have reported the latest quarter.` : "Who grew and who shrank.", rows: season.slice(0, 5).map((r) => ({ symbol: r.s, label: r.n, note: "Profit against a year ago", href: stock(r.s, "#financials"), move: r.ey! })) },
@@ -93,7 +94,7 @@ function fromIndices(file: IndexFile): Desk {
 }
 
 export async function getDesk(): Promise<Desk> {
-  const [scans, index, calls, volume, investors, materials, sectors, traded, bets, world, play, basket] = await Promise.all([
+  const [scans, index, calls, volume, investors, materials, sectors, traded, bets, world, dots, play, basket] = await Promise.all([
     attempt(async () => { const d = await getScanData(); return d && fromScans(d); }),
     attempt(async () => fromIndices(await getIndexFile())),
     attempt(async (): Promise<DeskCard> => {
@@ -135,6 +136,10 @@ export async function getDesk(): Promise<Desk> {
       return w && { says: `${w.rows.filter((r) => r.d > 0).length} of ${w.rows.length} world markets rose in their last session.`, rows: ["newyork", "tokyo", "hongkong", "london", "frankfurt"].flatMap((id) => { const r = w.rows.find((x) => x.id === id); return r ? [{ label: r.place, note: r.name, href: "/world", move: r.d }] : []; }) };
     }),
     attempt(async (): Promise<DeskCard | null> => {
+      const p = await getPair(indianDay());
+      return p && { says: `Can you connect ${p.from.n} to ${p.to.n}?`, rows: [{ label: "Today's pair", note: `Shared owners, groups and trades. The fewest is ${p.best} links`, faces: [p.from.s, p.to.s], href: "/dots" }, { label: "Look around from Titan", note: "Tata, jewellery, and who else owns it", symbol: "TITAN", href: "/dots?s=TITAN" }] };
+    }),
+    attempt(async (): Promise<DeskCard | null> => {
       const r = await getRiddle(indianDay()), first = r?.clues[0];
       return first ? { says: "A new one every day. Six clues, six tries.", rows: [{ label: "Today's company", note: `First clue: ${first.says}`, href: "/play" }] } : null;
     }),
@@ -144,12 +149,13 @@ export async function getDesk(): Promise<Desk> {
     }),
   ]);
   return {
-    ...scans, ...index, ...bets, ...(world && { world }), ...(play && { play }), ...(basket && { basket }),
+    ...scans, ...index, ...bets, ...(world && { world }), ...(dots && { dots }), ...(play && { play }), ...(basket && { basket }),
     ...(calls && { concalls: calls }), ...(volume && { volume }), ...(investors && { investors }), ...(materials && { materials }), ...(sectors && { map: sectors }), ...(traded && { stock: traded }),
     compare: { says: "Two to eight companies, side by side.", rows: POPULAR_COMPARISONS.slice(0, 5).map(([a, b]) => ({ symbol: a, label: `${named(a)} and ${named(b)}`, href: compareHref(a, b) })) },
     shapes: { says: "Pick a shape or draw your own.", rows: PRESETS.slice(0, 5).map((p) => ({ label: p.name, href: `/shapes?d=${writeShape(p.line)}`, line: p.line })) },
     returns: { says: "What an investment would be worth now, beside the Nifty.", rows: [["TCS", "ITC"], ["RELIANCE", "HDFCBANK"], ["TITAN", "MARUTI"]].map((s) => ({ symbol: s[0], label: s.map(named).join(" or "), href: `/tools/returns?s=${s.join(",")}` })) },
     doctor: { says: "Checks what you hold for heavy concentration and weak spots.", rows: [] },
+    you: { says: "What the companies you open have in common, and others like them.", rows: [{ label: "Pick blind", note: "Two companies, no names. Which would you read about?", href: "/you#blind" }] },
     watchlist: { says: "The companies you follow, with what changed since yesterday.", rows: [] },
     alerts: { says: "An email when a price you chose is reached.", rows: [] },
   };

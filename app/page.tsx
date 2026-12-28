@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight } from "lucide-react";
+import { DotsTeaser } from "@/components/dots/Teaser";
 import { DailyRow } from "@/components/desk/DailyRow";
-import { MyTool, Welcome } from "@/components/desk/Welcome";
+import { Welcome } from "@/components/desk/Welcome";
+import { BlindTeaser } from "@/components/you/BlindTeaser";
+import { ForYou } from "@/components/you/Touches";
 import { YourDesk } from "@/components/desk/YourDesk";
 import { StoriesRow } from "@/components/film/StoriesRow";
 import { AskMarket } from "@/components/home/AskMarket";
 import { FieldSection, FieldWaiting } from "@/components/home/FieldSection";
 import { MarketStrip } from "@/components/home/MarketStrip";
+import { YourMoney } from "@/components/holdings/YouHold";
 import { ToolTiles } from "@/components/home/ToolTiles";
 import { Footer } from "@/components/Footer";
 import { NewsletterForm } from "@/components/NewsletterForm";
@@ -18,6 +22,7 @@ import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
 import { twelveOf } from "@/lib/twelve";
+import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const metadata = { alternates: { canonical: "/" } };
@@ -25,7 +30,7 @@ export const metadata = { alternates: { canonical: "/" } };
 const FAQS = [
   { q: "Is it free?", a: "Yes. Every feature is free right now. Paid plans have not launched, and you do not need a card to sign up." },
   { q: "Where do the numbers come from?", a: "Prices and company figures come from Yahoo Finance and NSE. Prices can be about 15 minutes late, so do not use them to time a trade." },
-  { q: "Do you tell me what to buy?", a: "No. Scans and scores describe what prices and reports show. Stockaar is not registered with SEBI as a Research Analyst or Investment Adviser, and nothing here is investment advice." },
+  { q: "Do you tell me what to buy?", a: `No. Scans and scores describe what prices and reports show. ${APP_NAME} is not registered with SEBI as a Research Analyst or Investment Adviser, and nothing here is investment advice.` },
   { q: "Do I need an account?", a: "Not for research. Sign up for a watchlist, email alerts and AI summaries. You can export or delete your data at any time." },
 ];
 
@@ -43,8 +48,9 @@ export default function HomePage() {
             <Welcome />
             <div className="mt-4 max-w-xl sm:mt-6"><AskMarket /></div>
             <p className="for-new mt-4 text-sm t-muted max-sm:hidden">A company name works too: <Example s="TCS" />, <Example s="ITC" />, <Example s="HDFCBANK" /></p>
+            <YourMoney className="mt-5 max-w-xl" />
             <DailyRow regulars className="for-known mt-6" />
-            <MyTool className="mt-5" />
+            <ForYou className="mt-5" />
           </div>
           <div className="min-w-0"><Suspense fallback={<FieldWaiting />}><FieldSection /></Suspense></div>
         </section>
@@ -53,6 +59,10 @@ export default function HomePage() {
         <Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense>
 
         <div className="pt-10"><Suspense fallback={<div className="h-32 rounded-lg shimmer" />}><Stories /></Suspense></div>
+        <div className="swipe mt-8 grid gap-4 max-sm:[&>*]:!basis-[90%] lg:grid-cols-2">
+          <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><DotsTeaser /></Suspense>
+          <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><BlindTeaser /></Suspense>
+        </div>
 
         <section className="pt-10">
           <h2 className="t-hero">Tools you will come back to</h2>

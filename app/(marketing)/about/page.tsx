@@ -3,14 +3,14 @@ import { ArrowRight, BookOpen, ListChecks, Wallet } from "lucide-react";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/Visuals";
 import { getConcalls } from "@/lib/concalls";
-import { BRAND_ASCII as APP_NAME, PLANS } from "@/lib/constants";
+import { APP_NAME, PLANS } from "@/lib/constants";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { SCANS } from "@/lib/scans";
 
 export const revalidate = 3600;
 
 export const metadata = {
-  title: `About ${APP_NAME}`,
+  title: { absolute: `About ${APP_NAME}` },
   description: `${APP_NAME} is a research tool for people who invest their own money in Indian stocks. Plain words, fixed rules, and a source for every figure.`,
   alternates: { canonical: "/about" },
 };

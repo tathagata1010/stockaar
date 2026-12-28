@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { Share2, Check } from "lucide-react";
+import { APP_NAME } from "@/lib/constants";
 
 export function ShareButton({ symbol, name, small = false }: { symbol: string; name: string; /** The icon alone. */ small?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
     const url = typeof window !== "undefined" ? window.location.href : "";
-    const title = `${name} (${symbol}) on stockaar`;
-    const text = `${name} (${symbol}) — share price, scorecard, and analysis on stockaar.`;
+    const title = `${name} (${symbol}) on ${APP_NAME}`;
+    const text = `${name} (${symbol}) — share price, scorecard, and analysis on ${APP_NAME}.`;
     try {
       if (navigator.share) {
         await navigator.share({ title, text, url });

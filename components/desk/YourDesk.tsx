@@ -7,6 +7,7 @@ import { DeskRows } from "@/components/desk/DeskRows";
 import { LOOKS } from "@/components/desk/looks";
 import { lastDesk, today, useDesk } from "@/components/desk/useDesk";
 import { readRecent } from "@/components/stock/SinceLastVisit";
+import { change } from "@/components/you/store";
 import type { DeskRow } from "@/lib/desk";
 import { sinceLast, sinceWords } from "@/lib/desk-since";
 import { DEEPER, FEATURES, NEXT, type FeatureId, type Step } from "@/lib/journeys";
@@ -118,7 +119,7 @@ export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boo
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs t-muted">
           <span aria-hidden className="flex h-2 w-40 gap-0.5 overflow-hidden rounded-full">{mine.slice(0, 5).map((f, i) => <span key={f} className={COLOURS[i]} style={{ flexGrow: me.use[f]!.s }} />)}</span>
           {mine.slice(0, 5).map((f, i) => <span key={f} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("h-2 w-2 rounded-full", COLOURS[i])} />{LOOKS[f].name}, {timeWords(me.use[f]!.s)}</span>)}
-          <span className="sm:ml-auto">Counted on this device only. <button type="button" onClick={forgetUsage} className="underline underline-offset-2 hover:text-fg">Start over</button></span>
+          <span className="sm:ml-auto">Counted on this device only. <Link href="/you#habits" className="underline underline-offset-2 hover:text-fg">Your round</Link>, or <button type="button" onClick={() => { forgetUsage(); change((y) => ({ ...y, path: [] })); }} className="underline underline-offset-2 hover:text-fg">start over</button></span>
         </div>
       )}
     </section>

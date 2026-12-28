@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MENU, type NavItem } from "@/components/nav-items";
 import { Wordmark } from "./Wordmark";
+import { APP_NAME } from "@/lib/constants";
 
 const COMPANY: NavItem[] = [
   { href: "/about", label: "About" },
@@ -28,11 +29,11 @@ export function Footer() {
             <Row title={MARKET.title} items={MARKET.items} />
             <Row title={COMPANIES.title} items={[...FIND, ...COMPANIES.items]} />
             <Row title={TOOLS.title} items={TOOLS.items} />
-            <Row title="Stockaar" items={COMPANY} open />
+            <Row title={APP_NAME} items={COMPANY} open />
           </div>
         </div>
         <p className="mt-6 t-caption">
-          For informational purposes only. Not investment advice. Stockaar is not registered with SEBI. Prices may be delayed by about 15 minutes. Past performance does not guarantee future results. © {new Date().getFullYear()} Stockaar.
+          For informational purposes only. Not investment advice. {APP_NAME} is not registered with SEBI. Prices may be delayed by about 15 minutes. Past performance does not guarantee future results. © {new Date().getFullYear()} {APP_NAME}.
         </p>
       </div>
     </footer>

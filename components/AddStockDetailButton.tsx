@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Burst } from "@/components/anim/Burst";
 import { useOnWatchlist } from "@/components/useSession";
 import { useRouter } from "next/navigation";
 
@@ -15,7 +16,7 @@ export function AddStockDetailButton({
   const onList = useOnWatchlist(symbol, alreadyAdded);
   const [added, setAdded] = useState(alreadyAdded ?? false);
   useEffect(() => { if (onList) setAdded(true); }, [onList]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [now, setNow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -33,7 +34,7 @@ export function AddStockDetailButton({
       }
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setError(body.error ?? `Failed (${res.status})`); return; }
-      setAdded(true);
+      setAdded(true); setNow(true);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Network error");
@@ -44,8 +45,8 @@ export function AddStockDetailButton({
 
   if (added) {
     return (
-      <span className="btn-ghost">
-        In your watchlist
+      <span className="btn-ghost relative">
+        {now && <Burst far={84} />}In your watchlist
       </span>
     );
   }

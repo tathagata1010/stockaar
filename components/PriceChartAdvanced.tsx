@@ -180,7 +180,7 @@ export function PriceChartAdvanced({
           )}
         </div>
         <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
-          <div role="group" aria-label="Period" className="seg">
+          <div role="group" aria-label="Period" className="seg max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center max-sm:[&>button]:!px-0">
             {RANGES.map((r) => <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>)}
           </div>
         </div>

@@ -2,15 +2,16 @@ import { FileText, History, ListChecks, Search, type LucideIcon } from "lucide-r
 import { CopyText } from "@/components/CopyText";
 import { Panel } from "@/components/ui/Panel";
 import { siteUrl } from "@/lib/seo";
+import { APP_NAME } from "@/lib/constants";
 
 export const metadata = {
-  title: "Use Stockaar Inside Claude and ChatGPT (Free MCP Server)",
-  description: "Connect Stockaar's NSE stock scans, checks and screener to Claude, ChatGPT and other AI assistants with one address. Free, read-only, no account.",
+  title: `Use ${APP_NAME} Inside Claude and ChatGPT (Free MCP Server)`,
+  description: `Connect the NSE stock scans, checks and screener of ${APP_NAME} to Claude, ChatGPT and other AI assistants with one address. Free, read-only, no account.`,
   alternates: { canonical: "/connect" },
 };
 
 const ASK = [
-  "Which scans does ITC pass on Stockaar, and what are the rules?",
+  `Which scans does ITC pass on ${APP_NAME}, and what are the rules?`,
   "Find IT companies with return on equity above 20% and little debt.",
   "Run the six-month breakouts scan. Did stocks on it do better than any other stock?",
 ];
@@ -26,8 +27,8 @@ export default function ConnectPage() {
   return (
     <main>
       <div className="page-head">
-        <h1 className="t-hero">Use Stockaar inside your AI assistant</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">Ask Claude, ChatGPT or any assistant that supports MCP about Indian stocks, and it can look up Stockaar&apos;s scans instead of guessing.</p>
+        <h1 className="t-hero">Use {APP_NAME} inside your AI assistant</h1>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Ask Claude, ChatGPT or any assistant that supports MCP about Indian stocks, and it can look up the scans of {APP_NAME} instead of guessing.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Add this address" lead="In your assistant's settings, look for connectors and add a custom one">
@@ -50,7 +51,7 @@ export default function ConnectPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 max-w-3xl text-sm leading-relaxed t-muted">Your assistant sends Stockaar only the lookup it needs, such as a company name or a filter. Assistants can still make mistakes, so open the link it gives you and check. Nothing here is investment advice.</p>
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed t-muted">Your assistant sends {APP_NAME} only the lookup it needs, such as a company name or a filter. Assistants can still make mistakes, so open the link it gives you and check. Nothing here is investment advice.</p>
     </main>
   );
 }

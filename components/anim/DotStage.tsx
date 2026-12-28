@@ -139,7 +139,7 @@ export function Tags({ tags, rule, id, delay = 700 }: { tags: Tag[]; rule?: Pict
       {tags.map((t, i) => (
         <div key={i} className={cn("arrive absolute leading-tight", t.at !== "right" && "text-center")} style={{ width: t.wide, animationDelay: `${delay + i * 110}ms`, ...(t.at === "right" ? { left: t.x, top: t.y, ["--off" as string]: "-50%" } : { left: t.x - t.wide / 2, top: t.y, ["--off" as string]: t.at === "above" ? "-100%" : "0%" }) } as CSSProperties}>
           <span className="block text-sm font-semibold tabular-nums">{t.big}</span>
-          {t.small && <span className="block text-xs t-muted">{t.small}</span>}
+          {t.small && <span className="line-clamp-2 text-xs t-muted">{t.small}</span>}
         </div>
       ))}
     </div>

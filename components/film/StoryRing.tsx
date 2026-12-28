@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, X } from "lucide-react";
 import { Film } from "@/components/film/Film";
+import { prime, useVoiceChoice } from "@/components/film/voice";
 import { storyOf, watched } from "@/components/film/story-client";
 import { StockLogo } from "@/components/StockLogo";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,8 @@ import { cn } from "@/lib/utils";
 export function StoryRing({ symbol, name, line }: { symbol: string; name: string; /** What stands beside the logo. */ line: React.ReactNode }) {
   const box = useRef<HTMLDialogElement>(null), [open, setOpen] = useState(false), [seen, setSeen] = useState(false);
   useEffect(() => setSeen(watched().includes(symbol)), [symbol]);
-  const show = () => { box.current?.showModal(); setOpen(true); };
+  const voice = useVoiceChoice();
+  const show = () => { if (voice === "on") prime(); box.current?.showModal(); setOpen(true); };
   const shut = () => box.current?.close();
   // Asked for as the finger lands, so the first picture is usually there when the dialog is.
   const ready = () => void storyOf(symbol);
@@ -24,7 +26,7 @@ export function StoryRing({ symbol, name, line }: { symbol: string; name: string
       </button>
       <div className="min-w-0 flex-1">
         {line}
-        <button type="button" onClick={show} onPointerDown={ready} className="mt-0.5 text-left text-sm font-medium underline-offset-4 hover:underline">Watch its story<span className="max-[379px]:hidden"> in 30 seconds</span></button>
+        <button type="button" onClick={show} onPointerDown={ready} className="mt-0.5 text-left text-sm font-medium underline-offset-4 hover:underline">Watch its story<span className="max-[379px]:hidden"> in under a minute</span></button>
       </div>
       <dialog
         ref={box} aria-label={`The story of ${name}`}
@@ -34,7 +36,7 @@ export function StoryRing({ symbol, name, line }: { symbol: string; name: string
       >
         {open && (
           <div className="sheet-in flex h-full flex-col p-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Film symbol={symbol} name={name} className="flex-1" onAway={shut} corner={<button type="button" onClick={shut} aria-label="Close" className="rounded-full p-2 t-muted hover:bg-bg-2 hover:text-fg"><X className="h-5 w-5" /></button>} next={{ label: "See the whole page", go: shut }} />
+            <Film symbol={symbol} name={name} className="flex-1" tapped onAway={shut} onDown={shut} corner={<button type="button" onClick={shut} aria-label="Close" className="rounded-full p-2 t-muted hover:bg-bg-2 hover:text-fg"><X className="h-5 w-5" /></button>} next={{ label: "See the whole page", go: shut }} />
             <p className="mt-3 text-center text-xs t-muted">For informational purposes only. Not investment advice.</p>
           </div>
         )}

@@ -12,13 +12,15 @@ import { useDesk } from "@/components/desk/useDesk";
 import { StockLogo } from "@/components/StockLogo";
 import { readRecent, type Recent } from "@/components/stock/SinceLastVisit";
 import { Faces } from "@/components/ui/Visuals";
+import { readYou } from "@/components/you/store";
 import type { DeskRow } from "@/lib/desk";
 import { DEEPER, FEATURES, NEXT, PATH, stageOf, type FeatureId, type PageId, type StageId } from "@/lib/journeys";
 import { deeperSoFar, favourites, opened, readUsage, triedSoFar, wentDeeper } from "@/lib/usage";
+import { nextStop } from "@/lib/you-made";
 import { cn } from "@/lib/utils";
 
 /** One card. Left out, `says` and `art` are filled with the tool's own reading today. */
-export type StepCard = { tool: FeatureId; why: string; title?: string; href?: string; says?: string; art?: React.ReactNode };
+export type StepCard = { tool: FeatureId; why: string; title?: string; href?: string; says?: string; art?: React.ReactNode; /** A word on why it is here, in place of "Not tried yet". */ mark?: string };
 
 const STAGE: Record<StageId, LucideIcon> = { market: Activity, find: Search, read: BookOpen, weigh: Scale, keep: Eye };
 const hrefOf = (id: FeatureId) => FEATURES.find((f) => f.id === id)!.href;
@@ -37,17 +39,19 @@ const TAKE: { label: string; at: string; href: (s: string) => string }[] = [
 export function NextSteps({ page, company, cards, title = "Where to go next", className }: { page: PageId; /** The company this page is about. */ company?: Recent | null; /** Cards made for this page, in place of the usual three. */ cards?: StepCard[]; title?: string; className?: string }) {
   const path = usePathname() ?? "/", box = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
-  const [me, setMe] = useState<{ tried: FeatureId[]; deeper: string[]; settled: boolean } | null>(null);
+  const [me, setMe] = useState<{ tried: FeatureId[]; deeper: string[]; settled: boolean; round: FeatureId | null } | null>(null);
   const desk = useDesk(false, near && !cards), tool = FEATURES.find((f) => f.id === page)?.id;
 
-  useEffect(() => { setMe({ tried: opened(path), deeper: deeperSoFar(), settled: !!tool && favourites(readUsage()).includes(tool) }); }, [path, tool]);
+  useEffect(() => { setMe({ tried: opened(path), deeper: deeperSoFar(), settled: !!tool && favourites(readUsage()).includes(tool), round: nextStop(readYou().path, tool, Date.now()) }); }, [path, tool]);
   useEffect(() => {
     const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); obs.disconnect(); } }, { rootMargin: "500px" });
     if (box.current) obs.observe(box.current);
     return () => obs.disconnect();
   }, []);
 
-  const steps: StepCard[] = cards ?? NEXT[page].map((s) => ({ tool: s.to, why: s.why }));
+  const usual: StepCard[] = NEXT[page].map((s) => ({ tool: s.to, why: s.why })), round = me?.round;
+  // Someone with a round of their own is handed its next stop first.
+  const steps: StepCard[] = cards ?? (round ? [{ tool: round, why: usual.find((s) => s.tool === round)?.why ?? "You usually open this one too, and have not yet today", mark: "Next on your round" }, ...usual.filter((s) => s.tool !== round)].slice(0, usual.length) : usual);
   return (
     <nav ref={box} aria-label={title} className={cn("mt-8", className)}>
       <h2 className="t-h2">{title}</h2>
@@ -72,7 +76,7 @@ function Card({ step, i, live, fresh }: { step: StepCard; i: number; live?: { sa
       <Link href={step.href ?? hrefOf(step.tool)} style={{ ["--tint" as string]: `var(${look.tint})` }} className="card group flex h-full flex-col p-4">
         <span className="flex items-center gap-3">
           <span aria-hidden className="icon-tile"><look.icon className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1 text-sm font-semibold">{step.title ?? look.name}{fresh && <span className="block text-xs font-normal t-muted">Not tried yet</span>}</span>
+          <span className="min-w-0 flex-1 text-sm font-semibold">{step.title ?? look.name}{(step.mark || fresh) && <span className="block text-xs font-normal t-muted">{step.mark ?? "Not tried yet"}</span>}</span>
           <ArrowRight aria-hidden className="h-4 w-4 shrink-0 t-muted transition-transform group-hover:translate-x-0.5" />
         </span>
         <span className="mt-2.5 block text-sm leading-snug t-mid">{step.why}</span>

@@ -1,11 +1,11 @@
 import { FileText } from "lucide-react";
-import { BRAND_ASCII as APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
 export const revalidate = 86400;
 
 export const metadata = {
   title: "Terms of Service",
-  description: "The terms that apply when you use Stockaar.",
+  description: `The terms that apply when you use ${APP_NAME}.`,
   alternates: { canonical: "/terms" },
 };
 

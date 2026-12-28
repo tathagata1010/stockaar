@@ -5,7 +5,7 @@ import type { Stage, StockTechnical, TechnicalSnapshot } from "./technical-unive
 import type { UniverseRow } from "./universe";
 import { DELIVERY_RULES, type DeliveryWeek } from "./volume-view";
 
-export type ScanGroup = "Price" | "Volume" | "Candles" | "Results" | "Business" | "Combined" | "Caution";
+export type ScanGroup = "Price" | "Volume" | "Candles" | "Results" | "Business" | "Investors" | "Combined" | "Caution";
 
 type Ctx = { row: UniverseRow; t: StockTechnical | null; nifty: TechnicalSnapshot["nifty"] | null; /** The latest day's volume and delivery. */ dv: DeliveryWeek | null };
 /** Volume and delivery by stock, from the exchange's daily file. */
@@ -21,6 +21,8 @@ export type Scan = {
   rule: string;
   /** What to check next. Never an instruction to trade. */
   check: string;
+  /** For a named investor's method: the parts of it we cannot test. */
+  leaves?: string;
   sort: ScanSort;
   test: (c: Ctx) => boolean;
 };
@@ -242,11 +244,6 @@ export const SCANS: Scan[] = [
     rule: "None of ten accounting checks flagged, and return on capital above 15%. Financial companies excluded.",
     check: "The checks themselves, on the stock's page. They read filed figures and cannot see fraud.",
     test: ({ row }) => row.metrics?.flags === 0 && num(row.metrics.roce) > 15 },
-  { id: "magic-formula", name: "Magic Formula", group: "Business", sort: "mf",
-    finds: "The 30 best companies by Joel Greenblatt's ranking: good businesses at a low price.",
-    rule: "Ranked by operating profit against total value, and by return on capital; the two places are added and the best 30 kept. Over ₹1,000 Cr, financial companies excluded.",
-    check: "Whether last year's profit was unusually high. The formula only looks back one year.",
-    test: ({ row }) => num(row.metrics?.magic) <= 30 },
   { id: "profit-backed-by-cash", name: "Profit backed by cash", group: "Business", sort: "cf",
     finds: "Companies whose profit turned up as real money, not just on paper.",
     rule: "Cash from the business at least equal to profit over three years, return on capital above 15%. Financial companies excluded.",
@@ -282,6 +279,55 @@ export const SCANS: Scan[] = [
     rule: "In the latest call or presentation we read: three or more expectations with a figure, and none pointing down.",
     check: "Whether the same management met its earlier targets. Everyone sounds confident on a call.",
     test: ({ row }) => row.outlook?.view === "upbeat" },
+
+  // Investors: rules well-known investors wrote down, as far as the figures we hold allow.
+  { id: "graham-careful-investor", name: "Graham's careful investor", group: "Investors", sort: "pe",
+    finds: "Solid companies at a modest price, by the tests Benjamin Graham set for a careful investor.",
+    rule: "P/E of 15 or less, P/E times price-to-book of 22.5 or less, debt under half of shareholders' money, a dividend, and over ₹1,000 Cr in size. Financial companies excluded.",
+    leaves: "Graham also asked for ten years of profits and twenty of dividends. We hold about four years.",
+    check: "Why it is cheap. Graham wanted a margin of safety, not a company in trouble.",
+    test: ({ row: { fundamentals: f, entry } }) =>
+      !FINANCIAL.has(entry.sector) && num(f?.marketCap) >= 1_000e7 && num(f?.trailingPE) > 0 && num(f?.trailingPE) <= 15 && num(f?.trailingPE) * num(f?.priceToBook) <= 22.5 &&
+      num(f?.debtToEquity) <= 50 && pct(f?.dividendYield) > 0 },
+  { id: "buffett-style-quality", name: "Buffett-style quality", group: "Investors", sort: "roe",
+    finds: "Steady companies that earn well on their owners' money and owe little, as Warren Buffett has said he looks for.",
+    rule: "Return on equity above 15%, debt under half of shareholders' money, sales and profit up in each of the last three years, and at least 80% of profit received as cash. Financial companies excluded.",
+    leaves: "Whether the business is hard to copy, whether its managers are honest and able, and whether the price is sensible. He puts those first.",
+    check: "Whether you could explain how it makes money, and why rivals cannot do the same.",
+    test: ({ row: { fundamentals: f, entry, metrics: m } }) =>
+      !FINANCIAL.has(entry.sector) && pct(f?.returnOnEquity) > 15 && num(f?.debtToEquity) < 50 && !!m?.steady && num(m.cash) >= 80 },
+  { id: "lynch-growth-at-a-fair-price", name: "Lynch: growth at a fair price", group: "Investors", sort: "p3",
+    finds: "Growing companies whose P/E is no higher than their growth, the yardstick Peter Lynch made popular.",
+    rule: "Profit up 15% to 30% a year over three years, a P/E no higher than that growth rate, and debt under half of shareholders' money. Financial companies excluded.",
+    leaves: "The story behind the growth. Lynch wanted to know where the next few years of it would come from.",
+    check: "Whether the growth can last. He was wary of anything growing faster than 30%.",
+    test: ({ row: { fundamentals: f, entry, metrics: m } }) =>
+      !FINANCIAL.has(entry.sector) && num(m?.profit3) >= 15 && num(m?.profit3) <= 30 && num(f?.trailingPE) > 0 && num(f?.trailingPE) <= num(m?.profit3) && num(f?.debtToEquity) <= 50 },
+  { id: "oneil-can-slim", name: "O'Neil's CAN SLIM", group: "Investors", sort: "st",
+    finds: "Fast-growing companies whose shares already lead the market, by William O'Neil's checklist.",
+    rule: "Latest quarter's profit up 25% or more, profit up 25% or more a year over three years, return on equity of 17% or more, strength of 80 or more, and within 15% of the one-year high.",
+    leaves: "Something new at the company, large funds buying, and a rising market. O'Neil asked for all three.",
+    check: "The market itself. He held that most shares fall when it does.",
+    test: ({ row: { fundamentals: f, metrics: m }, t }) =>
+      pct(f?.earningsGrowth) >= 25 && num(m?.profit3) >= 25 && pct(f?.returnOnEquity) >= 17 && num(t?.strength) >= 80 && num(t?.gapFromHigh) <= 15 },
+  { id: "coffee-can", name: "The coffee can", group: "Investors", sort: "rc",
+    finds: "Companies that keep growing and keep earning well, the kind meant to be bought and left alone for years.",
+    rule: "Sales up 10% or more a year over three years, sales and profit up in every one of them, and return on capital of 15% or more. Financial companies excluded.",
+    leaves: "The Indian version, made popular by Saurabh Mukherjea, asks for the same in each of ten years. We hold about four, so this is a first sieve.",
+    check: "The older annual reports, back to a bad year such as 2020.",
+    test: ({ row: { entry, metrics: m } }) => !FINANCIAL.has(entry.sector) && num(m?.roce) >= 15 && num(m?.sales3) >= 10 && !!m?.steady },
+  { id: "minervini-trend-template", name: "Minervini's trend template", group: "Investors", sort: "st",
+    finds: "Shares in a strong, orderly rise, by the checklist Mark Minervini wrote for traders.",
+    rule: "Price above its 50-day average, which is above the 200-day; at least 30% above the one-year low, within 25% of the high, and strength of 70 or more.",
+    leaves: "The 150-day average, and whether the 200-day has risen for a month. He checks both.",
+    check: "The business. This looks only at the price.",
+    test: ({ t }) => !!t && t.close > num(t.sma50) && num(t.sma50) > num(t.sma200) && num(t.gapFromLow) >= 30 && num(t.gapFromHigh) <= 25 && num(t.strength) >= 70 },
+  { id: "magic-formula", name: "Magic Formula", group: "Investors", sort: "mf",
+    finds: "The 30 best companies by Joel Greenblatt's ranking: good businesses at a low price.",
+    rule: "Ranked by operating profit against total value, and by return on capital; the two places are added and the best 30 kept. Over ₹1,000 Cr, financial companies excluded.",
+    check: "Whether last year's profit was unusually high. The formula only looks back one year.",
+    leaves: "Greenblatt also set utilities aside. We leave out only financial companies.",
+    test: ({ row }) => num(row.metrics?.magic) <= 30 },
 
   // Combined
   { id: "growth-with-momentum", name: "Growth with momentum", group: "Combined", sort: "r3m",
@@ -381,6 +427,7 @@ export const SCANS: Scan[] = [
 
 export const SCAN_GROUPS: { group: ScanGroup; intro: string }[] = [
   { group: "Price", intro: "What the share price is doing" },
+  { group: "Investors", intro: "Rules well-known investors wrote down, on today's figures. None of them is connected with us" },
   { group: "Volume", intro: "Where trading activity changed" },
   { group: "Candles", intro: "Shapes made by a day or two of trading" },
   { group: "Results", intro: "What the latest quarter showed" },
@@ -388,6 +435,16 @@ export const SCAN_GROUPS: { group: ScanGroup; intro: string }[] = [
   { group: "Combined", intro: "Business and price together" },
   { group: "Caution", intro: "Things worth knowing before you go further" },
 ];
+
+/** The method someone means when they type an investor's name instead of figures, in English or Hindi. */
+const STYLES: [RegExp, string][] = [
+  [/\bbuff?ett?\b|बफ़?[ेै]?ट/i, "buffett-style-quality"], [/\bgraham\b|ग्राहम/i, "graham-careful-investor"], [/\blynch\b|लिंच/i, "lynch-growth-at-a-fair-price"],
+  [/\bo['’]?\s?neil|can\s?slim/i, "oneil-can-slim"], [/coffee[\s-]?can|mukherjea|कॉफ़?ी कैन/i, "coffee-can"], [/minervini|trend template/i, "minervini-trend-template"], [/greenblatt|magic formula/i, "magic-formula"],
+];
+export function styleNamed(q: string): { id: string; name: string } | null {
+  const id = STYLES.find(([re]) => re.test(q))?.[1], scan = id && SCANS.find((s) => s.id === id);
+  return scan ? { id: scan.id, name: scan.name } : null;
+}
 
 export const findScan = (id: string) => SCANS.find((s) => s.id === id) ?? null;
 

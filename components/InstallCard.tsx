@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Check, Copy, Ellipsis, ExternalLink, Share, SquarePlus, X } from "lucide-react";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { chromeLink, isBusyPlace, isDue, NONE, phoneOf, readFirst, stepsFor, type Phone, type Shown, type Step } from "@/lib/install";
+import { APP_NAME } from "@/lib/constants";
 
 type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 declare global { interface Window { /** Kept by the script in app/layout.tsx, which runs before React does. */ __install?: Prompt } }
@@ -87,7 +88,7 @@ export function InstallCard() {
           <div className="flex items-center gap-3.5">
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-dashed border-border-strong"><AppIcon className="drop-in h-14 w-14 rounded-2xl" /></span>
             <div className="min-w-0">
-              <p className="font-semibold leading-snug">Keep Stockaar on your {phone.os ? "phone" : "computer"}</p>
+              <p className="font-semibold leading-snug">Keep {APP_NAME} on your {phone.os ? "phone" : "computer"}</p>
               <p className="mt-0.5 text-sm leading-snug t-mid">Opens full screen in one tap. Free, with no app store.</p>
             </div>
           </div>
@@ -99,10 +100,10 @@ export function InstallCard() {
         </aside>
       )}
       {steps && (
-        <dialog ref={sheet} aria-label="How to add Stockaar" onClose={() => { setSteps(false); setCopied(false); }} onClick={(e) => { if (e.target === e.currentTarget) shut(); }} {...swipeSheet}
+        <dialog ref={sheet} aria-label={`How to add ${APP_NAME}`} onClose={() => { setSteps(false); setCopied(false); }} onClick={(e) => { if (e.target === e.currentTarget) shut(); }} {...swipeSheet}
           className="sheet-in m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-2xl bg-card p-0 text-fg backdrop:bg-black/50 sm:m-auto sm:max-w-md sm:rounded-2xl">
           <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <div className="flex items-center justify-between"><h2 className="t-h3">Add Stockaar in three taps</h2><button type="button" onClick={shut} aria-label="Close" className="-mr-2 rounded-full p-3 t-muted"><X className="h-5 w-5" /></button></div>
+            <div className="flex items-center justify-between"><h2 className="t-h3">Add {APP_NAME} in three taps</h2><button type="button" onClick={shut} aria-label="Close" className="-mr-2 rounded-full p-3 t-muted"><X className="h-5 w-5" /></button></div>
             <ol className="mt-3 space-y-4">
               {stepsFor(phone).map((s, i) => { const Icon = s.icon === "app" ? null : ICON[s.icon]; return (
                 <li key={s.do} className="arrive flex items-center gap-3.5" style={{ animationDelay: `${120 + i * 160}ms` }}>

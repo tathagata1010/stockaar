@@ -18,7 +18,7 @@ const { loadSnapshot, publishedName, PUBLISHED, saveSnapshot } = await import(".
 const { warmTechnicals } = await import("../lib/technical-universe");
 const { warmUniverse } = await import("../lib/universe");
 const { warmStatements } = await import("../lib/statements");
-const { warmMarketDays, daysAfter, getIndexFile, getStockDays, getEtfDays } = await import("../lib/market-days");
+const { warmMarketDays, daysAfter, getIndexFile, getStockDays, getEtfDays, getPayouts } = await import("../lib/market-days");
 const { warmFutures, getFutures, getWatch } = await import("../lib/futures-days");
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 
@@ -59,14 +59,14 @@ const values: Record<string, unknown> = {
   "universe:v6": problems.includes("companies") ? null : await loadSnapshot("universe:v6"),
   "statements:v1": problems.includes("yearly figures") ? null : await loadSnapshot("statements:v1"),
   "index-days:v1": await getIndexFile(), "stock-days:v1": await getStockDays(), "etf-days:v1": await getEtfDays(),
-  "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(),
+  "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(), "payouts:v1": await getPayouts(),
 };
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "snapshots");
 for (const key of PUBLISHED) {
   const value = values[key];
   if (!value) { console.log(`${key}: kept as it was`); continue; }
   if (ship) {
-    if (key.includes("days")) continue; // lib/*-days-seed.json, from npm run days.
+    if (key.includes("days") || key === "payouts:v1") continue; // lib/*-seed.json, from npm run days and npm run payouts.
     const file = path.join(LIB, `${key.split(":")[0]}.json`), text = JSON.stringify({ at: Date.now(), gz: gzipSync(JSON.stringify(value), { level: 9 }).toString("base64") });
     fs.mkdirSync(LIB, { recursive: true }); fs.writeFileSync(`${file}.new`, text); fs.renameSync(`${file}.new`, file);
     console.log(`${path.basename(file)}: ${Math.round(text.length / 1024)} KB`);

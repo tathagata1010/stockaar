@@ -2,14 +2,14 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import { APP_TAGLINE, BRAND_ASCII as APP_NAME, APP_NAME as BRAND_STYLED } from "@/lib/constants";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import { Carry } from "@/components/anim/Carry";
 import { PhoneApp } from "@/components/PhoneApp";
 import { StockPeek } from "@/components/StockPeek";
 import { motionScript } from "@/lib/motion-script";
 import { siteUrl } from "@/lib/seo";
 
-// Plex has tabular figures by default and a matching Devanagari cut for the wordmark. The files
+// Plex has tabular figures by default and a matching Devanagari cut for Hindi. The files
 // are kept here because a build that asks Google for them fails whenever Google changes its addresses.
 const sans = localFont({ src: "./fonts/plex-sans.woff2", weight: "400 700", variable: "--font-sans", display: "swap" });
 /** Rarer letters and signs, ₹ among them. */
@@ -115,14 +115,14 @@ const organizationJsonLdStr = JSON.stringify({
   url: SITE_URL,
   logo: `${SITE_URL}/icon-512.png`,
   description: DESCRIPTION,
-  alternateName: BRAND_STYLED,
+  alternateName: "Bazaar Dots",
 });
 
 const websiteJsonLdStr = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: APP_NAME,
-  alternateName: BRAND_STYLED,
+  alternateName: "Bazaar Dots",
   url: SITE_URL,
   potentialAction: {
     "@type": "SearchAction",

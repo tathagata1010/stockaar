@@ -7,11 +7,21 @@ import { marketYear } from "../lib/market-year";
 import { along, LEVELS, levelOf, SAME, write } from "../lib/market-year-scale";
 import { NSE_SYMBOLS } from "../lib/nse-symbols";
 import { sectorRace } from "../lib/sector-race";
-import { DOTS, moneyScene, ownersScene, profitScene, verdictScene, yearScene, type Scene } from "../lib/story";
+import { isLender } from "../lib/company-metrics";
+import { asFigure, figureFits, spell } from "../lib/dot-type";
+import type { Filed } from "../lib/filed-results";
+import type { Concall } from "../lib/guidance/concall";
+import type { Owners } from "../lib/owners";
+import { script, spoken, takes } from "../lib/spoken";
+import { DOTS, lossScene, moneyScene, ownersScene, profitScene, salesScene, verdictScene, withPeaks, yearScene, type Scene } from "../lib/story";
+import { businessName, cashChapter, chaptersOf, debtChapter, figureOf, inPlainWords, placeChapter, priceChapter, quarterChapter, tell, todayChapter, upToNow, yearsChapter, type Facts } from "../lib/story-pick";
 import { seriesOf, type StockDay, type StockDays } from "../lib/stock-days";
 import { twelveOf } from "../lib/twelve";
 import type { YearFigures } from "../lib/statements";
 import type { ShareholdingBreakdown } from "../lib/xbrl-shp";
+import callSeed from "../lib/concall-seed.json";
+import filedSeed from "../lib/filed-results-seed.json";
+import ownerSeed from "../lib/owners-seed.json";
 import indexSeed from "../lib/index-days-seed.json";
 import stockSeed from "../lib/stock-days-seed.json";
 import type { IndexFile } from "../lib/index-days";
@@ -72,7 +82,46 @@ assert.equal(ownersScene([], undefined), null);
 
 // --- the six answers
 const answers = [true, false, undefined].map((good, i) => ({ question: `Q${i}`, answer: "A", good, href: "#x" }));
-assert.equal(verdictScene(answers)!.says, "1 of 3 look fine, 1 worth a closer look"); assert.equal(verdictScene([]), null);
+assert.equal(verdictScene(answers)!.says, "1 of 3 looks fine, 1 worth a closer look"); assert.equal(verdictScene([]), null);
+
+// --- the highest and lowest of the year are the real ones
+for (const at of [1, 3, 120, 248]) { const list = Array.from({ length: 250 }, (_, i) => (i === at ? 200 : i === at + 1 ? 50 : 100 + (i % 7))), v = withPeaks(list, 100); assert.equal(v.length, 100); assert(Math.max(...v) === 200 && Math.min(...v) === 50, `a peak on day ${at} is lost`); assert.equal(v[0], list[0]); assert.equal(v[99], list[249]); }
+
+// --- a company that has only lost money still has two pictures of its results
+assert.match(salesScene([y(24, { sales: 100, profit: -20 }), y(25, { sales: 160, profit: -10 })])!.says, /^Yearly sales grew from ₹100 Cr to ₹160 Cr$/);
+assert.match(lossScene([y(24, { sales: 100, profit: -20 }), y(25, { sales: 160, profit: -16 })])!.says, /^For every ₹100 it sold in FY25, it lost ₹10$/); assert.equal(lossScene([y(25, { sales: 100, profit: 5 })]), null);
+
+// --- each company's own story
+const at = Date.parse("2026-12-26"), quarters = (p: number[]) => ({ basis: "consolidated", years: [], quarters: ["2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"].map((end, i) => ({ end, s: 500, p: p[i] })) }) as Filed;
+const said = (c: { scene: Scene } | null) => c?.scene.says ?? "";
+assert.match(said(quarterChapter(quarters([50, 60, 70, 80, 100]), at)), /profit doubled$/); assert.match(said(quarterChapter(quarters([50, 60, 70, 80, -30]), at)), /^It lost ₹30 Cr last quarter$/); assert.match(said(quarterChapter(quarters([-50, 0, 7, 8, 30]), at)), /making money again/);
+assert.equal(quarterChapter(quarters([50, 60, 70, 80, 55]), at), null, "an ordinary quarter is not news"); assert.equal(quarterChapter(quarters([50, 60, 70, 80, 100]), Date.parse("2027-08-01")), null, "nor is an old one");
+assert.match(said(yearsChapter([y(23, { profit: 10 }), y(24, { profit: 14 }), y(25, { profit: 17 })])), /grown every year since FY23/); assert.match(said(yearsChapter([y(23, { profit: -10 }), y(24, { profit: -4 }), y(25, { profit: 17 })])), /first profit in 3 years/);
+assert.match(said(yearsChapter([y(23, { profit: 190, pbt: 250 }), y(24, { profit: 204, pbt: 260 }), y(25, { profit: 347, pbt: 269 }), y(26, { profit: 206, pbt: 280 })])), /without last year's one-off gain/, "a fall from a one-off is not a fall");
+assert.match(said(yearsChapter([y(23, { profit: 100, pbt: 130 }), y(24, { profit: 110, pbt: 140 }), y(25, { profit: 240, pbt: 150 })])), /helped by a one-off/, "a one-off is not growth");
+assert.doesNotMatch(said(yearsChapter([y(23, { profit: 200, pbt: 150 }), y(24, { profit: 300, pbt: 200 }), y(25, { profit: 440, pbt: 290 })])), /one-off/, "every year is not a one-off");
+assert.equal(cashChapter([y(23, { profit: 129, pbt: 261, ocf: 100 }), y(24, { profit: 5378, pbt: 471, ocf: 300 }), y(25, { profit: 388, pbt: 570, ocf: 400 })], false), null, "cash is not measured against a business that was sold");
+assert.match(said(debtChapter([y(23, { debt: 1000, equity: 1000 }), y(24, { debt: 600, equity: 1000 }), y(25, { debt: 200, equity: 1000 })], false)), /cut its debt from ₹1,000 Cr to ₹200 Cr/); assert.equal(debtChapter([y(23, { debt: 1000, equity: 100 }), y(24, { debt: 1000, equity: 100 }), y(25, { debt: 1000, equity: 100 })], true), null, "a lender's debt is its business");
+assert.match(said(cashChapter([y(23, { profit: 100, ocf: 30 }), y(24, { profit: 100, ocf: 40 }), y(25, { profit: 100, ocf: 20 })], false)), /only ₹30 came in as cash/);
+assert.match(said(placeChapter([{ at: 2, of: 34, kind: "work", name: "Banks" }])), /^It is the 2nd largest of 34 banks$/); assert.equal(placeChapter([{ at: 1, of: 2, kind: "work", name: "Ports" }]), null);
+assert.equal(businessName("FMCG - Cigarettes"), "cigarettes"); assert.equal(businessName("a) Within India"), "India"); assert.equal(businessName("Speciality Chemicals Segment"), "speciality chemicals"); assert.equal(businessName("CORPORATE/WHOLESALE BANKING"), "corporate and wholesale banking");
+// "Near its highest" is about now, not about a week ago, and the latest session counts before the daily file has it.
+const climb = days(Array.from({ length: 366 }, (_, i) => 100 + i / 3.65)), end = climb.at(-1)!, next = new Date(Date.parse(end.day) + 86_400_000).toISOString().slice(0, 10), fell = { day: next, move: -11, close: end.close! * 0.89 };
+assert.match(said(priceChapter(climb, null)), /doubled|near its highest/); assert.doesNotMatch(said(priceChapter(upToNow(climb, fell), null)), /near its highest/); assert.equal(upToNow(climb, { ...fell, close: 40 }).length, climb.length, "a split is not a fall");
+const drop = todayChapter(climb, null, fell)!; assert.match(said(drop), /^It fell 11% on /); assert(drop.scene.kind === "figure" && drop.scene.text === "-11%"); assert.equal(todayChapter(climb, null), null, "a quiet day is not news");
+// What a company said about its future is told only when it makes a plain sentence, with the figure it gave.
+assert.equal(inPlainWords("FY27 revenue growth guidance 10% to 12%"), "It expects sales growth of 10% to 12% in FY27"); assert.equal(inPlainWords("FY30 revenue target ₹2,200 crores"), "It expects sales of ₹2,200 Cr in FY30"); assert.equal(inPlainWords("International sales to reach 15% of total"), "It expects international sales to reach 15% of total");
+for (const no of ["Margin to improve by 50 bps", "Hotel GTV to grow 30%", "If prices fall 5%, volume to grow 8%", "Sales 20% to 25%", "Vision to reach ₹500 crore", "RoE around 13% by year end"]) assert.equal(inPlainWords(no), null, no);
+assert.equal(figureOf({ value: "13% to 15%", text: "Sales to grow 13% to 15%" }), "13-15%"); assert.equal(figureOf({ value: "8%", text: "Sales to grow 18% to 20%" }), null, "a figure the sentence does not give"); assert.equal(figureOf({ value: "triple digits", text: "To grow triple digits" }), null);
+
+// --- figures in dots
+for (const text of ["+12%", "13-15%", "₹2,200", "₹490", "-7.8%", "42%"]) { assert(figureFits(text), text); for (const [w, h] of [[288, 250], [318, 250], [450, 380], [700, 300]]) for (const way of [-1, 0, 1] as const) { const f = asFigure(text, DOTS, w, h, way, "d1"); assert.equal(f.length, DOTS); inside(f, w, h, `figure ${text}`); } }
+assert.equal(spell("₹x"), null); assert(!figureFits("₹1,00,00,000"));
+
+// --- what a voice says
+assert.equal(spoken("Yearly profit grew from ₹308 Cr to ₹1.2 lakh Cr"), "Yearly profit grew from 308 crore rupees to 1.2 lakh crore rupees"); assert.equal(spoken("₹10,000 then would be ₹7,998 now"), "10000 rupees then would be 7998 rupees now");
+assert.equal(spoken("It sold in FY26"), "It sold in financial year 2026"); assert.equal(spoken("for each ₹1 it earns"), "for each 1 rupee it earns"); assert.equal(spoken("up 2.5% since 6 Jan 2025"), "up 2.5 percent since 6 January 2025"); assert.equal(spoken("-3% & P/E"), "down 3 percent and price to earnings");
+const lines = script(verdictScene(answers)!, "Titan. Jewellery."); assert.equal(lines[0], "Titan. Jewellery."); assert.match(lines.at(-1)!, /not advice/); assert(takes(lines) > 3_000 && takes(lines) < 20_000);
 
 // --- the real files: every company, every picture
 const file = stockSeed as unknown as StockDays, index = indexSeed as unknown as IndexFile, nifty = { days: index.days, closes: index.rows["nifty-50"].d };
@@ -83,6 +132,20 @@ for (const { symbol } of NSE_SYMBOLS) {
   told++; assert.equal(s.values.length, DOTS); assert.doesNotMatch(s.says + s.note + s.began, /NaN|undefined|Infinity|Invalid/, symbol); s.marks.forEach((m) => assert(m.i >= 0 && m.i < DOTS));
 }
 assert(told > 700, `only ${told} companies have a year to show`);
+// Two companies seldom have the same story: told from the files alone, their openings and their choice of pictures differ.
+const openings = new Set<string>(), mixes = new Set<string>(), filedRows = filedSeed as unknown as Record<string, Filed>, callRows = callSeed as unknown as Record<string, Concall>, ownerRows = ownerSeed as unknown as Record<string, Owners>;
+for (const e of NSE_SYMBOLS) {
+  const f = filedRows[e.symbol], own = (f?.years ?? []).slice(-5).flatMap((p): YearFigures[] => (p.s !== null && p.p !== null ? [{ y: p.end.slice(0, 7), sales: p.s, profit: p.p }] : []));
+  const facts: Facts = { name: e.name, lender: isLender(e.sector), series: seriesOf(file, e.symbol), nifty, years: own, filed: f, shareholding: [], owners: ownerRows[e.symbol], call: callRows[e.symbol], places: [], answers: [], now: at }, all = chaptersOf(facts), scenes = tell(facts);
+  assert(scenes.length <= 4 && new Set(all.map((c) => c.topic)).size === all.length, e.symbol);
+  for (const s of scenes) {
+    assert.doesNotMatch(s.says + s.note, /NaN|undefined|null|Infinity|Invalid|\s{2}| ,|\bcr\b/, `${e.symbol}: ${s.says}`); assert(s.says.length <= 90, `${e.symbol}: too long: ${s.says}`);
+    if (s.kind === "split") assert.equal(total(s.parts.map((p) => p.n)), 100, `${e.symbol}: ${s.says}`); if (s.kind === "stacks") assert.equal(total(s.stacks.map((k) => k.n)), 100, `${e.symbol}: ${s.says}`); if (s.kind === "figure") assert(figureFits(s.text));
+    assert(script(s).every((l) => !/[₹%]|\bCr\b|\bFY\d/.test(l)), `${e.symbol}: a voice cannot read: ${script(s).join(" ")}`);
+  }
+  if (scenes[0]) openings.add(scenes[0].says.replace(/[\d,.]+/g, "#")); mixes.add(all.filter((c) => scenes.some((s) => s.note === c.scene.note)).map((c) => c.topic).join());
+}
+assert(openings.size > 60 && mixes.size > 15, `only ${openings.size} openings and ${mixes.size} mixes`);
 
 // --- the market's year
 assert(Math.abs(along(-60)) < 1e-9 && Math.abs(along(100) - 1) < 1e-9 && along(400) === 1 && along(0) > 0.4 && along(0) < 0.5);

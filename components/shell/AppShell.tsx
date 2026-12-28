@@ -30,7 +30,7 @@ export function AppShell({
     return (
       <div className="space-y-6">
         {hero}
-        <div className="min-w-0">{children}</div>
+        <main className="min-w-0">{children}</main>
       </div>
     );
   }
@@ -55,7 +55,7 @@ export function AppShell({
         <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto pr-1">
           {rail}
         </aside>
-        <div className="min-w-0">{children}</div>
+        <main className="min-w-0">{children}</main>
       </div>
 
       {sheetOpen && (

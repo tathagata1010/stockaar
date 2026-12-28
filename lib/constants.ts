@@ -1,6 +1,9 @@
-export const APP_NAME = "stocकaar" as const;
-/** Plain-Latin spelling for titles, metadata and structured data: it is what people type into search. */
-export const BRAND_ASCII = "Stockaar" as const;
+/**
+ * The name, as it is written in a sentence. Import it: nothing else should spell it out.
+ * What people's browsers have saved still starts with "stockaar:", the first name. Leave those
+ * keys alone, or everyone loses their watch history, scans and settings.
+ */
+export const APP_NAME = "Bazaardots" as const;
 /** Public contact inbox. Override once a domain mailbox exists. */
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "stockaarin@gmail.com";
 /** Grievance officer's name, shown on the privacy and contact pages when set. */

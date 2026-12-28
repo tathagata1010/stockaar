@@ -1,4 +1,4 @@
-# Stockaar — High-Level Architecture
+# Bazaardots — High-Level Architecture
 
 > Solo-operable subscription SaaS for Indian stock intelligence. Built on managed services so one engineer can ship, run, and scale it without ops overhead.
 
@@ -261,7 +261,7 @@ GitHub Actions calls `/api/cron/*` from `.github/workflows/jobs.yml` with `Autho
 Paste this into [eraser.io](https://app.eraser.io) for a polished rendered version of the system diagram:
 
 ```
-title Stockaar — System Architecture
+title Bazaardots — System Architecture
 
 Client [icon: browser, color: blue] {
   Next.js App Router [icon: nextjs]

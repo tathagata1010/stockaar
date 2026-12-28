@@ -1,11 +1,11 @@
 import { AlertTriangle, ShieldAlert } from "lucide-react";
-import { BRAND_ASCII as APP_NAME } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 
 export const revalidate = 86400;
 
 export const metadata = {
   title: "Disclaimer",
-  description: "Stockaar is not registered with SEBI. Data and scores are informational and are not investment advice.",
+  description: `${APP_NAME} is not registered with SEBI. Data and scores are informational and are not investment advice.`,
   alternates: { canonical: "/disclaimer" },
 };
 

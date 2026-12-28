@@ -5,20 +5,24 @@ import { cache } from "react";
 import etfDaysSeed from "./etf-days-seed.json";
 import indexSeed from "./index-days-seed.json";
 import stockSeed from "./stock-days-seed.json";
+import payoutsSeed from "./payouts-seed.json";
 import { ETFS } from "./etfs";
 import { addIndexDay, type IndexFile } from "./index-days";
 import { NSE_SYMBOLS } from "./nse-symbols";
+import { addActions, addSplits, type PayoutFile } from "./payouts";
 import { getNseCookie, NSE_UA } from "./shareholding";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
-import { addStockDay, gapsIn, unitSplits, splitsByDay, type CorporateAction, type StockDays } from "./stock-days";
+import { addStockDay, gapsIn, isoDay, unitSplits, splitsByDay, type CorporateAction, type StockDays } from "./stock-days";
 
 const INDEX_KEY = "index-days:v1";
 const STOCK_KEY = "stock-days:v1";
 const ETF_KEY = "etf-days:v1";
+const PAYOUTS_KEY = "payouts:v1";
 const TTL_SEC = 45 * 24 * 60 * 60;
 const INDEX_SEED = indexSeed as unknown as IndexFile;
 const STOCK_SEED = stockSeed as unknown as StockDays;
 const ETF_SEED = etfDaysSeed as unknown as StockDays;
+const PAYOUTS_SEED = payoutsSeed as unknown as PayoutFile;
 
 const newest = (f: { days: string[] }) => f.days.at(-1) ?? "";
 /** A later deployment can carry newer data than the saved copy, so the newer of the two wins. */
@@ -29,6 +33,11 @@ async function newer<T extends { days: string[] }>(key: string, seed: T): Promis
 export const getIndexFile = cache(() => newer(INDEX_KEY, INDEX_SEED));
 export const getStockDays = cache(() => newer(STOCK_KEY, STOCK_SEED));
 export const getEtfDays = cache(() => newer(ETF_KEY, ETF_SEED));
+/** Splits, bonuses and dividends since 2015 (lib/payouts.ts). */
+export const getPayouts = cache(async (): Promise<PayoutFile> => {
+  const saved = await loadSnapshot<PayoutFile>(PAYOUTS_KEY).catch(() => null);
+  return saved && saved.to > PAYOUTS_SEED.to ? saved : PAYOUTS_SEED;
+});
 
 /** Works a figure out once per file rather than once per visitor. */
 export function oncePer<F extends object, T>(work: (file: F) => T): (file: F) => T {
@@ -108,8 +117,9 @@ export async function warmMarketDays(): Promise<{ indices: string; stocks: strin
   if (due.length) {
     const list = await ask(`https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${ddmmyyyy(due[0], "-")}&to_date=${ddmmyyyy(due.at(-1)!, "-")}`, cookie);
     // Without the list a split would look like a crash, so Yahoo is asked instead.
-    let splits: ReturnType<typeof splitsByDay> | null = null;
-    try { splits = list !== "failed" && list !== "none" ? splitsByDay(JSON.parse(list.text) as CorporateAction[]) : null; } catch { /* Not JSON: a refusal. */ }
+    let splits: ReturnType<typeof splitsByDay> | null = null, actions: CorporateAction[] | null = null;
+    try { actions = list !== "failed" && list !== "none" ? (JSON.parse(list.text) as CorporateAction[]) : null; splits = actions && splitsByDay(actions); } catch { /* Not JSON: a refusal. */ }
+    let payouts = await getPayouts();
     const symbols = NSE_SYMBOLS.filter((s) => s.exchange === "NSE").map((s) => s.symbol), funds = ETFS.map((e) => e.s);
     for (const day of due) {
       const got = await ask(`https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_${ddmmyyyy(day)}.csv`, cookie);
@@ -118,9 +128,11 @@ export async function warmMarketDays(): Promise<{ indices: string; stocks: strin
       const on = splits ? splits.get(day) : await splitsFromYahoo(day, gapsIn(stocks, got.text, symbols));
       if (on === null) break;
       if (addStockDay(stocks, day, got.text, symbols, on)) added.push(`stocks ${day}`);
+      if (day > payouts.to) payouts = actions ? addActions(payouts, actions.filter((a) => isoDay(a.exDate) === day), (s) => (symbols.includes(s) ? s : null), day) : { ...addSplits(payouts, day, on), to: day };
       addStockDay(etfs, day, got.text, funds, unitSplits(gapsIn(etfs, got.text, funds)));
     }
     if (newest(stocks) > newest(s0)) await saveSnapshot(STOCK_KEY, stocks, TTL_SEC);
+    if (payouts.to > (await getPayouts()).to) await saveSnapshot(PAYOUTS_KEY, payouts, TTL_SEC);
     if (newest(etfs) > newest(e0)) await saveSnapshot(ETF_KEY, etfs, TTL_SEC);
   }
   return { indices: newest(index), stocks: newest(stocks), added };

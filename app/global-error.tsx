@@ -28,7 +28,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui, sans-serif", background: "#fff", color: "#182642" }}>
         <main style={{ maxWidth: 420, padding: 24 }}>
-          <p style={{ fontWeight: 700, margin: 0 }}>stoc<span style={{ color: "#b06f00" }}>क</span>aar</p>
+          <p style={{ fontWeight: 700, margin: 0 }}>bazaard<span style={{ display: "inline-block", width: "0.54em", height: "0.54em", borderRadius: "50%", background: "#e08c00", margin: "0 0.05em" }} />ts</p>
           <h1 style={{ fontSize: 26, lineHeight: 1.25, margin: "20px 0 8px" }}>This page did not load</h1>
           <p style={{ fontSize: 15, lineHeight: 1.6, margin: 0, color: "#4a5364" }}>{waiting ? "The connection dropped. Trying again\u2026" : "The connection dropped, or something went wrong on our side. Trying again often works."}</p>
           <div style={{ display: "flex", gap: 10, marginTop: 20 }}>

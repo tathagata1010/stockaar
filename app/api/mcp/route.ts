@@ -1,4 +1,4 @@
-// A small, read-only MCP server, so people can use Stockaar's scans inside Claude,
+// A small, read-only MCP server, so people can use Bazaardots scans inside Claude,
 // ChatGPT and other assistants. Stateless: every call is one POST and one JSON reply.
 // It returns our own ratings, checks and lists, not a raw price feed.
 import { NextResponse } from "next/server";
@@ -15,13 +15,14 @@ import { CAPS, FILTERS, STAGES, cleanParams, describe, screen } from "@/lib/scre
 import { THEMES, themesOf } from "@/lib/themes";
 import { siteUrl } from "@/lib/seo";
 import { verdict } from "@/lib/track-record";
+import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const DAILY_LIMIT = 500;
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
-const NOTE = "Informational only, not investment advice. Stockaar is not registered with SEBI. Prices can be delayed.";
+const NOTE = `Informational only, not investment advice. ${APP_NAME} is not registered with SEBI. Prices can be delayed.`;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, mcp-protocol-version, mcp-session-id, authorization" };
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
 
   if (method === "initialize") {
     const wanted = String(params.protocolVersion ?? "");
-    return json({ jsonrpc: "2.0", id, result: { protocolVersion: VERSIONS.includes(wanted) ? wanted : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: "stockaar", title: "Stockaar", version: "1.0.0" }, instructions: `Research data on about 750 NSE stocks. Show the rule behind any list you present. ${NOTE}` } });
+    return json({ jsonrpc: "2.0", id, result: { protocolVersion: VERSIONS.includes(wanted) ? wanted : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: "bazaardots", title: APP_NAME, version: "1.0.0" }, instructions: `Research data on about 750 NSE stocks. Show the rule behind any list you present. ${NOTE}` } });
   }
   if (method === "ping") return json({ jsonrpc: "2.0", id, result: {} });
   if (method === "tools/list") return json({ jsonrpc: "2.0", id, result: { tools: TOOLS } });

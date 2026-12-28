@@ -5,7 +5,8 @@ import { extractSymbols, mentions } from "../lib/mentions";
 import { pack, unpack } from "../lib/snapshot-store";
 import { ALL_SECTORS } from "../lib/nse-symbols";
 import { PRICE_RULES } from "../lib/price-rules";
-import { SCANS, SCAN_GROUPS, toScanRow } from "../lib/scans";
+import { SCANS, SCAN_GROUPS, styleNamed, toScanRow } from "../lib/scans";
+import { ideasAreSound, nextFor } from "../lib/screen-next";
 import { FILTERS, FILTER_GROUPS, cleanParams, describe, isActive, screen } from "../lib/screen";
 import { afterLastSplit, rate, sparkline, strengthScore, summarise } from "../lib/technical-universe";
 import { MIN_CASES, addToRecord, emptyRecord, finishRecord, verdict } from "../lib/track-record";
@@ -138,4 +139,32 @@ assert.equal(week(-0.8, 50), "The Nifty fell 0.8% this week. 50% of stocks went 
 assert.match(week(null, 50), /not available/);
 const w = summariseWeek({ asOf: 0, nifty: { r1w: 1 }, rows: { A: { r1w: 5 }, B: { r1w: -5 } }, history: [] } as never, { rows: { A: { ...row, s: "A", mc: 9e12, sec: "IT" }, B: { ...row, s: "B", mc: 1 } } } as never);
 assert.deepEqual([w.up.map((x) => x.s), w.down.map((x) => x.s), w.rose], [["A"], ["A"], 50], "tiny companies stay out of the lists");
+
+// --- investors' rules: each names what it cannot test, and a missing figure never passes
+const investors = SCANS.filter((s) => s.group === "Investors"), test = (id: string, f: object, m: object, t: object | null = null, sector = "Pharma") => SCANS.find((s) => s.id === id)!.test({ row: { entry: { symbol: "X", name: "X", sector }, fundamentals: f, metrics: m } as never, t: t as never, nifty: null, dv: null });
+assert(investors.length >= 7 && investors.every((s) => s.leaves?.endsWith(".") && !test(s.id, {}, {})));
+const cheap = { marketCap: 2_000e7, trailingPE: 14, priceToBook: 1.5, debtToEquity: 40, dividendYield: 0.02 };
+assert(test("graham-careful-investor", cheap, {}));
+assert(!test("graham-careful-investor", { ...cheap, priceToBook: 1.7 }, {}), "14 x 1.7 is over 22.5");
+assert(!test("graham-careful-investor", { ...cheap, trailingPE: -4 }, {}) && !test("graham-careful-investor", cheap, {}, null, "Banks"));
+assert(test("lynch-growth-at-a-fair-price", { trailingPE: 18, debtToEquity: 10 }, { profit3: 20 }) && !test("lynch-growth-at-a-fair-price", { trailingPE: 22, debtToEquity: 10 }, { profit3: 20 }));
+assert(!test("lynch-growth-at-a-fair-price", { trailingPE: 18, debtToEquity: 10 }, { profit3: 45 }), "growing too fast to last");
+assert(test("coffee-can", {}, { roce: 16, sales3: 11, steady: true }) && !test("coffee-can", {}, { roce: 16, sales3: 11, steady: false }));
+for (const [said, id] of [["stocks warren buffet would like", "buffett-style-quality"], ["वॉरेन बफेट जैसे शेयर", "buffett-style-quality"], ["Benjamin Graham", "graham-careful-investor"], ["o'neil", "oneil-can-slim"], ["canslim stocks", "oneil-can-slim"], ["coffee can portfolio", "coffee-can"]]) assert.equal(styleNamed(said)?.id, id, said);
+for (const said of ["low debt pharma", "stocks near high", "tata coffee", "cheap banks"]) assert.equal(styleNamed(said), null, said);
+
+// --- the next question to ask of a list, always with the count it really leaves
+assert(ideasAreSound());
+const co = (i: number) => ({ entry: { symbol: `S${i}`, name: `S${i}`, sector: i % 4 ? "IT" : "Pharma" }, quote: null, signal: null, rangePosition: null, scorecard: null, metrics: { roce: i % 30 }, fundamentals: { trailingPE: 10 + (i % 40), earningsGrowth: (i % 50) / 100, debtToEquity: i % 100, marketCap: 1e12 } }) as never;
+const all = Array.from({ length: 200 }, (_, i) => co(i)), ask = (p: Record<string, string>) => nextFor(all, screen(all, null, null, p), null, null, p);
+const grown = ask({ earnGrowMin: "20" });
+assert.equal(grown.narrow.length, 3);
+for (const s of grown.narrow) assert.equal(s.count, screen(all, null, null, s.params).length, `${s.key} says what it leaves`);
+assert(grown.narrow.every((s) => s.params.earnGrowMin === "20" && s.key !== "earnGrowMin"), "keeps the question already asked and does not ask it again");
+assert.equal(grown.narrow[0].key, "deMax", "growth first raises the question of debt here, as there is no yearly record");
+assert(!nextFor(all, screen(all, null, null, { rule: "pe < 20" }), null, null, { rule: "pe < 20" }).narrow.some((s) => s.key === "peMax"), "a typed rule counts as asked");
+assert.deepEqual(ask({}), { narrow: [], loosen: [], stands: [] });
+const tight = ask({ peMax: "11", roceMin: "29", deMax: "5" });
+assert(tight.narrow.length === 0 && tight.loosen.length > 0 && tight.loosen.every((s) => s.count === screen(all, null, null, s.params).length && !(s.key in s.params)));
+assert(ask({ peMax: "15" }).stands.every((s) => s.endsWith(".")) && !ask({ sector: "Pharma" }).stands.some((s) => s.includes("Pharma")), "never says the obvious");
 console.log(`market checks passed (${FILTERS.length} filters, ${SCANS.length} scans)`);

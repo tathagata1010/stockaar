@@ -48,7 +48,7 @@ const FRESH_KEY = "buzz:reddit:v3:fresh";
 const STABLE_KEY = "buzz:reddit:v3:stable";
 const FRESH_TTL_SEC = 15 * 60;
 const SUBS = ["IndianStockMarket", "IndiaInvestments", "DalalStreetTalks", "StockMarketIndia"];
-const UA = `stockaar/1.0 (+${siteUrl()})`;
+const UA = `bazaardots/1.0 (+${siteUrl()})`;
 
 // Per-headline weight relative to (1 upvote + 0 comments). News carries more signal
 // than a single upvote because editorial pickup means broader reach.

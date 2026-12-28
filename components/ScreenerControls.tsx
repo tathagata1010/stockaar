@@ -74,14 +74,14 @@ export function ScreenerControls({ industries, searchParams, children }: { indus
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {PRESETS.map((p) => (
           <button
             key={p.name}
             type="button"
             aria-pressed={isPreset(p.params)}
             onClick={() => apply(p.params)}
-            className="pill"
+            className="pill shrink-0"
           >
             {p.name}
           </button>

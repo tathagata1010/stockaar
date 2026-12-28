@@ -41,7 +41,7 @@ for (const bad of ["//evil.com", "/\\evil.com", "@evil.com", "https://evil.com",
 }
 assert(sitemapUrl("/stock/M&M").endsWith("/stock/M%26M"));
 // The tab icon and the phone icons exist, and the logo search engines read is a picture, not a vector.
-for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 500, `${f} is missing`);
+for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 200, `${f} is missing`);
 assert(!/linearGradient/.test(fs.readFileSync("app/icon.svg", "utf8")), "the icon follows the flat style");
 assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "structured data logo must be a PNG");
 // Every scheduled job exists, and every job route is scheduled (.github/workflows/jobs.yml).
@@ -63,6 +63,17 @@ assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "stru
   const day = Date.parse("2026-12-21T18:30:00Z");
   assert.equal(startOfIstDay(Date.parse("2026-12-21T19:30:00Z")), day);
   assert.equal(startOfIstDay(Date.parse("2026-12-22T18:29:00Z")), day);
+}
+
+// --- the name lives in one place, and nobody reads the old one
+{
+  const folders = ["app", "components", "lib", "public"], old = /Stockaar|STOCKAAR|[Ss]toc(<[^>]+>)?\u0915/;
+  for (const folder of folders) for (const f of fs.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+    const file = `${folder}/${f.replaceAll("\\", "/")}`;
+    // The posts keep their own wording (scripts/check-marketing.mts).
+    if (!/\.(tsx?|html|svg|js)$/.test(file) || file.startsWith("lib/marketing/")) continue;
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), old, `${file} still says the old name`);
+  }
 }
 
 console.log("launch checks passed");

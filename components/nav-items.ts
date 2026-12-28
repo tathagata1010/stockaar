@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
+  Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
   GitCompareArrows, Grid2x2, HeartPulse, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -34,7 +34,9 @@ export const MENU: NavGroup[] = [
     { href: "/etfs", label: "ETFs", desc: "Which are easy to sell", icon: Landmark },
   ] },
   { title: "Companies", tint: "--t-sea", items: [
-    { href: "/watch", label: "Company stories", desc: "Twelve a day, thirty seconds each", icon: CirclePlay },
+    { href: "/watch", label: "Company stories", desc: "Twelve a day, under a minute each", icon: CirclePlay },
+    { href: "/you", label: "Made for you", desc: "Others like the ones you open", icon: Compass },
+    { href: "/dots", label: "Connect the dots", desc: "How any two companies are linked", icon: Waypoints },
     { href: "/play", label: "Guess the company", desc: "One a day, six clues", icon: Puzzle },
     { href: "/2026", label: "2026 in one minute", desc: "The market's year, told by a hundred dots", icon: CalendarRange },
     { href: "/results", label: "Quarterly results", desc: "Who grew and who shrank", icon: ChartNoAxesColumn },
@@ -58,7 +60,7 @@ export const MENU: NavGroup[] = [
     { href: "/tools/returns", label: "Returns time machine", desc: "What an investment would be worth now", icon: History },
     { href: "/tools/priced-in", label: "What the price expects", desc: "How much growth a share price assumes", icon: Target },
     { href: "/tools/doctor", label: "Portfolio Doctor", desc: "Check your holdings for risks", icon: HeartPulse },
-    { href: "/tools/portfolio", label: "Portfolio analyzer", desc: "Profit, loss and concentration", icon: ClipboardCheck },
+    { href: "/tools/portfolio", label: "Your portfolio", desc: "Your real return, from your broker's file", icon: ClipboardCheck },
     { href: "/tools/stock-check", label: "Stock check", desc: "Scores for one stock", icon: FlaskConical },
     { href: "/tools/rsi", label: "RSI scanner", desc: "Overbought and oversold", icon: CircleGauge },
     { href: "/alerts", label: "Alerts", desc: "Email when a price is reached", icon: BellRing },

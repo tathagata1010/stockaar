@@ -6,7 +6,7 @@
 export type FeatureId =
   | "scans" | "screener" | "map" | "stock" | "compare" | "concalls" | "results"
   | "market" | "mood" | "rotation" | "volume" | "shapes" | "themes" | "investors" | "materials" | "doctor" | "returns" | "watchlist" | "alerts" | "watch"
-  | "flows" | "futures" | "world" | "play" | "basket";
+  | "flows" | "futures" | "world" | "play" | "basket" | "dots" | "you";
 
 export type Feature = { id: FeatureId; label: string; href: string; prefix: string[] };
 
@@ -26,6 +26,8 @@ export const FEATURES: Feature[] = [
   { id: "futures", label: "Futures and options", href: "/futures", prefix: ["/futures"] },
   { id: "world", label: "World markets", href: "/world", prefix: ["/world"] },
   { id: "play", label: "Guess the company", href: "/play", prefix: ["/play"] },
+  { id: "dots", label: "Connect the dots", href: "/dots", prefix: ["/dots"] },
+  { id: "you", label: "Made for you", href: "/you", prefix: ["/you"] },
   { id: "basket", label: "Build a basket", href: "/tools/basket", prefix: ["/tools/basket"] },
   { id: "volume", label: "Volume and delivery", href: "/volume", prefix: ["/volume"] },
   { id: "shapes", label: "Draw a chart", href: "/shapes", prefix: ["/shapes"] },
@@ -48,13 +50,13 @@ export type PageId =
   | "doctor" | "portfolio" | "priced-in" | "returns" | "rsi" | "stock-check" | "sip" | "tax"
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
   | "news" | "reader" | "stock" | "home" | "watch"
-  | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year";
+  | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
 export const PATH: { id: StageId; name: string; does: string; tools: FeatureId[] }[] = [
   { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume"] },
-  { id: "find", name: "Find", does: "Find stocks worth a look", tools: ["watch", "play", "scans", "screener", "shapes", "themes", "investors"] },
+  { id: "find", name: "Find", does: "Find stocks worth a look", tools: ["you", "watch", "dots", "play", "scans", "screener", "shapes", "themes", "investors"] },
   { id: "read", name: "Read", does: "Read up on a company", tools: ["stock", "concalls", "results", "materials"] },
   { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "basket", "returns"] },
   { id: "keep", name: "Follow", does: "Keep an eye on it", tools: ["watchlist", "alerts", "doctor"] },
@@ -93,9 +95,19 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "doctor", why: "Check whether something you hold is on a warning list" },
     { to: "scans", why: "Our own warning lists, from the accounts" },
   ],
+  dots: [
+    { to: "play", why: "One company hidden behind its own figures" },
+    { to: "investors", why: "Everything one owner holds, and what they bought" },
+    { to: "themes", why: "Companies that rise and fall on the same story" },
+  ],
+  you: [
+    { to: "stock", why: "Open one that looks right. This page learns from it" },
+    { to: "watch", why: "Twelve companies from today, under a minute each" },
+    { to: "scans", why: "Ready-made lists, with the ones that fit you marked" },
+  ],
   play: [
-    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
-    { to: "stock", why: "Get to know any company in six plain answers" },
+    { to: "dots", why: "Today's other puzzle: get from one company to another" },
+    { to: "watch", why: "Twelve companies from today, under a minute each" },
     { to: "compare", why: "Put today's answer beside its closest rival" },
   ],
   basket: [
@@ -144,12 +156,12 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "watchlist", why: "Follow the ones that interest you with a morning email" },
   ],
   home: [
-    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
+    { to: "watch", why: "Twelve companies from today, under a minute each" },
     { to: "stock", why: "Open any company and get six plain answers first" },
     { to: "concalls", why: "Read what management said, line by line" },
   ],
   dashboard: [
-    { to: "watch", why: "Twelve companies from today, thirty seconds each" },
+    { to: "watch", why: "Twelve companies from today, under a minute each" },
     { to: "rotation", why: "Which sectors lead, and which are losing pace" },
     { to: "shapes", why: "Draw a chart and find the stocks that match" },
   ],
@@ -364,6 +376,16 @@ export const DEEPER: Record<FeatureId, Deeper[]> = {
     { label: "What foreign funds did today", why: "Bought and sold, in rupees", href: "/flows" },
     { label: "Every Indian index", why: "One week to one year", href: "/indices" },
   ],
+  dots: [
+    { label: "Guess the company", why: "A new one every day, in six clues", href: "/play" },
+    { label: "Who owns what", why: "Search any investor named in the filings", href: "/investors" },
+    { label: "Beside its closest rival", why: "Growth, debt and price, line by line", href: "/compare" },
+  ],
+  you: [
+    { label: "Pick blind", why: "Two companies, no names, five times a day", href: "/you#blind" },
+    { label: "Correct what it learnt", why: "Switch off anything that is not you", href: "/you#look" },
+    { label: "Since you looked", why: "How each company did after you opened it", href: "/you#since" },
+  ],
   play: [
     { label: "Watch today's twelve", why: "Good practice for tomorrow's riddle", href: "/watch" },
     { label: "Every company, A to Z", why: "Each with its own story", href: "/stocks" },
@@ -455,7 +477,7 @@ export const DEEPER: Record<FeatureId, Deeper[]> = {
     { label: "Sectors on the rotation map", why: "Has the market noticed yet?", href: "/rotation" },
   ],
   doctor: [
-    { label: "Profit, loss and concentration", why: "The portfolio analyzer", href: "/tools/portfolio" },
+    { label: "Your real yearly return", why: "From your broker's file, beside the Nifty", href: "/tools/portfolio" },
     { label: "Tax before you sell", why: "Short and long term capital gains", href: "/tools/capital-gains-tax-calculator" },
     { label: "Warning lists", why: "Is something you hold on one?", href: "/scans/accounts-to-question" },
   ],

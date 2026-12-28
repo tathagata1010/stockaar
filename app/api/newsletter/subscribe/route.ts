@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email";
 import { checkAndIncrement, clientIp } from "@/lib/doctor/rate-limit";
+import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
     subject: "You're in — the daily brief lands tomorrow at 9 AM IST",
     html: `<!doctype html><html><body style="font-family:Inter,system-ui,sans-serif;background:#f6f8fc;margin:0;padding:24px;color:#0e1525">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:28px">
-    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">stocकaar · daily brief</div>
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">${APP_NAME} · daily brief</div>
     <h1 style="margin:8px 0 16px;font-size:24px">Welcome aboard 👋</h1>
     <p style="margin:0 0 14px;line-height:1.55;color:#3a4357">Every weekday at <b>9:00 AM IST</b> you'll get a 3-minute read on what moved overnight, why it moved, and what to watch today. Zero CFA jargon.</p>
     <p style="margin:0 0 22px;line-height:1.55;color:#3a4357">No spam. One email a day. Unsubscribe in one click whenever.</p>

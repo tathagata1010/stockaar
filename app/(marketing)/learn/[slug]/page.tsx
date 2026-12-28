@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllArticles, getArticle } from "@/lib/learn";
@@ -27,7 +28,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       description: a.description,
       url,
       publishedTime: a.publishedAt || undefined,
-      authors: ["stocकaar"],
+      authors: [APP_NAME],
       section: a.category,
     },
     twitter: { card: "summary_large_image", title: a.title, description: a.description },
@@ -53,10 +54,10 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
     headline: article.title,
     description: article.description,
     datePublished: article.publishedAt || undefined,
-    author: { "@type": "Organization", name: "stocकaar" },
+    author: { "@type": "Organization", name: APP_NAME },
     publisher: {
       "@type": "Organization",
-      name: "stocकaar",
+      name: APP_NAME,
       logo: { "@type": "ImageObject", url: `${site}/icon-512.png` },
     },
     mainEntityOfPage: `${site}/learn/${article.slug}`,

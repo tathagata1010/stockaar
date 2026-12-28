@@ -39,7 +39,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
 1. Buy the domain and add it in Vercel (Project, Settings, Domains). Make it the primary domain.
 2. In Vercel, set `NEXT_PUBLIC_SITE_URL=https://<domain>` for Production, then redeploy. Canonical links, the sitemap, emails and share cards all follow it, and visits to the old `stockaar.vercel.app` pages move to the domain (APIs stay reachable on both, so nothing breaks while you update webhooks).
 3. Supabase, Authentication, URL configuration: set the Site URL to the domain and add `https://<domain>/auth/callback` to the redirect URLs. Keep the vercel.app one until you are sure.
-4. Resend: add the domain, put its DNS records in at your registrar, and set `EMAIL_FROM="Stockaar <hello@<domain>>"`. Create a fresh API key for production while you are there.
+4. Resend: add the domain, put its DNS records in at your registrar, and set `EMAIL_FROM="Bazaardots <hello@<domain>>"`. Create a fresh API key for production while you are there.
 5. Razorpay: change the website address and the webhook address to the domain.
 6. Point the scheduled jobs and the marketing workflow (`NEXT_PUBLIC_SITE_URL` variable in GitHub) at the domain.
 7. Google Search Console: add the domain and submit `https://<domain>/sitemap.xml`.

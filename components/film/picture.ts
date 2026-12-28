@@ -1,4 +1,5 @@
 import { asColumns, asGroups, asLine, asLetter, asLists, asRank, asRing, type Ink, type Picture } from "@/lib/dots";
+import { asFigure } from "@/lib/dot-type";
 import { DOTS, type Scene } from "@/lib/story";
 
 /** Where the dots of one scene stand on a stage of this size, and the words beside them. */
@@ -7,6 +8,7 @@ export function pictureOf(scene: Scene, w: number, h: number): Picture {
   if (scene.kind === "split") return asGroups(scene.parts, w, h);
   if (scene.kind === "list") return { looks: asLists(scene.rows, w, h), tags: [] };
   if (scene.kind === "rank") return asRank(scene.of, scene.at, w, h);
+  if (scene.kind === "figure") return { looks: asFigure(scene.text, DOTS, w, h, scene.way, scene.ink), tags: [] };
   if (scene.kind === "letter") return { looks: asLetter(lit(scene.char), DOTS, w, h), tags: [] };
   if (scene.kind === "stacks") {
     const { looks, columns, floor } = asColumns(scene.stacks.map((s) => s.n), w, h, { inks: (k) => scene.stacks[k].ink ?? "d1", top: 34, foot: 30, most: 13 });
