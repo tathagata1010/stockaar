@@ -3,6 +3,7 @@
 // ever (no follow-ups), at most a few go out a day, every email says how to opt out,
 // and anyone who says no goes on a list that is checked before every send.
 // Pure logic here; scripts/marketing/outreach.mts does the files and the sending.
+import { BRAND } from "./brand";
 import { figuresFrom } from "./explain";
 import { isClean } from "./text";
 
@@ -120,7 +121,7 @@ export function pitchFor(c: Creator, opts: { link: string; scans: number; sender
     "",
     opening,
     "",
-    `I built Stockaar, a free research site for NSE stocks: ${opts.link}`,
+    `I built ${BRAND}, a free research site for NSE stocks: ${opts.link}`,
     "",
     `Each of its ${opts.scans} stock scans shows its exact rule, and the price scans show how they did over the past year against a stock picked at random, including the ones that did no better. It also sums up each company's latest earnings call in three lines, and every line opens to the sentence it came from.`,
     "",
@@ -129,7 +130,7 @@ export function pitchFor(c: Creator, opts: { link: string; scans: number; sender
     "Thank you for reading,",
     opts.sender,
     "",
-    "Stockaar shares information only. It is not investment advice.",
+    `${BRAND} shares information only. It is not investment advice.`,
     OPT_OUT,
   ].join("\n");
   return { subject: "A free stock research site that shows when its own scans fail", body };

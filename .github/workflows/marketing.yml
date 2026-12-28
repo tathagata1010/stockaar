@@ -18,11 +18,11 @@ on:
         options: [morning, midday, evening, short, weekly, whats-new, monthly]
         default: morning
       topic:
-        description: "For the short: an NSE symbol in today's news, or MARKET (empty: picked from the news)"
+        description: "Short: an NSE symbol in today's news, or MARKET. Midday: a feature's id, such as hindi-search (empty: picked)"
         type: string
         default: ""
       voice:
-        description: "For the short: hf_alpha (woman) or hm_omega (man); empty takes turns"
+        description: "For the videos: hf_alpha (woman) or hm_omega (man); empty takes turns"
         type: string
         default: ""
       post:
@@ -46,7 +46,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://stockaar.vercel.app' }}
       UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
@@ -108,8 +108,8 @@ jobs:
           flags=""
           if [ "$mode" = "post" ]; then flags="--post"; fi
           if [ "$MANUAL_FORCE" = "true" ]; then flags="$flags --force"; fi
-          # Only a symbol's own characters, since this ends up on a command line.
-          topic="$(printf '%s' "$MANUAL_TOPIC" | tr -cd 'A-Z0-9&_-')"
+          # Only the characters of a symbol or a feature's id, since this ends up on a command line.
+          topic="$(printf '%s' "$MANUAL_TOPIC" | tr -cd 'A-Za-z0-9&_-')"
           if [ -n "$topic" ]; then flags="$flags --fresh --topic $topic"; fi
           voice="$(printf '%s' "$MANUAL_VOICE" | tr -cd 'a-z_')"
           if [ -n "$voice" ]; then flags="$flags --voice $voice"; fi
@@ -126,30 +126,30 @@ jobs:
       - run: npm ci
         if: steps.pick.outputs.slots != ''
 
-      # The midday and evening videos are made with Playwright's browser. The midday one is a screen recording of the live site, made with Playwright's browser.
-      # ffmpeg turns the recording into the MP4 that Instagram and Telegram need; GitHub's
-      # machines do not come with it.
-      - name: Install the browser and ffmpeg for screen recordings
+      # The midday and evening videos are drawn picture by picture in Playwright's browser, with
+      # screens photographed on the live site. ffmpeg joins the pictures and the sound into an
+      # MP4; GitHub's machines do not come with it.
+      - name: Install the browser and ffmpeg for the videos
         if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version | head -1
 
-      # The short's voice: Kokoro, a free model (Apache 2.0) that runs here on the CPU, about 190 MB.
+      # The videos' voice: Kokoro, a free model (Apache 2.0) that runs here on the CPU, about 190 MB.
       - uses: actions/cache@v4
-        if: contains(steps.pick.outputs.slots, 'short')
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         with:
           path: ~/kokoro
           key: kokoro-v1.0-fp16
       # The voice tool does not take the newest Python yet.
       - uses: actions/setup-python@v5
-        if: contains(steps.pick.outputs.slots, 'short')
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
         with:
           python-version: "3.12"
       - name: Install the voice
-        if: contains(steps.pick.outputs.slots, 'short')
-        # Without it the video still has its captions, so a failed download does not stop the day.
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        # A failed download does not stop the day: the post goes out with its picture, and the silent video is not posted.
         continue-on-error: true
         run: |
           mkdir -p ~/kokoro && cd ~/kokoro
@@ -160,6 +160,22 @@ jobs:
           python -m venv "$RUNNER_TEMP/voice"
           "$RUNNER_TEMP/voice/bin/pip" install -q kokoro-onnx==0.6.1
           { echo "MARKETING_VOICE_DIR=$HOME/kokoro"; echo "MARKETING_PYTHON=$RUNNER_TEMP/voice/bin/python"; } >> "$GITHUB_ENV"
+
+      # The livelier voice: Chatterbox, a free model (MIT) that runs here on the CPU, about 3 GB. It takes
+      # its sound from a recording made by Kokoro. Installed without this job's keys in sight.
+      - name: Install the livelier voice
+        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        # Without it Kokoro speaks the lines itself.
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          clean() { env -i PATH="$PATH" HOME="$HOME" "$@"; }
+          live="$RUNNER_TEMP/live"
+          clean python -m venv "$live"
+          clean "$live/bin/pip" install -q "setuptools<81" torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          clean "$live/bin/pip" install -q chatterbox-tts==0.1.7 --extra-index-url https://download.pytorch.org/whl/cpu
+          clean "$live/bin/python" -c "from huggingface_hub import snapshot_download as get; get('ResembleAI/chatterbox', revision='5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18', allow_patterns=['ve.safetensors', 't3_cfg.safetensors', 's3gen.safetensors', 'tokenizer.json'], local_dir='$live/model')"
+          { echo "MARKETING_LIVE_DIR=$live/model"; echo "MARKETING_LIVE_PYTHON=$live/bin/python"; } >> "$GITHUB_ENV"
 
       # Instagram downloads pictures and videos from a public address: a clone of the
       # gh-pages branch, served by GitHub Pages once it is switched on.

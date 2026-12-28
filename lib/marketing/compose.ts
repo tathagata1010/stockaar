@@ -64,8 +64,8 @@ export function buildWeekly(inp: MarketingInputs): Bundle {
 }
 
 /** One feature of the site a day, with a screen recording made separately. Needs no market data. */
-export function buildOffering(date: string): Bundle {
-  return finish("offering", date, [offeringStory(offeringFor(date), date)], [], 0);
+export function buildOffering(date: string, feature = offeringFor(date)): Bundle {
+  return finish("offering", date, [offeringStory(feature, date)], [], 0);
 }
 
 export function buildMonthly(inp: MarketingInputs): Bundle {

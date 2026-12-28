@@ -47,7 +47,7 @@ export async function publishPost(post: Post, media: PostMedia, memory: Memory, 
       : channel === "mastodon" ? await postMastodon(post, image, `stockaar-${key}`, video)
       : (channel === "x" || channel === "linkedin") && usesBuffer() ? await postViaBuffer(channel, post, image, { video })
       : channel === "linkedin" ? await postLinkedIn(post, image)
-      : channel === "instagram" ? await postInstagram(post, { videoUrl: video?.mime === "video/mp4" ? media.publicVideoUrl : null, imageUrl: media.publicImageUrl })
+      : channel === "instagram" ? await postInstagram(post, { videoUrl: video?.mime === "video/mp4" ? media.publicVideoUrl : null, cover: video?.cover, imageUrl: media.publicImageUrl })
       : channel === "youtube" ? await postYouTube(post, video!)
       : await postX(post);
     results.push(r);

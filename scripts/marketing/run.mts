@@ -35,11 +35,13 @@ const value = (name: string) => {
 const { decideSlot, SLOT_POSTS } = await import("../../lib/marketing/calendar");
 const { changesFromGitLog, changesFromProgress } = await import("../../lib/marketing/changelog");
 const { buildDaily, buildMonthly, buildOffering, buildShort, buildWeekly, buildWhatsNew, remember } = await import("../../lib/marketing/compose");
-const { recordDemo } = await import("../../lib/marketing/demo");
-const { makeShort } = await import("../../lib/marketing/film");
+const { makeFeature } = await import("../../lib/marketing/demo");
+const { makeFilm } = await import("../../lib/marketing/film");
+const { photograph } = await import("../../lib/marketing/takes");
 const { planToday } = await import("../../lib/marketing/today");
-const { learn, readResults, resultsTable } = await import("../../lib/marketing/results");
-const { offeringFor } = await import("../../lib/marketing/offerings");
+const { choose, learn, OPTIONS, readResults, resultsTable } = await import("../../lib/marketing/results");
+const { BRAND } = await import("../../lib/marketing/brand");
+const { OFFERINGS, offeringFor } = await import("../../lib/marketing/offerings");
 const { renderCard } = await import("../../lib/marketing/card");
 const { gatherInputs, sessionDates } = await import("../../lib/marketing/gather");
 const { displayLink } = await import("../../lib/marketing/links");
@@ -66,6 +68,8 @@ const only = value("channels")?.split(",").map((s) => s.trim()).filter((c): c is
 const log = (msg: string) => console.log(`[marketing] ${msg}`);
 const summary: string[] = [];
 let tryAgain = false;
+/** The day's feature, or the one asked for with --topic (an id in offerings.ts). */
+const feature = OFFERINGS.find((o) => o.id === value("topic")) ?? offeringFor(today);
 
 async function finishRun(code: number): Promise<never> {
   if (process.env.GITHUB_STEP_SUMMARY && summary.length) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary.join("\n")}\n`);
@@ -92,7 +96,7 @@ function weekChanges(): string[] {
 async function bundleFor(): Promise<Bundle | null> {
   const memory = await loadMemory(out);
   if (slot === "whats-new") return buildWhatsNew(weekChanges(), today, { ai });
-  if (slot === "midday") return (!flag("fresh") && (await loadBundle("offering", today, out))) || buildOffering(today);
+  if (slot === "midday") return (!flag("fresh") && (await loadBundle("offering", today, out))) || buildOffering(today, feature);
 
   let session: string | null = null;
   if (slot === "morning" || slot === "evening" || slot === "short") {
@@ -198,8 +202,32 @@ async function toJpeg(png: Buffer): Promise<Buffer | null> {
   }
 }
 
+/** Every post leads to the site, so nothing goes out while the site does not answer. */
+async function siteTrouble(): Promise<string | null> {
+  let why = "";
+  for (let i = 0; i < 3; i++) {
+    try {
+      const res = await fetch(siteUrl(), { signal: AbortSignal.timeout(20_000) });
+      if (res.ok) return null;
+      why = `it answered ${res.status}`;
+    } catch (e) {
+      why = (e as Error).message;
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  return why;
+}
+
 async function main() {
   prune();
+  if (post) {
+    const trouble = await siteTrouble();
+    if (trouble) {
+      log(`nothing posted: ${siteUrl()} is not working (${trouble})`);
+      summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing posted: ${siteUrl()} is not working (${trouble}). Every post links to it, so this waits until it is back.`);
+      return finishRun(TRY_AGAIN);
+    }
+  }
   // How earlier posts did, before today's choices are made. Reading only; a network that will not say is skipped.
   let memory = await loadMemory(out);
   if (memory.sent.length) {
@@ -235,45 +263,57 @@ async function main() {
     }
   }
 
-  // Midday: a screen recording of today's feature on the live site.
-  const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm" }>();
+  // The videos: midday shows one feature of the live site, the short is the day's news. Both speak.
+  // A video nobody speaks in is kept for reading a draft, but it is never posted.
+  const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm"; cover?: number }>();
+  const film = async (p: (typeof posts)[number], name: string, make: () => Promise<import("../../lib/marketing/film").Film>) => {
+    const file = path.join(dir, `${name}.mp4`);
+    let cover: number | undefined;
+    if (flag("fresh") || !fs.existsSync(file)) {
+      const f = await make();
+      cover = f.cover;
+      bundle.notes.push(...f.notes);
+      log(`made a ${f.seconds}-second video, ${f.voice ? `voice ${p.traits?.voice}` : "no voice"}${f.mp4 ? "" : " (stills only)"}`);
+      if (!f.voice) {
+        bundle.notes.push("the video has no voice, so it is not posted");
+        // Under another name, so a later run that posts does not pick it up.
+        const silent = path.join(dir, `${name}-silent.mp4`);
+        if (f.mp4) fs.renameSync(f.mp4, silent);
+        if (f.mp4 && !post) videos.set(p.id, { file: silent, mime: "video/mp4" });
+        return;
+      }
+    }
+    if (fs.existsSync(file)) videos.set(p.id, { file, mime: "video/mp4", cover });
+  };
   if (slot === "midday" && !flag("no-video")) {
     for (const p of posts) {
-      const o = offeringFor(bundle.date);
-      const existing = ["mp4", "webm"].map((ext) => path.join(dir, `demo-${o.id}.${ext}`)).find((f) => !flag("fresh") && fs.existsSync(f));
+      p.traits = { ...p.traits, voice: value("voice") ?? p.traits?.voice ?? choose("voice", OPTIONS.voice, learn(memory.sent), bundle.date) };
       try {
-        let file = existing;
-        if (!file) {
-          const v = await recordDemo(o, { baseUrl: siteUrl(), site, outDir: dir, log });
-          file = v.mp4 ?? v.webm;
-          log(`recorded a ${v.seconds}-second video of "${o.name}"`);
-        }
-        videos.set(p.id, { file, mime: file.endsWith(".mp4") ? "video/mp4" : "video/webm" });
+        await film(p, `feature-${feature.id}`, () => makeFeature(feature, { baseUrl: siteUrl(), site, date: bundle.date, voice: p.traits!.voice, outDir: dir, log }));
       } catch (e) {
         bundle.notes.push(`no video today: ${(e as Error).message}`);
       }
     }
   }
-
-  // The day's short: drawn from its plan, with a computer-made voice where there is one.
   if (slot === "short" && posts.length && !flag("no-video")) {
-    const file = path.join(dir, "short.mp4");
-    if (!fs.existsSync(file) || flag("fresh")) {
-      if (!bundle.film) throw new Error("the saved posts have no video plan");
-      const { plan } = bundle.film;
-      const voice = value("voice") ?? bundle.film.voice;
-      const film = await makeShort(plan, { voice, baseUrl: siteUrl(), outDir: dir, log });
-      log(`made a ${film.seconds}-second short, ${film.voice ? `voice ${voice}` : "captions only"}${film.mp4 ? "" : " (stills)"}`);
-      if (!film.voice) bundle.notes.push("the video has captions but no voice");
-    }
-    if (fs.existsSync(file)) videos.set("short", { file, mime: "video/mp4" });
+    if (!bundle.film) throw new Error("the saved posts have no video plan");
+    const { plan } = bundle.film;
+    const [p] = posts;
+    p.traits = { ...p.traits, voice: value("voice") ?? bundle.film.voice };
+    await film(p, "short", async () => {
+      const takes = await photograph(plan.tour, { baseUrl: siteUrl() });
+      return makeFilm({
+        shots: plan.shots, takes, voice: p.traits!.voice, date: plan.date, site, outDir: dir, name: "short", log,
+        fine: (show) => (show === "phone" ? `Screens of ${site}` : `Prices of ${shortDay(plan.date)}, from the exchange`),
+      });
+    });
     // A short is its video: without one there is nothing to send.
-    else if (post) throw new Error("the short's video was not made");
+    if (post && !videos.size) throw new Error("the short's video was not made");
   }
 
   // The file a person reads: every post, for every channel, ready to copy.
   const md: string[] = [
-    `# Stockaar posts · ${slot} · ${shortDay(bundle.date)}`,
+    `# ${BRAND} posts · ${slot} · ${shortDay(bundle.date)}`,
     "",
     `Written ${new Date(bundle.builtAt).toISOString()} · model calls: ${bundle.modelCalls} · ${post ? "posting" : "dry run, nothing posted"}`,
     ...(bundle.notes.length ? ["", "Notes:", ...bundle.notes.map((n) => `- ${n}`)] : []),
