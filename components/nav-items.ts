@@ -1,6 +1,6 @@
 import {
-  Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
-  GitCompareArrows, Grid2x2, HeartPulse, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
+  GalleryVerticalEnd, Calculator, Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
+  GitCompareArrows, Grid2x2, HeartPulse, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Banknote, Scale, Sprout, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; desc?: string; icon?: LucideIcon };
@@ -35,6 +35,7 @@ export const MENU: NavGroup[] = [
   ] },
   { title: "Companies", tint: "--t-sea", items: [
     { href: "/watch", label: "Company stories", desc: "Twelve a day, under a minute each", icon: CirclePlay },
+    { href: "/today", label: "Today's cards", desc: "Eight quick guesses, picked for you", icon: GalleryVerticalEnd },
     { href: "/you", label: "Made for you", desc: "Others like the ones you open", icon: Compass },
     { href: "/dots", label: "Connect the dots", desc: "How any two companies are linked", icon: Waypoints },
     { href: "/play", label: "Guess the company", desc: "One a day, six clues", icon: Puzzle },
@@ -52,6 +53,16 @@ export const MENU: NavGroup[] = [
     { href: "/trending", label: "Talked about", desc: "Stocks in Reddit and the news", icon: Building2 },
     { href: "/news", label: "News", desc: "Headlines, sorted by company", icon: BookOpen },
   ] },
+  { title: "Funds and planning", tint: "--t-sun", items: [
+    { href: "/funds", label: "Mutual funds", desc: "Every scheme, its returns and its cost", icon: PiggyBank },
+    { href: "/funds/find", label: "Find a fund", desc: "By kind, cost, size and return", icon: ScanSearch },
+    { href: "/funds/compare", label: "Compare funds", desc: "Up to four side by side", icon: GitCompareArrows },
+    { href: "/calculators", label: "Calculators", desc: "SIP, loans, tax, savings, retirement", icon: Calculator },
+    { href: "/tools/sip-calculator", label: "SIP calculator", desc: "Step-up and lumpsum", icon: Sprout },
+    { href: "/calculators/emi", label: "Loan EMI", desc: "Home, car, personal, education", icon: Banknote },
+    { href: "/calculators/income-tax", label: "Income tax", desc: "The old regime against the new", icon: Scale },
+    { href: "/tools/capital-gains-tax-calculator", label: "Capital gains tax", desc: "Tax on shares and funds you sold", icon: Receipt },
+  ] },
   { title: "Tools", tint: "--t-plum", items: [
     { href: "/shapes", label: "Draw a chart", desc: "Find stocks that look like your line", icon: PenLine },
     { href: "/scans/match", label: "Scan Match", desc: "Every scan a stock passes", icon: ScanSearch },
@@ -65,8 +76,6 @@ export const MENU: NavGroup[] = [
     { href: "/tools/rsi", label: "RSI scanner", desc: "Overbought and oversold", icon: CircleGauge },
     { href: "/alerts", label: "Alerts", desc: "Email when a price is reached", icon: BellRing },
     { href: "/connect", label: "Use it in ChatGPT or Claude", desc: "Connect your AI assistant", icon: Bot },
-    { href: "/tools/sip-calculator", label: "SIP calculator", desc: "Step-up and lumpsum", icon: PiggyBank },
-    { href: "/tools/capital-gains-tax-calculator", label: "Capital gains tax", desc: "Tax on selling shares", icon: Receipt },
     { href: "/learn", label: "Learn", desc: "Plain-language guides", icon: BookOpen },
   ] },
 ];

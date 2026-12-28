@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EtfTable } from "@/components/market/EtfTable";
 import { MarketTabs } from "@/components/market/MarketTabs";
 import { PageFooter } from "@/components/PageFooter";
@@ -26,7 +27,8 @@ export default async function EtfsPage() {
       </div>
       <MarketTabs active="etfs" />
       <p className="max-w-3xl text-lg leading-relaxed">{rows.length} ETFs trade on NSE. On a usual day {thin} of them see under ₹{THIN} lakh change hands, so a seller may have to accept a worse price.</p>
-      <div className="mt-6"><EtfTable rows={rows} /></div>
+      <p className="mt-2 text-sm"><Link href="/funds/find?kind=index-shares&sort=cost" className="inline-flex min-h-10 items-center underline underline-offset-4">Index funds do the same without a demat account. See them by cost</Link></p>
+      <div className="mt-4"><EtfTable rows={rows} /></div>
       <p className="mt-2 max-w-3xl t-caption">Closing prices of {dateOf(days.days.at(-1)!)}, from NSE. &ldquo;Traded a day&rdquo; is the middle of the last 20 sessions. &ldquo;Against its index&rdquo; is the fund&apos;s one-year price change less the index&apos;s; a fund that keeps its dividends can come out slightly ahead. Check the fund&apos;s yearly charge and its NAV before you trade.</p>
       <PageFooter page="etfs" />
     </main>

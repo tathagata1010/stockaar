@@ -5,6 +5,8 @@ import { StockLogo } from "@/components/StockLogo";
 import { MoreRows } from "@/components/ui/More";
 import { Panel } from "@/components/ui/Panel";
 import { CountBars } from "@/components/ui/Visuals";
+import { getFundBook } from "@/lib/funds/data";
+import { houseOfOwner } from "@/lib/funds/view";
 import { getInvestors, mayBeListed, sameFirstAndLast } from "@/lib/investors";
 import { CUT_AT, KIND_WORDS, ownerKey } from "@/lib/owners";
 import { formatCompactINR } from "@/lib/utils";
@@ -34,6 +36,7 @@ const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(
 export default async function InvestorPage({ params }: Props) {
   const i = await find((await params).slug);
   if (!i) notFound();
+  const house = i.kind === "fund" ? houseOfOwner(await getFundBook(), i.slug) : null;
   const alike = sameFirstAndLast(i, await getInvestors()).slice(0, 4);
   const outside = i.stakes.filter((s) => !s.promoter);
   const moved = (s: (typeof outside)[number]) => (s.was === null ? 0 : Number((s.pct - s.was).toFixed(2)));
@@ -59,6 +62,7 @@ export default async function InvestorPage({ params }: Props) {
         <p className="mt-1 text-sm t-mid">
           {KIND_WORDS[i.kind]}. Named in {i.stakes.length} {i.stakes.length === 1 ? "company" : "companies"} covered here{i.worth ? `, worth ${formatCompactINR(i.worth)} at the latest prices` : ""}.
         </p>
+        {house && <Link href={`/funds/house/${house.slug}`} className="btn-ghost mt-3">Its {house.count} mutual funds and what they made</Link>}
         {alike.length > 0 && <p className="mt-1 text-sm t-mid">Filings also name {alike.map((o, n) => <span key={o.slug}>{n > 0 && (n === alike.length - 1 ? " and " : ", ")}<Link prefetch={false} href={`/investors/${o.slug}`} className="underline underline-offset-2">{o.name}</Link></span>)}. They do not say whether this is the same person.</p>}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">

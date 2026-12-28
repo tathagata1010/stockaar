@@ -1,3 +1,7 @@
+import { CalcTeaser } from "@/components/calculators/CalcTeaser";
+import { HomeDeck } from "@/components/today/HomeDeck";
+import { FundTeaser } from "@/components/funds/FundTeaser";
+import { CALCS } from "@/lib/calc";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight } from "lucide-react";
@@ -55,6 +59,7 @@ export default function HomePage() {
           <div className="min-w-0"><Suspense fallback={<FieldWaiting />}><FieldSection /></Suspense></div>
         </section>
 
+        <HomeDeck className="pb-10" />
         <YourDesk onlyIfKnown className="pb-10" />
         <Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense>
 
@@ -62,16 +67,18 @@ export default function HomePage() {
         <div className="swipe mt-8 grid gap-4 max-sm:[&>*]:!basis-[90%] lg:grid-cols-2">
           <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><DotsTeaser /></Suspense>
           <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><BlindTeaser /></Suspense>
+          <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><FundTeaser /></Suspense>
+          <CalcTeaser count={CALCS.length} />
         </div>
 
-        <section className="pt-10">
+        <section className="tools-home pt-10">
           <h2 className="t-hero">Tools you will come back to</h2>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed t-mid">Free, with no login, and showing today&apos;s own figures.</p>
           <div className="mt-5"><Suspense fallback={<div className="h-64 rounded-lg shimmer" />}><ToolTiles /></Suspense></div>
           <FiveSteps className="mt-4" />
         </section>
 
-        <section className="for-new pt-12">
+        <section className="for-new pt-12 max-sm:hidden">
           <h2 className="t-hero">Most lists of hot stocks never tell you this</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed t-mid">We replay each price scan on the past year and show what happened next, beside what any stock did. Often the list was no better. You should know that before you use it.</p>
           <div className="mt-6"><Suspense fallback={<div className="h-64 rounded-lg shimmer" />}><Proof /></Suspense></div>

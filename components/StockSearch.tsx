@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ChartNoAxesColumn, Grid2x2, Layers, ListFilter, MessagesSquare, PenLine, Search, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Grid2x2, Layers, ListFilter, MessagesSquare, PenLine, PiggyBank, Search, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { MENU } from "@/components/nav-items";
 import { StockLogo } from "@/components/StockLogo";
@@ -24,6 +24,7 @@ const QUESTIONS: { q: string; to: FeatureId; href: string; icon: LucideIcon; tin
   { q: "Whose profit really grew?", to: "results", href: "/results", icon: ChartNoAxesColumn, tint: "--t-sun" },
   { q: "Which charts look like mine?", to: "shapes", href: "/shapes", icon: PenLine, tint: "--t-plum" },
   { q: "What are big investors buying?", to: "investors", href: "/investors", icon: Users, tint: "--t-sea" },
+  { q: "Did my fund beat its index?", to: "funds", href: "/funds", icon: PiggyBank, tint: "--t-sea" },
   { q: "What is on today's lists?", to: "scans", href: "/scans", icon: ListFilter, tint: "--t-clay" },
   { q: "Which themes are moving?", to: "themes", href: "/themes", icon: Layers, tint: "--t-sun" },
 ];
@@ -62,6 +63,17 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
   const id = useId();
 
   const typed = q.trim().toLowerCase();
+  const [funds, setFunds] = useState<{ id: string; n: string; h: string }[]>([]);
+  // Funds are a list of their own, asked for only once somebody types.
+  useEffect(() => {
+    if (typed.length < 3) { setFunds([]); return; }
+    let on = true;
+    const t = setTimeout(async () => {
+      const { fits, loadFunds } = await import("@/components/funds/store"), all = await loadFunds(), words = typed.split(/\s+/).filter((w) => !/^(mutual|fund|funds|mf)$/.test(w));
+      if (on) setFunds(all && words.length ? best(all.funds, (f) => fits(f, words), 4) : []);
+    }, 200);
+    return () => { on = false; clearTimeout(t); };
+  }, [typed]);
   const found = useMemo(() => {
     if (!typed) return null;
     const nick = NICKNAMES[typed];
@@ -149,8 +161,8 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
           onFocus={show}
           onClick={() => { if (!open) show(); }}
           onKeyDown={onKeyDown}
-          placeholder="Search stocks, indices…"
-          aria-label="Search stocks, indices, lists and tools"
+          placeholder="Search stocks, funds…"
+          aria-label="Search stocks, funds, indices, lists and tools"
           className={cn("h-10 w-full rounded-full border border-border bg-card pl-9 text-sm outline-none placeholder:text-muted focus:border-border-strong [&::-webkit-search-cancel-button]:hidden", q || open ? "pr-11" : "pr-3 md:pr-10")}
         />
         {q || open ? (
@@ -178,7 +190,14 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
                   <ArrowRight className="h-4 w-4 t-muted" />
                 </Link>
               ))}
-              {[...found.places.map((p) => ({ ...p, kind: p.kind as string })), ...found.pages.map((p) => ({ label: p.label, href: p.href, kind: "Page" }))].map((p) => (
+              {(found.stocks.length > 3 ? funds.slice(0, 2) : funds).map((f) => (
+                <Link key={f.id} {...go} href={`/funds/${f.id}`} className={row}>
+                  <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bg-2"><PiggyBank className="h-4 w-4 t-mid" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{f.n}</span><span className="block truncate text-xs t-muted">Mutual fund · {f.h}</span></span>
+                  <ArrowRight className="h-4 w-4 t-muted" />
+                </Link>
+              ))}
+              {[...found.places.map((p) => ({ ...p, kind: p.kind as string })), ...found.pages.filter((p) => !found.places.some((x) => x.href === p.href)).map((p) => ({ label: p.label, href: p.href, kind: "Page" }))].map((p) => (
                 <Link key={p.href} {...go} href={p.href} className={row}>
                   <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span><span className="chip">{p.kind}</span>
                 </Link>
@@ -188,7 +207,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
                   <Sparkles className="h-4 w-4 t-muted" /><span className="min-w-0 flex-1"><span className="block font-medium">Find companies that fit these words</span><span className="block truncate text-xs t-muted">{q.trim()}</span></span>
                 </Link>
               )}
-              {!words && !found.stocks.length && !found.places.length && !found.pages.length && <p className="px-2.5 py-4 text-sm t-muted">Nothing is named “{q.trim()}”. Keep typing, or try the company&apos;s full name.</p>}
+              {!words && !funds.length && !found.stocks.length && !found.places.length && !found.pages.length && <p className="px-2.5 py-4 text-sm t-muted">Nothing is named “{q.trim()}”. Keep typing, or try the company&apos;s full name.</p>}
             </div>
           ) : (
             <div className="space-y-5 p-4">

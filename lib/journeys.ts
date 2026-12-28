@@ -6,7 +6,7 @@
 export type FeatureId =
   | "scans" | "screener" | "map" | "stock" | "compare" | "concalls" | "results"
   | "market" | "mood" | "rotation" | "volume" | "shapes" | "themes" | "investors" | "materials" | "doctor" | "returns" | "watchlist" | "alerts" | "watch"
-  | "flows" | "futures" | "world" | "play" | "basket" | "dots" | "you";
+  | "flows" | "futures" | "world" | "play" | "basket" | "dots" | "you" | "funds" | "calculators" | "today";
 
 export type Feature = { id: FeatureId; label: string; href: string; prefix: string[] };
 
@@ -27,7 +27,10 @@ export const FEATURES: Feature[] = [
   { id: "world", label: "World markets", href: "/world", prefix: ["/world"] },
   { id: "play", label: "Guess the company", href: "/play", prefix: ["/play"] },
   { id: "dots", label: "Connect the dots", href: "/dots", prefix: ["/dots"] },
+  { id: "today", label: "Today's cards", href: "/today", prefix: ["/today"] },
   { id: "you", label: "Made for you", href: "/you", prefix: ["/you"] },
+  { id: "funds", label: "Mutual funds", href: "/funds", prefix: ["/funds"] },
+  { id: "calculators", label: "Calculators", href: "/calculators", prefix: ["/calculators", "/tools/sip-calculator", "/tools/capital-gains-tax-calculator"] },
   { id: "basket", label: "Build a basket", href: "/tools/basket", prefix: ["/tools/basket"] },
   { id: "volume", label: "Volume and delivery", href: "/volume", prefix: ["/volume"] },
   { id: "shapes", label: "Draw a chart", href: "/shapes", prefix: ["/shapes"] },
@@ -47,18 +50,19 @@ export type PageId =
   | "scans" | "scan" | "scan-match" | "screener" | "results" | "announcements" | "concalls"
   | "guidance" | "calendar" | "hot-stocks" | "anomalies" | "trending" | "indices"
   | "compare" | "compare-pair" | "investors" | "investor" | "materials" | "watchlist" | "alerts"
-  | "doctor" | "portfolio" | "priced-in" | "returns" | "rsi" | "stock-check" | "sip" | "tax"
+  | "doctor" | "portfolio" | "priced-in" | "returns" | "rsi" | "stock-check"
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
   | "news" | "reader" | "stock" | "home" | "watch"
-  | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you";
+  | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you"
+  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
 export const PATH: { id: StageId; name: string; does: string; tools: FeatureId[] }[] = [
   { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume"] },
-  { id: "find", name: "Find", does: "Find stocks worth a look", tools: ["you", "watch", "dots", "play", "scans", "screener", "shapes", "themes", "investors"] },
+  { id: "find", name: "Find", does: "Find stocks and funds worth a look", tools: ["today", "you", "watch", "dots", "play", "scans", "screener", "funds", "shapes", "themes", "investors"] },
   { id: "read", name: "Read", does: "Read up on a company", tools: ["stock", "concalls", "results", "materials"] },
-  { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "basket", "returns"] },
+  { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "basket", "returns", "calculators"] },
   { id: "keep", name: "Follow", does: "Keep an eye on it", tools: ["watchlist", "alerts", "doctor"] },
 ];
 /** Pages that are not a tool of their own. */
@@ -67,7 +71,8 @@ const ALSO: Partial<Record<PageId, StageId>> = {
   theme: "find", stocks: "find", scan: "find", "scan-match": "find", "hot-stocks": "find", anomalies: "find", trending: "find", investor: "find", rsi: "find",
   announcements: "read", guidance: "read", calendar: "read", news: "read", reader: "read",
   warnings: "read", year: "market",
-  "compare-pair": "weigh", "priced-in": "weigh", "stock-check": "weigh", sip: "weigh", portfolio: "keep", tax: "keep",
+  "compare-pair": "weigh", "priced-in": "weigh", "stock-check": "weigh", portfolio: "keep",
+  fund: "read", "fund-list": "find", "fund-compare": "weigh", calculator: "weigh",
 };
 export const stageOf = (page: PageId): StageId | null => ALSO[page] ?? PATH.find((s) => (s.tools as string[]).includes(page))?.id ?? null;
 
@@ -99,6 +104,11 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "play", why: "One company hidden behind its own figures" },
     { to: "investors", why: "Everything one owner holds, and what they bought" },
     { to: "themes", why: "Companies that rise and fall on the same story" },
+  ],
+  today: [
+    { to: "you", why: "Others like the companies you open" },
+    { to: "watch", why: "Twelve companies from today, under a minute each" },
+    { to: "play", why: "One hidden company a day, six clues" },
   ],
   you: [
     { to: "stock", why: "Open one that looks right. This page learns from it" },
@@ -196,8 +206,8 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "stock", why: "Open a stock to look for the reason" },
   ],
   etfs: [
+    { to: "funds", why: "Index funds that follow the same index, by cost" },
     { to: "rotation", why: "See which index is leading before you pick a fund" },
-    { to: "returns", why: "Compare a monthly SIP in the Nifty with a stock" },
     { to: "mood", why: "Is the market fearful or greedy now?" },
   ],
   shapes: [
@@ -345,15 +355,35 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "compare", why: "Check it against its closest rival" },
     { to: "watchlist", why: "Follow it with a morning email" },
   ],
-  sip: [
+  funds: [
+    { to: "calculators", why: "What a SIP, a loan or a goal comes to, in rupees" },
+    { to: "investors", why: "The companies each fund house owns" },
+    { to: "returns", why: "The same SIP in a single share" },
+  ],
+  fund: [
+    { to: "funds", why: "The others of its kind, and every kind" },
+    { to: "calculators", why: "Plan a SIP, or see what its charges take" },
+    { to: "investors", why: "The companies each fund house owns" },
+  ],
+  "fund-list": [
+    { to: "funds", why: "Every fund as a dot, sorted four ways" },
+    { to: "calculators", why: "What a SIP comes to at any return" },
+    { to: "rotation", why: "Which sectors and indices lead now" },
+  ],
+  "fund-compare": [
+    { to: "calculators", why: "What the difference in charges comes to" },
+    { to: "compare", why: "The same, for two companies" },
+    { to: "investors", why: "What each fund house owns" },
+  ],
+  calculators: [
+    { to: "funds", why: "What a SIP in a real fund has made" },
     { to: "returns", why: "What a real SIP in a stock or the Nifty made" },
     { to: "doctor", why: "Check the holdings you already have" },
-    { to: "themes", why: "Ideas grouped by theme" },
   ],
-  tax: [
-    { to: "doctor", why: "Check your holdings before you sell" },
-    { to: "returns", why: "What each holding made you" },
-    { to: "alerts", why: "Get an email when a price reaches your level" },
+  calculator: [
+    { to: "calculators", why: "Loans, tax, savings and retirement" },
+    { to: "funds", why: "What a SIP in a real fund has made" },
+    { to: "returns", why: "What a real SIP in a stock or the Nifty made" },
   ],
 };
 
@@ -380,6 +410,11 @@ export const DEEPER: Record<FeatureId, Deeper[]> = {
     { label: "Guess the company", why: "A new one every day, in six clues", href: "/play" },
     { label: "Who owns what", why: "Search any investor named in the filings", href: "/investors" },
     { label: "Beside its closest rival", why: "Growth, debt and price, line by line", href: "/compare" },
+  ],
+  today: [
+    { label: "What it has learnt", why: "And how to correct it", href: "/today#learnt" },
+    { label: "Guess the company", why: "One hidden behind its own figures", href: "/play" },
+    { label: "Pick blind", why: "Two companies, no names", href: "/you#blind" },
   ],
   you: [
     { label: "Pick blind", why: "Two companies, no names, five times a day", href: "/you#blind" },
@@ -480,6 +515,16 @@ export const DEEPER: Record<FeatureId, Deeper[]> = {
     { label: "Your real yearly return", why: "From your broker's file, beside the Nifty", href: "/tools/portfolio" },
     { label: "Tax before you sell", why: "Short and long term capital gains", href: "/tools/capital-gains-tax-calculator" },
     { label: "Warning lists", why: "Is something you hold on one?", href: "/scans/accounts-to-question" },
+  ],
+  funds: [
+    { label: "Find a fund", why: "By kind, house, cost, size and return", href: "/funds/find" },
+    { label: "Index funds, cheapest first", why: "They hold the same shares, so cost decides", href: "/funds/find?group=index&sort=cost" },
+    { label: "What charges take", why: "A direct plan against a regular one", href: "/calculators/fund-fees" },
+  ],
+  calculators: [
+    { label: "Loan EMI", why: "And how much of it is interest", href: "/calculators/emi" },
+    { label: "Old or new tax regime", why: "Which one leaves you more", href: "/calculators/income-tax" },
+    { label: "Retirement", why: "How much is enough", href: "/calculators/retirement" },
   ],
   returns: [
     { label: "Plan a SIP", why: "With a yearly step-up", href: "/tools/sip-calculator" },

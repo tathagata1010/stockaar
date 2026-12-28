@@ -7,9 +7,11 @@ import { DeskRows } from "@/components/desk/DeskRows";
 import { LOOKS } from "@/components/desk/looks";
 import { lastDesk, today, useDesk } from "@/components/desk/useDesk";
 import { readRecent } from "@/components/stock/SinceLastVisit";
+import { forgetLearnt, readLearnt } from "@/components/learner/store";
 import { change } from "@/components/you/store";
 import type { DeskRow } from "@/lib/desk";
 import { sinceLast, sinceWords } from "@/lib/desk-since";
+import { habitsOf, momentOf } from "@/lib/learner";
 import { DEEPER, FEATURES, NEXT, type FeatureId, type Step } from "@/lib/journeys";
 import { deeperSoFar, favourites, forgetUsage, readUsage, timeWords, triedSoFar, USAGE_CHANGED, wentDeeper, type Usage } from "@/lib/usage";
 import { cn } from "@/lib/utils";
@@ -26,12 +28,12 @@ const stepsOf = (id: FeatureId): Step[] => (NEXT as Record<string, Step[]>)[id] 
  */
 export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boolean; className?: string }) {
   const desk = useDesk(onlyIfKnown);
-  const [me, setMe] = useState<{ use: Usage; tried: FeatureId[]; deeper: string[] } | null>(null);
+  const [me, setMe] = useState<{ use: Usage; tried: FeatureId[]; deeper: string[]; /** The tool this part of the day is for. */ habit: FeatureId | null } | null>(null);
   const [picked, setPicked] = useState<FeatureId | null>(null);
   const [recent, setRecent] = useState<DeskRow[]>([]);
 
   useEffect(() => {
-    const read = () => { setMe({ use: readUsage(), tried: triedSoFar(), deeper: deeperSoFar() }); setPicked(null); };
+    const read = () => { const l = readLearnt(), t = Date.now(), moment = momentOf(t); setMe({ use: readUsage(), tried: triedSoFar(), deeper: deeperSoFar(), habit: (l.on && habitsOf(l, t, ["you", "today"]).find((h) => h.moment === moment)?.id) || null }); setPicked(null); };
     read();
     window.addEventListener(USAGE_CHANGED, read);
     return () => window.removeEventListener(USAGE_CHANGED, read);
@@ -54,7 +56,8 @@ export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boo
   if (!me || !desk) return <div className={cn("h-[430px] rounded-lg shimmer", className)} />;
 
   const known = mine.length > 0;
-  const tabs = [...new Set([...mine, ...(known ? stepsOf(mine[0]).map((s) => s.to) : []), ...START])].filter((id) => desk[id]).slice(0, TABS);
+  const now = me.habit && known && desk[me.habit] ? me.habit : null;
+  const tabs = [...new Set([...(now ? [now] : []), ...mine, ...(known ? stepsOf(mine[0]).map((s) => s.to) : []), ...START])].filter((id) => desk[id]).slice(0, TABS);
   const id = picked && tabs.includes(picked) ? picked : tabs[0];
   if (!id) return null;
   const card = desk[id]!, look = LOOKS[id], feature = FEATURES.find((f) => f.id === id)!;
@@ -82,7 +85,7 @@ export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boo
           <div className="flex items-start gap-3" style={{ ["--tint" as string]: `var(${look.tint})` }}>
             <span aria-hidden className="icon-tile"><look.icon className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1"><h3 className="t-h3">{look.name}</h3><p className="text-sm t-mid">{own ? "Pick up where you left off." : card.says}</p></div>
-            {known && id === mine[0] && <span className="chip shrink-0">Most used</span>}
+            {known && (id === now || id === mine[0]) && <span className="chip shrink-0">{id === now ? "Yours at this time of day" : "Most used"}</span>}
           </div>
           {changed > 0 && kept?.before && <p className="mt-3 text-sm"><span className="font-semibold">{changed} {changed === 1 ? "line has" : "lines have"} changed</span> <span className="t-muted">{sinceWords(kept.before.day, today())}</span></p>}
           {rows.length > 0 && <div className={cn("flex-1", changed ? "mt-1" : "mt-3")}><DeskRows rows={rows} /></div>}
@@ -90,7 +93,7 @@ export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boo
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="card flex-1 p-4 sm:p-5">
+          <div className={cn("card flex-1 p-4 sm:p-5", onlyIfKnown && "max-sm:hidden")}>
             <div className="flex items-center justify-between gap-3">
               <h3 className="t-h3">Get more from {look.name.toLowerCase()}</h3>
               <span className="flex items-center gap-2 text-xs t-muted"><span aria-hidden className="flex gap-1">{DEEPER[id].map((d, i) => <span key={d.href} className={cn("h-1.5 w-5 rounded-full", i < done ? "bg-mark" : "bg-bg-2")} />)}</span>{done} of {all}</span>
@@ -119,7 +122,7 @@ export function YourDesk({ onlyIfKnown = false, className }: { onlyIfKnown?: boo
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs t-muted">
           <span aria-hidden className="flex h-2 w-40 gap-0.5 overflow-hidden rounded-full">{mine.slice(0, 5).map((f, i) => <span key={f} className={COLOURS[i]} style={{ flexGrow: me.use[f]!.s }} />)}</span>
           {mine.slice(0, 5).map((f, i) => <span key={f} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("h-2 w-2 rounded-full", COLOURS[i])} />{LOOKS[f].name}, {timeWords(me.use[f]!.s)}</span>)}
-          <span className="sm:ml-auto">Counted on this device only. <Link href="/you#habits" className="underline underline-offset-2 hover:text-fg">Your round</Link>, or <button type="button" onClick={() => { forgetUsage(); change((y) => ({ ...y, path: [] })); }} className="underline underline-offset-2 hover:text-fg">start over</button></span>
+          <span className="sm:ml-auto">Counted on this device only. <Link href="/you#habits" className="underline underline-offset-2 hover:text-fg">Your round</Link>, or <button type="button" onClick={() => { forgetUsage(); forgetLearnt(); change((y) => ({ ...y, path: [] })); }} className="underline underline-offset-2 hover:text-fg">start over</button></span>
         </div>
       )}
     </section>

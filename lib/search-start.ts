@@ -1,5 +1,7 @@
 // What the search box shows before anything is typed: the past month of the main and sector
 // indices, the stocks most money went through, and the names of our lists to search by.
+import { CALCS, hrefOf } from "./calc";
+import { KINDS } from "./funds/kinds";
 import { change } from "./index-days";
 import { indexHref } from "./index-links";
 import { getIndexFile, getStockDays, oncePer } from "./market-days";
@@ -11,7 +13,7 @@ import { seriesOf } from "./stock-days";
 import { THEMES } from "./themes";
 
 export type MiniMarket = { name: string; href: string; closes: number[]; move: number };
-export type Place = { label: string; href: string; kind: "Index" | "Theme" | "Scan"; words?: string };
+export type Place = { label: string; href: string; kind: "Index" | "Theme" | "Scan" | "Calculator" | "Funds"; words?: string };
 export type SearchStart = { day: string | null; main: MiniMarket[]; sectors: MiniMarket[]; traded: { symbol: string; name: string; move: number | null }[]; places: Place[] };
 
 const MONTH = 21;
@@ -39,6 +41,8 @@ const tradedOf = oncePer((file: StockDays) =>
   }).sort((a, b) => b.traded - a.traded).slice(0, 10).map(({ symbol, name, move }) => ({ symbol, name, move })));
 
 const LISTS: Place[] = [
+  ...CALCS.map((c): Place => ({ label: c.name, href: hrefOf(c), kind: "Calculator", ...(c.also && { words: c.also }) })),
+  ...KINDS.map((k): Place => ({ label: /fund|ETF|plan/i.test(k.name) ? k.name : `${k.name} funds`, href: `/funds/category/${k.id}`, kind: "Funds" })),
   ...THEMES.map((t): Place => ({ label: t.name, href: `/themes/${t.id}`, kind: "Theme", words: t.words })),
   ...SCANS.map((s): Place => ({ label: s.name, href: `/scans/${s.id}`, kind: "Scan" })),
 ];

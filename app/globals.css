@@ -169,6 +169,8 @@ textarea:focus-visible, select:focus-visible, summary:focus-visible {
 html:has([data-way]), html:has(dialog[open]) { overscroll-behavior-x: none; }
 /* The home page greets someone who has settled in differently. app/layout.tsx sets data-known before the first paint. */
 [data-known] .for-new, :root:not([data-known]) .for-known { display: none !important; }
+/* The desk and the row of circles already are their tools. */
+[data-known] .tools-home { display: none; }
 
 /* ---------- Charts draw themselves ----------
    One small set for every chart, so the same thing always moves the same way and shows how to read it:
@@ -238,6 +240,15 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 .burst { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .burst > i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 99px; background: rgb(var(--c)); animation: burst 760ms var(--ease-out) var(--late, 0ms) both; }
 @keyframes burst { from { transform: rotate(var(--a)) translateX(10px) scale(0.4); opacity: 0; } 25% { opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0.3); opacity: 0; } }
+/* Today's cards: the next one comes up from the pile, and a finished one leaves to the side it was sent (components/today/Deck.tsx). */
+.deal-in { animation: deal-in 300ms var(--ease-out); will-change: transform; }
+@keyframes deal-in { from { transform: translateY(10px) scale(0.965); } }
+.gone-left, .gone-right { pointer-events: none; opacity: 0; transition: transform 230ms ease-in, opacity 230ms ease-in !important; }
+.gone-left { transform: translateX(-115%) rotate(-9deg) !important; }
+.gone-right { transform: translateX(115%) rotate(9deg) !important; }
+.pull-more, .pull-next { pointer-events: none; }
+.pull-more { opacity: clamp(0, var(--pull, 0), 1); }
+.pull-next { opacity: clamp(0, calc(var(--pull, 0) * -1), 1); }
 .chain-stop { animation: tile-pop 420ms var(--ease-draw) backwards; }
 .web-face { animation: face-in 320ms var(--ease-out); }
 span.sway { animation: sway 700ms ease-in-out 6 alternate; }
@@ -285,7 +296,7 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 }
 @media (prefers-reduced-motion: reduce) { 
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }
@@ -347,6 +358,10 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 .slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: rgb(var(--mark)); border: 3px solid rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--border-strong)); }
 
 /* One choice of a few. The chosen one is raised to a card. */
+/* A slider sits beneath these, so the tiny arrows are only in the way. */
+.no-spin { appearance: textfield; }
+.no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
 .seg { display: inline-flex; gap: 0.125rem; padding: 0.1875rem; border-radius: var(--r-md); background: rgb(var(--bg-2)); }
 .seg > button {
   display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; padding: 0.125rem 0.625rem;

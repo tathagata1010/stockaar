@@ -7,7 +7,7 @@ import { SymbolPicker } from "@/components/SymbolPicker";
 import { Delta } from "@/components/ui/StockCells";
 import { CHART_COLORS } from "@/lib/chart-theme";
 import { simulate, type Mode, type PricePoint } from "@/lib/returns";
-import { rupees as inr } from "@/components/calculators/parts";
+import { rupees as inr } from "@/lib/calc/say";
 import { cn } from "@/lib/utils";
 
 const NIFTY = "Nifty 50";

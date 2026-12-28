@@ -2,8 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { learn } from "@/components/learner/store";
 import { change } from "@/components/you/store";
 import { featureOf } from "@/lib/journeys";
+import { COUNTS, moved, note } from "@/lib/learner";
 import { opened, spent } from "@/lib/usage";
 import { noteTime, noteTool } from "@/lib/you";
 
@@ -19,12 +21,18 @@ export function UseTracker() {
     const feature = featureOf(path);
     if (!feature) return;
     change((y) => noteTool(y, feature, Date.now()));
+    learn((l) => moved(l, feature, Date.now()));
+    // Staying counts too, up to five minutes a visit.
+    let left = 5;
     const company = path.startsWith("/stock/") ? decodeURIComponent(path.slice(7)).toUpperCase() : null, parts = new Map<string, number>();
     let last = Date.now(), held = 0;
     const touch = () => { last = Date.now(); };
     const save = () => {
       if (!held) return;
-      spent(feature, held); held = 0;
+      spent(feature, held);
+      const minutes = Math.min(left, held / 60);
+      left -= minutes; held = 0;
+      learn((l) => note(l, feature, minutes * COUNTS.minute, Date.now()));
       if (company) change((y) => [...parts].reduce((all, [part, s]) => noteTime(all, company, part || null, s), y));
       parts.clear();
     };

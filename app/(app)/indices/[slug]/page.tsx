@@ -4,7 +4,12 @@ import { Suspense } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { HistoryChart } from "@/components/charts/HistoryChart";
 import { StockLogo } from "@/components/StockLogo";
+import { crore, FundRow } from "@/components/funds/bits";
 import { Panel } from "@/components/ui/Panel";
+import { getFundBook } from "@/lib/funds/data";
+import { asSlim } from "@/lib/funds/slim";
+import type { Fund } from "@/lib/funds/types";
+import { costOf } from "@/lib/funds/view";
 import { LazyMount } from "@/components/LazyMount";
 import { MarketTabs } from "@/components/market/MarketTabs";
 import { PlaceBar } from "@/components/market/PlaceBar";
@@ -62,6 +67,7 @@ export default async function IndexDetailPage({ params }: Props) {
   if (!found) notFound();
   const { file, live, key, row, name } = found;
   const inside = membersOf(key).length;
+  const tracked = row ? (await getFundBook()).tracks.get(key) : undefined;
   const funds = row ? etfRows(await getEtfDays(), (s) => (file.rows[s] ? returnsOf(file, s).y1 : null)).filter((f) => f.index === key || f.t === name) : [];
   return (
     <main>
@@ -89,6 +95,7 @@ export default async function IndexDetailPage({ params }: Props) {
           ...(inside ? [{ id: "stocks", label: "Stocks in it", count: inside, content: <Suspense fallback={<div className="h-96 rounded-lg shimmer" />}><Members slug={key} /></Suspense> }] : []),
           ...(row ? [{ id: "value", label: "Is it expensive?", content: <Price file={file} slug={key} name={name} /> }] : []),
           ...(funds.length ? [{ id: "etfs", label: "ETFs that track it", count: funds.length, content: <Trackers funds={funds} /> }] : []),
+          ...(tracked && tracked.funds.length ? [{ id: "funds", label: "Funds that copy it", count: tracked.funds.length, content: <Copies funds={tracked.funds} slug={key} name={name} /> }] : []),
           ...(live ? [{ id: "news", label: "News", content: <LazyMount minHeight={320}><Suspense fallback={<div className="h-72 rounded-lg shimmer" />}><NewsSection symbol={live.name} exchange="NSE" limit={6} /></Suspense></LazyMount> }] : []),
         ]} />
       </div>
@@ -209,6 +216,18 @@ async function Members({ slug }: { slug: string }) {
       <p className="mb-3 text-sm t-mid">{symbols.length} stocks{rows.length < symbols.length && `, ${rows.length} of them covered here`}. {up} rose in the latest session.</p>
       <ScanTable rows={rows} columns={["sp", "st", "p", "d", "r1m", "r3m", "r1y", "pe", "roe", "mc"]} sortBy="mc" filename={slug} />
     </>
+  );
+}
+
+/** Index funds and ETFs measured against this index, the lowest charge first. */
+function Copies({ funds, slug, name }: { funds: Fund[]; slug: string; name: string }) {
+  const list = [...funds].sort((a, b) => (costOf(a) ?? 9) - (costOf(b) ?? 9) || (b.size ?? 0) - (a.size ?? 0)).slice(0, 6), costs = funds.flatMap((f) => costOf(f) ?? []);
+  return (
+    <div className="max-w-3xl">
+      <p className="mb-3 text-sm t-mid">They all hold what is in the {name}, so the yearly charge is most of the difference{costs.length > 1 ? `: from ${Math.min(...costs).toFixed(2)}% to ${Math.max(...costs).toFixed(2)}%` : ""}.</p>
+      <ul className="card divide-y divide-hairline px-3">{list.map((f) => <li key={f.id}><FundRow f={asSlim(f)} note={crore(f.size)} lead={costOf(f) === null ? "–" : `${costOf(f)!.toFixed(2)}%`} /></li>)}</ul>
+      <p className="mt-2 text-sm"><Link href={funds.length > 1 ? `/funds/find?track=${slug}&sort=cost` : "/funds#index"} className="inline-flex min-h-10 items-center underline underline-offset-4">{funds.length > 1 ? `All ${funds.length}, by cost or return` : "Funds by index"}</Link></p>
+    </div>
   );
 }
 
