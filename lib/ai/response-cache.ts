@@ -7,7 +7,8 @@ import { logCacheHit, logCacheWrite } from "@/lib/telemetry/log";
 // same freshness bucket (hourly for time-sensitive, daily for evergreen) hits
 // this and skips both the LLM call and the rate-limit budget.
 
-const KEY_PREFIX = "chat:cache:v1:";
+// Change the version whenever the rules for what may be kept change.
+const KEY_PREFIX = "chat:cache:v2:";
 const HOURLY_TTL_SEC = 60 * 60;
 const DAILY_TTL_SEC = 60 * 60 * 24;
 const REPLAY_MS = Number(process.env.RESPONSE_CACHE_REPLAY_MS ?? 12);
@@ -41,6 +42,8 @@ export type CacheKeyInput = {
 
 export type CacheableInput = CacheKeyInput & {
   articleBody?: string;
+  /** How many earlier messages the answer can draw on. */
+  history?: number;
 };
 
 function normalize(msg: string): string {
@@ -61,6 +64,7 @@ export function cacheKey(input: CacheKeyInput, bucket: Bucket): string {
 
 export function isCacheable(input: CacheableInput): boolean {
   if (input.articleBody && input.articleBody.length >= 50) return false;
+  if (input.history) return false;
   if (PORTFOLIO_RE.test(input.message)) return false;
   return true;
 }

@@ -44,6 +44,7 @@ export async function POST(req: Request) {
 
   if (existing) {
     // Already subscribed: do not re-send the welcome mail, or anyone could spam this address.
+    // The answer is the same for every address, so it does not show who is on the list.
     if (existing.status === "active") return NextResponse.json({ ok: true, status: "subscribed" });
     if (existing.status !== "active") {
       await admin
@@ -82,5 +83,5 @@ export async function POST(req: Request) {
 </body></html>`,
   }).catch(() => {});
 
-  return NextResponse.json({ ok: true, status: existing ? "resubscribed" : "subscribed" });
+  return NextResponse.json({ ok: true, status: "subscribed" });
 }

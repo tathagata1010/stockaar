@@ -1,8 +1,11 @@
+const { contentPolicy } = require("./lib/csp");
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), interest-cohort=()" },
 ];
@@ -12,6 +15,7 @@ const PUBLIC_PAGES = "/:path((?!api/|account|watchlist|alerts|auth|admin|read|re
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   // pdfjs-dist ships .mjs files that webpack's RSC bundler mishandles
   // (throws "Object.defineProperty called on non-object"). Load it at runtime
   // from node_modules instead so Node's native ESM loader handles it.
@@ -19,6 +23,11 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Personal and login pages get a stricter policy, made fresh for each visit in lib/supabase/middleware.ts.
+      { source: "/:path((?!(?:account|watchlist|alerts|auth|read|research)(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: contentPolicy() }] },
+      // Links from our emails carry a one-time code: never tell another site the address of these pages.
+      { source: "/auth/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
+      { source: "/api/:path(me|watchlist|alerts|account)/:rest*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       // Public pages are the same for everyone (the session is read in the browser), so
       // Vercel's CDN keeps each one for five minutes and keeps serving it for up to an
       // hour while it fetches a fresh copy. Most visits then run no code at all. The

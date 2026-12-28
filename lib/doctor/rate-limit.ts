@@ -28,7 +28,8 @@ export async function checkAndIncrement({
   return { ok: used <= limit, remaining: Math.max(0, limit - used), used };
 }
 
-export function clientIp(req: Request): string {
+/** The visitor's address. Vercel writes this header itself and drops any copy the visitor sent. */
+export function clientIp(req: { headers: Pick<Headers, "get"> }): string {
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();
   const real = req.headers.get("x-real-ip");

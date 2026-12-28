@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { pageUser } from "@/lib/auth/user";
 import { PLANS, type PlanId, isMarketOpen } from "@/lib/constants";
 import { AlertForm } from "@/components/AlertForm";
 import { AlertsList } from "@/components/AlertsList";
@@ -33,9 +33,9 @@ function timeAgo(iso: string): string {
 const KIND_LABEL: Record<ActivityRow["kind"], string> = { price: "Price reached", move: "Big move", volume: "Heavy volume", news: "News" };
 
 export default async function AlertsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
+  const me = await pageUser("/alerts");
+  if (!me) redirect("/auth/login?next=/alerts");
+  const { supabase, user } = me;
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 

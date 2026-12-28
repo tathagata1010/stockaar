@@ -1,26 +1,28 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/api";
+import { requireUser } from "@/lib/auth/user";
 import { PLANS, type PlanId } from "@/lib/constants";
 import { CreateAlertBodySchema } from "@/lib/alerts/schema";
 
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+export async function GET(request: Request) {
+  const me = await requireUser(request);
+  if (me instanceof NextResponse) return me;
+  const { supabase, user } = me;
 
   const { data, error } = await supabase
     .from("alerts")
     .select("id, symbol, exchange, label, triggers, status, last_notified_at, created_at")
+    .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return failed("alerts:list", error);
   return NextResponse.json({ data });
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const me = await requireUser(request);
+  if (me instanceof NextResponse) return me;
+  const { supabase, user } = me;
 
   const parsed = CreateAlertBodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
 
   const [{ data: profile }, { count }] = await Promise.all([
     supabase.from("profiles").select("plan").eq("user_id", user.id).single(),
-    supabase.from("alerts").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("alerts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "active"),
   ]);
 
   const plan = (profile?.plan ?? "free") as PlanId;
@@ -63,8 +65,8 @@ export async function POST(request: Request) {
     .single();
 
   if (error) {
-    console.error("[alerts:insert]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error.hint === "plan_limit") return NextResponse.json({ error: `Alert limit reached (${max}). Remove one to add another.` }, { status: 403 });
+    return failed("alerts:insert", error);
   }
   return NextResponse.json({ data });
 }

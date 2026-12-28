@@ -1,4 +1,5 @@
 import { tool } from "@langchain/core/tools";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { getQuote, getQuotes, type Quote } from "@/lib/upstox";
@@ -26,7 +27,6 @@ import { accountChecks } from "@/lib/red-flags";
 import { isLender, withSales } from "@/lib/company-metrics";
 import { computeSMA, computeRsiSeries } from "@/lib/technicals";
 import { PLANS, type PlanId } from "@/lib/constants";
-import { getServiceClient } from "@/lib/supabase/service";
 import { parseHoldingsCsv } from "@/lib/doctor/portfolio";
 import { runDoctorPipeline } from "@/lib/doctor/pipeline";
 import { webSearch, readUrl, type SearchSource } from "./search";
@@ -724,23 +724,34 @@ export const ACTION_EXECUTED_KEY = "__actionExecuted";
 export const ACTION_PROPOSED_KEY = "__actionProposed";
 
 // Build tools with user context bound in. The read tools are always available;
-// write tools only appear when we have a `userId` (so a signed-out visitor
-// can research but can't accidentally mutate anything). This is the entry
-// point for `graph.ts` — read-only `AGENT_TOOLS` stays exported for tests.
-export function buildAgentTools(ctx: { userId: string | null }) {
-  if (!ctx.userId) return AGENT_TOOLS;
-  const userId = ctx.userId;
+// personal ones only when we know who is asking. They use that person's own
+// database access, never the service key, so whatever a page or a message talks
+// the model into, the database only lets it reach their own rows. This is the
+// entry point for `graph.ts` — read-only `AGENT_TOOLS` stays exported for tests.
+export type AgentUser = { supabase: SupabaseClient; user: { id: string } } | null;
+
+const shared = new Set<string>(AGENT_TOOLS.map((t) => t.name));
+/** Tools that read or change one person's own things. */
+export const isPersonalTool = (name: string) => !shared.has(name);
+
+/** What went wrong is for our log; the model would repeat it to the reader. */
+const failedTo = (what: string, error: { message: string }) => {
+  console.error(`[agent:${what}]`, error.message);
+  return { error: `could not ${what} right now` };
+};
+
+export function buildAgentTools(ctx: { me: AgentUser }) {
+  if (!ctx.me) return AGENT_TOOLS;
+  const db = ctx.me.supabase, userId = ctx.me.user.id;
 
   const getMyWatchlistTool = tool(
     async () => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "watchlist backend not configured" };
-      const { data, error } = await admin
+      const { data, error } = await db
         .from("watchlist_items")
         .select("symbol, exchange, added_at")
         .eq("user_id", userId)
         .order("added_at", { ascending: false });
-      if (error) return { error: error.message };
+      if (error) return failedTo("read the watchlist", error);
       return { count: data?.length ?? 0, items: data ?? [] };
     },
     {
@@ -754,14 +765,12 @@ export function buildAgentTools(ctx: { userId: string | null }) {
 
   const getMyAlertsTool = tool(
     async () => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "alerts backend not configured" };
-      const { data, error } = await admin
+      const { data, error } = await db
         .from("alerts")
         .select("id, symbol, exchange, triggers, status, label, last_notified_at, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
-      if (error) return { error: error.message };
+      if (error) return failedTo("read the alerts", error);
       return { count: data?.length ?? 0, items: data ?? [] };
     },
     {
@@ -775,16 +784,14 @@ export function buildAgentTools(ctx: { userId: string | null }) {
 
   const getMyPortfolioHoldingsTool = tool(
     async () => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "portfolio backend not configured" };
-      const { data, error } = await admin
+      const { data, error } = await db
         .from("portfolio_imports")
         .select("id, holdings, source, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (error) return { error: error.message };
+      if (error) return failedTo("read the portfolio", error);
       if (!data) return { note: "no portfolio imported yet — ask the user to paste holdings CSV and call run_portfolio_doctor" };
       return {
         importId: data.id,
@@ -804,16 +811,14 @@ export function buildAgentTools(ctx: { userId: string | null }) {
 
   const removeFromWatchlistTool = tool(
     async ({ symbol, exchange }) => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "watchlist backend not configured" };
-      const { data, error } = await admin
+      const { data, error } = await db
         .from("watchlist_items")
         .delete()
         .eq("user_id", userId)
         .eq("symbol", symbol)
         .eq("exchange", exchange)
         .select("id");
-      if (error) return { error: error.message };
+      if (error) return failedTo("change the watchlist", error);
       if (!data || data.length === 0) return { error: `${symbol} not in watchlist` };
       return {
         ok: true,
@@ -836,16 +841,14 @@ export function buildAgentTools(ctx: { userId: string | null }) {
 
   const pauseAlertTool = tool(
     async ({ alertId }) => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "alerts backend not configured" };
-      const { data, error } = await admin
+      const { data, error } = await db
         .from("alerts")
         .update({ status: "paused" })
         .eq("id", alertId)
         .eq("user_id", userId)
         .select("id, symbol")
         .maybeSingle();
-      if (error) return { error: error.message };
+      if (error) return failedTo("pause the alert", error);
       if (!data) return { error: "alert not found or not owned by user" };
       return {
         ok: true,
@@ -871,17 +874,12 @@ export function buildAgentTools(ctx: { userId: string | null }) {
       // High-risk / destructive — never auto-execute. Return a proposal envelope
       // for the UI to render a Confirm card. Actual DELETE happens client-side
       // via /api/alerts/[id] after user approval.
-      const admin = getServiceClient();
-      const label = await (async () => {
-        if (!admin) return null;
-        const { data } = await admin
-          .from("alerts")
-          .select("symbol, triggers")
-          .eq("id", alertId)
-          .eq("user_id", userId)
-          .maybeSingle();
-        return data;
-      })();
+      const { data: label } = await db
+        .from("alerts")
+        .select("symbol, triggers")
+        .eq("id", alertId)
+        .eq("user_id", userId)
+        .maybeSingle();
       if (!label) return { error: "alert not found or not owned by user" };
       return {
         [ACTION_PROPOSED_KEY]: {
@@ -914,7 +912,7 @@ export function buildAgentTools(ctx: { userId: string | null }) {
       const { importId, analysis, diagnosis, diagnosisSource } = await runDoctorPipeline({
         holdings: parsed.holdings,
         source: "csv",
-        userId,
+        owner: { supabase: db, userId },
       });
       return {
         importId,
@@ -960,11 +958,9 @@ export function buildAgentTools(ctx: { userId: string | null }) {
 
   const addToWatchlistTool = tool(
     async ({ symbol, exchange }) => {
-      const admin = getServiceClient();
-      if (!admin) return { error: "watchlist backend not configured" };
       const [{ data: profile }, { count }] = await Promise.all([
-        admin.from("profiles").select("plan").eq("user_id", userId).single(),
-        admin
+        db.from("profiles").select("plan").eq("user_id", userId).single(),
+        db
           .from("watchlist_items")
           .select("id", { count: "exact", head: true })
           .eq("user_id", userId),
@@ -974,12 +970,13 @@ export function buildAgentTools(ctx: { userId: string | null }) {
       if ((count ?? 0) >= max) {
         return { error: `watchlist full (${max}); user must remove one first` };
       }
-      const { error } = await admin
+      const { error } = await db
         .from("watchlist_items")
         .insert({ user_id: userId, symbol, exchange });
       if (error) {
         if (error.code === "23505") return { error: "already in watchlist" };
-        return { error: error.message };
+        if (error.hint === "plan_limit") return { error: `watchlist full (${max}); user must remove one first` };
+        return failedTo("change the watchlist", error);
       }
       return {
         ok: true,

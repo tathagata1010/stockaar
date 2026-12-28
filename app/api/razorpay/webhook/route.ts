@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { failed } from "@/lib/api";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { verifyWebhookSignature, type PlanKey } from "@/lib/razorpay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type WebhookSub = {
-  id: string;
-  status: string;
-  current_end?: number;
-  notes?: { user_id?: string; plan?: PlanKey };
-};
+const eventSchema = z.object({
+  event: z.string().max(80),
+  payload: z.object({
+    subscription: z.object({
+      entity: z.object({
+        id: z.string().max(80),
+        status: z.string().max(40),
+        current_end: z.number().int().positive().nullish(),
+        // Razorpay sends an empty list when there are no notes.
+        notes: z.union([z.object({ user_id: z.string().uuid().optional(), plan: z.enum(["pro_monthly", "pro_annual"]).optional() }), z.array(z.unknown()).transform(() => ({ user_id: undefined, plan: undefined }))]).nullish(),
+      }),
+    }).optional(),
+  }).optional(),
+});
 
 export async function POST(req: Request) {
   const signature = req.headers.get("x-razorpay-signature");
@@ -24,7 +34,11 @@ export async function POST(req: Request) {
   if (!url || !serviceKey) return NextResponse.json({ error: "service env missing" }, { status: 500 });
   const admin = createServiceClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const evt = JSON.parse(raw) as { event: string; payload?: { subscription?: { entity?: WebhookSub } } };
+  let json: unknown = null;
+  try { json = JSON.parse(raw); } catch { /* refused below */ }
+  const parsed = eventSchema.safeParse(json);
+  if (!parsed.success) return NextResponse.json({ error: "unexpected payload" }, { status: 400 });
+  const evt = parsed.data;
   const sub = evt.payload?.subscription?.entity;
   if (!sub) return NextResponse.json({ ok: true, ignored: evt.event });
 
@@ -50,8 +64,7 @@ export async function POST(req: Request) {
 
   const { error } = await admin.from("profiles").update(update).eq("user_id", userId);
   if (error) {
-    console.error("[razorpay:webhook]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return failed("razorpay:webhook", error);
   }
   return NextResponse.json({ ok: true, event: evt.event, plan });
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { readerOf } from "@/lib/auth/user";
 import { HoldingSchema } from "@/lib/doctor/schema";
 import { runDoctorPipeline } from "@/lib/doctor/pipeline";
 import { checkAndIncrement, clientIp } from "@/lib/doctor/rate-limit";
@@ -12,7 +12,7 @@ export const maxDuration = 60;
 const BodySchema = z.object({
   holdings: z.array(HoldingSchema).min(1).max(100),
   source: z.enum(["screenshot", "csv", "manual"]).default("manual"),
-  imageHash: z.string().optional(),
+  imageHash: z.string().max(128).optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,10 +28,7 @@ export async function POST(req: Request) {
   }
   const { holdings, source, imageHash } = parsed.data;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const me = await readerOf(req), user = me?.user;
   const limiterKey = user
     ? `doctor:diag:user:${user.id}`
     : `doctor:diag:ip:${clientIp(req)}`;
@@ -47,7 +44,7 @@ export async function POST(req: Request) {
   const { importId, analysis, diagnosis, diagnosisSource } = await runDoctorPipeline({
     holdings,
     source,
-    userId: user?.id ?? null,
+    owner: me && { supabase: me.supabase, userId: me.user.id },
     imageHash,
   });
 

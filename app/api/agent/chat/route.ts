@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { devLogin } from "@/lib/auth/dev";
+import { requireUser } from "@/lib/auth/user";
 import { streamAgent } from "@/lib/agent/stream";
 import { clientIp } from "@/lib/doctor/rate-limit";
 import { enforceChat } from "@/lib/ratelimit/check";
@@ -42,14 +43,9 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  // DEV BYPASS — revert before commit/push (memory rule).
-  const isDev = process.env.NODE_ENV !== "production";
-  if (!user && !isDev) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const who = await requireUser(request);
+  if (who instanceof NextResponse && !devLogin) return who;
+  const me = who instanceof NextResponse ? null : who;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
@@ -57,26 +53,28 @@ export async function POST(request: Request) {
   }
 
   let planTier: "free" | "pro" = "free";
-  if (user) {
-    const { data: profile } = await supabase
+  if (me) {
+    const { data: profile } = await me.supabase
       .from("profiles")
       .select("plan")
-      .eq("user_id", user.id)
+      .eq("user_id", me.user.id)
       .single();
     const plan = (profile?.plan ?? "free") as PlanId;
     planTier = plan === "free" ? "free" : "pro";
   } else {
-    planTier = "pro"; // dev bypass — grant pro locally
+    planTier = "pro"; // On a developer's own computer only.
   }
 
   // Response cache — same question in the same freshness bucket replays
-  // instantly and skips the rate-limit budget. Skips personalized turns
-  // (article body, portfolio, etc.).
+  // instantly and skips the rate-limit budget. Copies are shared between people, so a turn that
+  // rests on anything personal is never kept: an article, what was said before, or the reader's own
+  // lists (lib/agent/stream.ts drops the recording when a personal tool is used).
   const cacheableInput = {
     message: parsed.data.message,
     symbol: parsed.data.contextSymbol,
     articleUrl: parsed.data.articleContext?.url,
     articleBody: parsed.data.articleContext?.body,
+    history: parsed.data.history?.length ?? 0,
   };
   const bucket = bucketFor(parsed.data.message);
   const cacheable = isCacheable(cacheableInput);
@@ -114,7 +112,7 @@ export async function POST(request: Request) {
   // limiter (different budgets) so a compromised pro account can't burn our
   // whole Groq budget. Fails open on Redis blips.
   const decision = await enforceChat({
-    userId: user?.id ?? null,
+    userId: me?.user.id ?? null,
     ip: clientIp(request),
     tier: planTier,
   });
@@ -147,7 +145,7 @@ export async function POST(request: Request) {
     contextSymbol: parsed.data.contextSymbol,
     articleContext: parsed.data.articleContext,
     planTier,
-    userId: user?.id ?? null,
+    me,
     recorder,
   });
 

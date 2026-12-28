@@ -13,6 +13,7 @@ import { generateBrief } from "@/lib/alerts/brief";
 import { evaluate, type EvalFired } from "@/lib/alerts/evaluate";
 import { TriggersSchema, type Triggers, type TriggerKind } from "@/lib/alerts/schema";
 import { isNvidiaConfigured } from "@/lib/nvidia";
+import { isJob } from "@/lib/auth/job-key";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,13 +22,6 @@ const COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6h per alert
 const FRESH_NEWS_WINDOW_MS = 24 * 60 * 60 * 1000;
 const NEWS_MATERIALITY_THRESHOLD = 7;
 const FILING_MATERIALITY_THRESHOLD = 7;
-
-function isAuthorized(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production";
-  const hdr = req.headers.get("authorization") || "";
-  return hdr === `Bearer ${secret}`;
-}
 
 type AlertRow = {
   id: string;
@@ -42,7 +36,7 @@ type AlertRow = {
 type ParsedAlert = AlertRow & { parsedTriggers: Triggers };
 
 export async function GET(req: Request) {
-  if (!isAuthorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!isJob(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
