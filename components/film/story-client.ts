@@ -2,11 +2,12 @@ import type { Story } from "@/lib/story";
 import { today } from "@/components/desk/useDesk";
 
 const kept = new Map<string, Promise<Story | null>>();
-/** A company's story, asked for once per visit. A failed request may be tried again. */
+const ask = (symbol: string) => fetch(`/api/story/${encodeURIComponent(symbol)}`).then(async (r) => { if (r.ok) return (await r.json()).data as Story; if (r.status === 404) return null; throw new Error(String(r.status)); });
+/** A company's story, asked for once per visit. A dropped connection is tried once more by itself, and again whenever the reader asks. */
 export function storyOf(symbol: string): Promise<Story | null> {
   const had = kept.get(symbol);
   if (had) return had;
-  const work = fetch(`/api/story/${encodeURIComponent(symbol)}`).then(async (r) => (r.ok ? ((await r.json()).data as Story) : null)).catch(() => null);
+  const work = ask(symbol).catch(() => new Promise<void>((go) => setTimeout(go, 900)).then(() => ask(symbol))).catch(() => null);
   kept.set(symbol, work);
   void work.then((s) => { if (!s) kept.delete(symbol); });
   return work;

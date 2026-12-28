@@ -4,6 +4,7 @@ import { PageFooter } from "@/components/PageFooter";
 import { ScreenerControls } from "@/components/ScreenerControls";
 import { AskScan } from "@/components/scans/AskScan";
 import { Preparing } from "@/components/scans/Preparing";
+import { Refine } from "@/components/scans/Refine";
 import { ScanTable, type ColumnId, type NumKey } from "@/components/scans/ScanTable";
 import { readRule } from "@/lib/formula";
 import { getInstFlows } from "@/lib/inst-flows";
@@ -11,6 +12,7 @@ import { allIndustries } from "@/lib/nse-symbols";
 import { asOfLabel } from "@/lib/scan-data";
 import { scansFor, toScanRow } from "@/lib/scans";
 import { FILTERS, FILTER_BY_NAME, isActive, screen, type ScreenParams } from "@/lib/screen";
+import { nextFor } from "@/lib/screen-next";
 import { getTechnicals } from "@/lib/technical-universe";
 import { getUniverse } from "@/lib/universe";
 
@@ -31,7 +33,7 @@ export default async function ScreenerPage({ searchParams }: Props) {
       <div className="page-head">
         <h1 className="t-hero">Build a scan</h1>
         <p className="mt-1 text-sm t-mid">Say what you are looking for, or set the filters yourself. You always see the exact rules.</p>
-        <div className="mt-4 max-w-3xl"><AskScan /></div>
+        <div className="mt-4 max-w-3xl"><AskScan examples={!Object.keys(params).length} /></div>
       </div>
       <ScreenerControls industries={allIndustries()} searchParams={params}>
         <Suspense fallback={<div className="h-[60vh] rounded-lg shimmer" />}>
@@ -66,6 +68,7 @@ async function Results({ params }: { params: ScreenParams }) {
       <h2 className="mb-3 text-sm t-mid">
         <span className="text-2xl font-semibold tabular-nums text-fg">{rows.length}</span> of {universe.length} stocks match
       </h2>
+      <Refine next={nextFor(universe, rows, snap.rows, flows?.bySymbol ?? null, params)} total={rows.length} />
       <ScanTable
         key={columns.join()}
         rows={rows.map((r) => toScanRow(r, snap.rows[r.entry.symbol] ?? null, scansFor(r, snap, volume), volume[r.entry.symbol]))}

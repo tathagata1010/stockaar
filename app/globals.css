@@ -229,6 +229,24 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 @keyframes word-in { from { opacity: 0; transform: translateY(0.5em); } }
 .arrive { transform: translateY(var(--off, 0%)); animation: arrive 420ms var(--ease-out) backwards; }
 @keyframes arrive { from { opacity: 0; transform: translateY(calc(var(--off, 0%) + 8px)); } }
+/* The web of companies (components/dots/Stage.tsx). Each company keeps its own tile, so it glides from where it was
+   to where it is now. `scale` and `translate` are apart from `transform`, which holds its place. --n staggers them. */
+.web-tile { transform-origin: center; transition: transform 640ms var(--ease-draw) calc(var(--n, 0) * 7ms); animation: tile-pop 460ms var(--ease-draw) calc(120ms + var(--n, 0) * 16ms) backwards; }
+.web-tile.sway { animation: tile-pop 460ms var(--ease-draw) calc(120ms + var(--n, 0) * 16ms) backwards, sway 2600ms ease-in-out calc(900ms + var(--n, 0) * 130ms) 8 alternate; }
+.web-tile.is-leaving { transition: none; animation: tile-away 240ms var(--ease-out) forwards; }
+/* A few dots fly off when something is won or kept (components/anim/Burst.tsx). */
+.burst { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+.burst > i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 99px; background: rgb(var(--c)); animation: burst 760ms var(--ease-out) var(--late, 0ms) both; }
+@keyframes burst { from { transform: rotate(var(--a)) translateX(10px) scale(0.4); opacity: 0; } 25% { opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0.3); opacity: 0; } }
+.chain-stop { animation: tile-pop 420ms var(--ease-draw) backwards; }
+.web-face { animation: face-in 320ms var(--ease-out); }
+span.sway { animation: sway 700ms ease-in-out 6 alternate; }
+@keyframes tile-pop { from { scale: 0; opacity: 0; } }
+@keyframes tile-away { to { scale: 0; opacity: 0; } }
+@keyframes face-in { from { opacity: 0; } }
+@keyframes sway { to { translate: 2px -4px; } }
+.saying { animation: saying 680ms ease-in-out infinite alternate; }
+@keyframes saying { from { transform: scaleY(0.25); } }
 .sheet-in { animation: sheet-in 220ms var(--ease-out) both; }
 @keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
 /* A section arrives from the side it was swiped or tapped from. */
@@ -267,7 +285,9 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 }
 @media (prefers-reduced-motion: reduce) { 
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .word-in, .arrive, .fill-up, .sheet-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile { transition: none; }
+  .burst { display: none; }
 }
 /* A small square behind an icon. Set --tint to one of the --t-* colours. */
 .icon-tile {

@@ -98,6 +98,31 @@ export function asGroups(parts: { n: number; big: string; small: string; ink: In
   return { looks, tags };
 }
 
+/**
+ * Groups in a grid, each a ring of dots around whatever stands in its middle. The dots are one
+ * size throughout, so a ring that is further round, or a second one, is simply more.
+ */
+export function asOrbits(parts: { n: number; ink: Ink }[], w: number, h: number, cols: number, { core = 23, words = 40 }: { /** Room kept clear in the middle. */ core?: number; /** Height of the words under each. */ words?: number } = {}): { looks: Look[]; middles: { x: number; y: number; below: number; wide: number }[] } {
+  const rows = Math.ceil(parts.length / cols), wide = w / cols, tall = h / rows, room = Math.min(wide / 2 - 3, (tall - words - 8) / 2);
+  const ring = (k: number, d: number) => { const R = core + d * (k + 0.7); return { R, holds: Math.floor((2 * Math.PI * R) / d) }; };
+  const far = (n: number, d: number) => { let k = 0; for (let left = n; ; k++) { left -= ring(k, d).holds; if (left <= 0) return ring(k, d).R + d / 2; } };
+  let d = 11;
+  while (d > 3 && far(Math.max(1, ...parts.map((p) => p.n)), d) > room) d -= 0.1;
+  const looks: Look[] = [], reach = Array.from({ length: rows }, (_, r) => Math.max(...parts.slice(r * cols, (r + 1) * cols).map((p) => far(Math.max(1, p.n), d)))), all = reach.reduce((n, r) => n + r * 2 + words + 8, 0);
+  let top = Math.max(0, (h - all) / 2);
+  const tops = reach.map((r) => { const at = top; top += r * 2 + words + 8 + Math.max(0, (h - all) / 2 / rows); return at; });
+  const middles = parts.map((p, i) => {
+    const r = Math.floor(i / cols), inRow = Math.min(cols, parts.length - r * cols), x = w / 2 + ((i % cols) - (inRow - 1) / 2) * wide, y = tops[r] + reach[r];
+    for (let k = 0, left = p.n; left > 0; k++) {
+      const { R, holds } = ring(k, d);
+      for (let j = 0; j < Math.min(left, holds); j++) { const turn = (j / holds) * Math.PI * 2 - Math.PI / 2; looks.push({ x: x + Math.cos(turn) * R, y: y + Math.sin(turn) * R, r: d * 0.4, c: p.ink }); }
+      left -= holds;
+    }
+    return { x, y, below: tops[r] + reach[r] * 2 + 6, wide };
+  });
+  return { looks, middles };
+}
+
 /** Two rings cut into equal arcs, one for each answer. */
 export function asRing(inks: Ink[], n: number, x: number, y: number, R: number): Look[] {
   const rows = 2, each = Math.ceil(n / rows), gap = inks.length > 1 ? 0.12 : 0;
@@ -137,4 +162,19 @@ export function asLetter(lit: boolean[][], n: number, w: number, h: number): Loo
   const spots = pick(gap), kept = Array.from({ length: Math.min(n, spots.length) }, (_, i) => spots[Math.floor((i / Math.min(n, spots.length)) * spots.length)]);
   const x = kept.map((c) => c.x), y = kept.map((c) => c.y), lo = [Math.min(...x), Math.min(...y)], wide = Math.max(...x) - lo[0] || 1, tall = Math.max(...y) - lo[1] || 1, k = Math.min((w * 0.7) / wide, (h - 40) / tall, 9);
   return Array.from({ length: n }, (_, i) => { const c = kept[i % kept.length]; return { x: w / 2 + (c.x - lo[0] - wide / 2) * k, y: h / 2 + (c.y - lo[1] - tall / 2) * k, r: Math.min(7, gap * k * 0.42), c: "d1" as Ink }; });
+}
+
+/** One round field, laid like the seeds of a sunflower. `kind` 0 stands in the middle, 1 in the ring around it, and everyone else outside, so whoever changes kind flies in or out. */
+export function asSeeds(kind: number[], w: number, h: number, inks: [Ink, Ink, Ink]): Look[] {
+  const order = kind.map((k, i) => ({ k, i })).sort((a, b) => a.k - b.k || a.i - b.i), gap = 7, R = Math.min(w, h) / 2 - 3;
+  // Those in the middle are few, so each is given more room and drawn larger.
+  const grow = kind.filter((k) => k < 2).length < kind.length / 4 ? 1.7 : 1.2, room = (k: number) => (k === 2 ? 1 : grow * grow);
+  const parted = [0, Number(kind.includes(0)), Number(kind.includes(0)) + Number(kind.includes(1))], step = (R - gap * parted[2]) / Math.sqrt(kind.reduce((a, k) => a + room(k), 0)), out: Look[] = new Array(kind.length);
+  let filled = 0;
+  order.forEach(({ k, i }, n) => {
+    const far = step * Math.sqrt(filled + room(k) / 2) + gap * parted[k], turn = n * 2.399963;
+    filled += room(k);
+    out[i] = { x: w / 2 + Math.cos(turn) * far, y: h / 2 + Math.sin(turn) * far, r: step * (k === 2 ? 0.66 : grow * 0.74), c: inks[k] };
+  });
+  return out;
 }

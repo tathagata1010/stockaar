@@ -1,8 +1,8 @@
 // A small drawing of what each scan looks for, so a card can be recognised before it is read.
 // Price scans are drawn as the shape itself; scans of company figures get an icon.
 import {
-  ArrowLeftRight, BadgePercent, Banknote, ChartColumnIncreasing, CircleHelp, Coins, Droplets, FileSearch, Gem, HandCoins, HeartPulse, Percent, PiggyBank, Rocket, Scale, ShieldCheck, Sparkles, Tag, Target,
-  ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, UserMinus, UserPlus, Wallet, Wand2, Weight, type LucideIcon,
+  ArrowLeftRight, BadgePercent, Banknote, Castle, ChartColumnIncreasing, CircleHelp, Coffee, Coins, Droplets, FileSearch, Gem, HandCoins, HeartPulse, Percent, PiggyBank, Rocket, Scale, ShieldCheck, Sparkles, Sprout, Tag, Target,
+  ThumbsUp, TrendingDown, TrendingUp, TriangleAlert, Umbrella, UserMinus, UserPlus, Wallet, Wand2, Weight, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,8 @@ const ART: Record<string, Art> = {
   "in-a-downtrend": { line: [0.95, 0.8, 0.84, 0.6, 0.5, 0.34, 0.24, 0.06], second: [0.98, 0.94, 0.9, 0.82, 0.74, 0.64, 0.55, 0.46], dot: 7 },
   "strength-leaders": { bars: [0.2, 0.3, 0.4, 0.5, 0.62, 0.76, 0.95], hot: [6] },
   "gaining-strength": { line: [0.3, 0.26, 0.32, 0.3, 0.44, 0.62, 0.8, 0.92], dot: 7 },
+  "oneil-can-slim": { line: [0.86, 0.5, 0.22, 0.14, 0.3, 0.62, 0.84, 0.66, 0.7, 0.98], level: 0.86, dot: 9 },
+  "minervini-trend-template": { line: [0.1, 0.22, 0.4, 0.5, 0.62, 0.72, 0.84, 0.95], second: [0.06, 0.1, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56], dot: 7 },
   "volume-surge": { bars: [0.22, 0.3, 0.24, 0.2, 0.32, 0.24, 0.95], hot: [6] },
   "rising-interest": { bars: [0.18, 0.2, 0.3, 0.4, 0.56, 0.72, 0.9], hot: [4, 5, 6] },
   "strong-day": { bars: [0.2, 0.26, 0.2, 0.28, 0.22, 0.26, 0.6], hot: [6], line: [0.5, 0.52, 0.48, 0.54, 0.5, 0.56, 0.98] },
@@ -52,10 +54,10 @@ const ICON: Record<string, LucideIcon> = {
   "quality-low-debt": ShieldCheck, "low-price-to-earnings": Tag, "dividend-payers": Coins, "wide-margins": Percent, "getting-healthier": HeartPulse, "clean-accounts": FileSearch, "magic-formula": Wand2,
   "profit-backed-by-cash": Banknote, "cutting-debt": Scale, "free-cash": Wallet, "targets-raised": Target, "promoters-buying": UserPlus, "management-upbeat": ThumbsUp, "growth-with-momentum": Rocket, "cheap-and-rising": Sparkles,
   "quality-on-a-dip": Gem, "profit-without-cash": Droplets, "accounts-to-question": CircleHelp, "promoters-selling": UserMinus, "more-shares": ArrowLeftRight, "thin-interest-cover": HandCoins, "targets-cut": TrendingDown,
-  "management-careful": TriangleAlert, "heavy-debt": Weight, "very-high-pe": BadgePercent,
+  "management-careful": TriangleAlert, "heavy-debt": Weight, "very-high-pe": BadgePercent, "graham-careful-investor": Umbrella, "buffett-style-quality": Castle, "lynch-growth-at-a-fair-price": Sprout, "coffee-can": Coffee,
 };
-const FALLBACK: Record<string, LucideIcon> = { Results: ChartColumnIncreasing, Business: PiggyBank, Combined: TrendingUp, Caution: TriangleAlert };
-export const GROUP_TINT: Record<string, string> = { Price: "--t-sky", Volume: "--t-sea", Candles: "--t-plum", Results: "--t-sun", Business: "--t-sea", Combined: "--t-plum", Caution: "--t-clay" };
+const FALLBACK: Record<string, LucideIcon> = { Investors: Umbrella, Results: ChartColumnIncreasing, Business: PiggyBank, Combined: TrendingUp, Caution: TriangleAlert };
+export const GROUP_TINT: Record<string, string> = { Price: "--t-sky", Volume: "--t-sea", Candles: "--t-plum", Results: "--t-sun", Business: "--t-sea", Investors: "--t-sun", Combined: "--t-plum", Caution: "--t-clay" };
 
 /** Whether a scan has a picture of its own rather than its group's. */
 export const hasArt = (id: string) => id in ART || id in ICON;

@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight } from "lucide-react";
+import { DotsTeaser } from "@/components/dots/Teaser";
 import { DailyRow } from "@/components/desk/DailyRow";
-import { MyTool, Welcome } from "@/components/desk/Welcome";
+import { Welcome } from "@/components/desk/Welcome";
+import { BlindTeaser } from "@/components/you/BlindTeaser";
+import { ForYou } from "@/components/you/Touches";
 import { YourDesk } from "@/components/desk/YourDesk";
 import { StoriesRow } from "@/components/film/StoriesRow";
 import { AskMarket } from "@/components/home/AskMarket";
 import { FieldSection, FieldWaiting } from "@/components/home/FieldSection";
 import { MarketStrip } from "@/components/home/MarketStrip";
+import { YourMoney } from "@/components/holdings/YouHold";
 import { ToolTiles } from "@/components/home/ToolTiles";
 import { Footer } from "@/components/Footer";
 import { NewsletterForm } from "@/components/NewsletterForm";
@@ -44,8 +48,9 @@ export default function HomePage() {
             <Welcome />
             <div className="mt-4 max-w-xl sm:mt-6"><AskMarket /></div>
             <p className="for-new mt-4 text-sm t-muted max-sm:hidden">A company name works too: <Example s="TCS" />, <Example s="ITC" />, <Example s="HDFCBANK" /></p>
+            <YourMoney className="mt-5 max-w-xl" />
             <DailyRow regulars className="for-known mt-6" />
-            <MyTool className="mt-5" />
+            <ForYou className="mt-5" />
           </div>
           <div className="min-w-0"><Suspense fallback={<FieldWaiting />}><FieldSection /></Suspense></div>
         </section>
@@ -54,6 +59,10 @@ export default function HomePage() {
         <Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense>
 
         <div className="pt-10"><Suspense fallback={<div className="h-32 rounded-lg shimmer" />}><Stories /></Suspense></div>
+        <div className="swipe mt-8 grid gap-4 max-sm:[&>*]:!basis-[90%] lg:grid-cols-2">
+          <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><DotsTeaser /></Suspense>
+          <Suspense fallback={<div className="h-48 rounded-lg shimmer" />}><BlindTeaser /></Suspense>
+        </div>
 
         <section className="pt-10">
           <h2 className="t-hero">Tools you will come back to</h2>

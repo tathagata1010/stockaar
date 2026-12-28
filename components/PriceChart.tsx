@@ -58,7 +58,7 @@ export function PriceChart({ historyPath, live = true }: { historyPath: string; 
   return (
     <div className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="seg" role="group" aria-label="Period">
+        <div className="seg max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center max-sm:[&>button]:!px-0" role="group" aria-label="Period">
           {RANGES.filter((r) => live || (r.key !== "1d" && r.key !== "5d")).map((r) => <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>)}
         </div>
         {points.length > 1 && <p className="text-sm t-muted">{range === "1d" ? "Today" : "Over this period"} <span className={cn("ml-1 font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>{formatPct(changePct)}</span></p>}

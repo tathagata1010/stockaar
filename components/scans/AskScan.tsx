@@ -5,9 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
 
-const EXAMPLES = ["Defence stocks where management expects strong growth", "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", "sasti railway stocks jinka profit badh raha hai"];
+const EXAMPLES = ["Defence stocks where management expects strong growth", "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", "sasti railway stocks jinka profit badh raha hai", "Buffett-style quality"];
 
-type Answer = { params: Record<string, string>; rules: string[]; missing: string[]; stock?: string };
+type Answer = { params: Record<string, string>; rules: string[]; missing: string[]; stock?: string; scan?: { id: string } };
 
 /** Type a scan in plain words. The filters it picked are always shown, so nothing is hidden. */
 export function AskScan({ examples = true }: { examples?: boolean }) {
@@ -31,6 +31,7 @@ export function AskScan({ examples = true }: { examples?: boolean }) {
       if (!res.ok) throw new Error(body.error);
       const data = body.data as Answer;
       if (data.stock) { router.push(`/stock/${encodeURIComponent(data.stock)}`); return; }
+      if (data.scan) { router.push(`/scans/${data.scan.id}`); return; }
       setAnswer(data);
       // A new question replaces the old one. Leaving earlier filters on would show an answer to something else.
       const filters = new URLSearchParams(data.params).toString();

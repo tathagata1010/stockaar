@@ -6,6 +6,8 @@ import { ASK_PROMPT, companyNamed, interpret, withWords, type Asked } from "@/li
 import { checkAndIncrement, clientIp } from "@/lib/doctor/rate-limit";
 import { getInstFlows } from "@/lib/inst-flows";
 import { redis } from "@/lib/redis";
+import { getScanData } from "@/lib/scan-data";
+import { styleNamed } from "@/lib/scans";
 import { screen } from "@/lib/screen";
 import { getTechnicals } from "@/lib/technical-universe";
 import { getUniverse } from "@/lib/universe";
@@ -29,6 +31,11 @@ export async function POST(req: Request) {
   const q = body.data.q.toLowerCase().replace(/\s+/g, " ");
   const stock = companyNamed(q);
   if (stock) return NextResponse.json({ data: { params: {}, rules: [], missing: [], stock } });
+  const scan = styleNamed(q);
+  if (scan) {
+    const hits = body.data.hits ? (await getScanData())?.results.byScan[scan.id] : undefined;
+    return NextResponse.json({ data: { params: {}, rules: [scan.name], missing: [], scan, hits } });
+  }
 
   const key = `screener-ask:v5:${createHash("sha1").update(q).digest("hex")}`;
   const cached = await redis.get<Asked>(key).catch(() => null);

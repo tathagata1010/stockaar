@@ -7,7 +7,7 @@ import { NIFTY_SECTOR_WEIGHTS } from "./nifty-sector-weights";
 import type { PortfolioAnalysis } from "./portfolio";
 import { tryParseJson } from "./json";
 
-export const CACHE_PREFIX = "doctor:diag:v1:";
+export const CACHE_PREFIX = "doctor:diag:v2:";
 const CACHE_TTL_SEC = 6 * 60 * 60;
 
 export function cacheKeyFor(holdings: Holding[]): string {

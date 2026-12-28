@@ -182,13 +182,6 @@ function extractHolding(row: string[], map: ColumnMap): Holding | null {
   return { symbol, qty, avg };
 }
 
-// Legacy wrapper — kept for backward compat with components/PortfolioAnalyzer.tsx.
-// New callers should use parseHoldingsCsv for the richer result shape.
-export function parseCsv(text: string): { holdings: Holding[]; errors: string[] } {
-  const full = parseHoldingsCsv(text);
-  return { holdings: full.holdings, errors: full.errors };
-}
-
 // Also accepts the legacy positional SYMBOL,QTY,AVG paste format when no header row is detected.
 export function parseHoldingsCsv(text: string): CsvParseResult {
   const errors: string[] = [];

@@ -38,6 +38,7 @@ const COLUMNS: Record<ScanGroup, Parameters<typeof ScanTable>[0]["columns"]> = {
   Candles: ["sp", "p", "d", "r1m", "r3m", "vol", "dl", "hi", "mc"],
   Results: ["qp", "q", "ry", "ey", "p", "r3m", "pe", "mc"],
   Business: ["sp", "p", "pe", "roe", "rc", "deb", "s3", "p3", "mc"],
+  Investors: ["sp", "p", "pe", "roe", "rc", "deb", "p3", "ey", "hi", "mc"],
   Combined: ["sp", "st", "p", "r3m", "pe", "roe", "ey", "hi", "mc"],
   Caution: ["sp", "p", "r3m", "r1y", "pe", "deb", "ey", "mc"],
 };
@@ -61,7 +62,7 @@ export default async function ScanPage({ params }: Props) {
         <Results scan={scan} />
       </Suspense>
       <section className="mt-10">
-        <h2 className="t-h3">More {scan.group.toLowerCase()} scans</h2>
+        <h2 className="t-h3">{scan.group === "Investors" ? "More investors' rules" : `More ${scan.group.toLowerCase()} scans`}</h2>
         <ul className="mt-2 flex flex-wrap gap-2">
           {related.map((s) => (
             <li key={s.id}><Link href={`/scans/${s.id}`} className="pill">{s.name}</Link></li>
@@ -92,6 +93,7 @@ async function Results({ scan }: { scan: Scan }) {
           </div>
           <dl className="mt-5 space-y-3 text-sm">
             <div><dt className="t-label">The rule</dt><dd className="mt-0.5">{scan.rule}</dd></div>
+            {scan.leaves && <div><dt className="t-label">What we cannot check</dt><dd className="mt-0.5">{scan.leaves}</dd></div>}
             <div><dt className="t-label">Check next</dt><dd className="mt-0.5">{scan.check}</dd></div>
           </dl>
         </Panel>

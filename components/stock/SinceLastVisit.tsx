@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { change } from "@/components/you/store";
+import { noteOpen } from "@/lib/you";
 
 // Kept in this browser only: no account needed, nothing leaves the device.
 const VISITS = "stockaar:visits:v1";
@@ -41,6 +43,7 @@ export function SinceLastVisit({ symbol, name, price, results, call }: { symbol:
     }
     const recent = [{ symbol, name }, ...read<Recent[]>(RECENT, []).filter((r) => r.symbol !== symbol)].slice(0, MAX_RECENT);
     localStorage.setItem(RECENT, JSON.stringify(recent));
+    change((y) => noteOpen(y, symbol, Date.now(), { price, q: results?.slice(0, 10), k: call }));
   }, [symbol, name, price, results, call]);
 
   if (!line) return null;

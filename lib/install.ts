@@ -25,7 +25,7 @@ export function isDue(s: Shown, now: number, phone: boolean): boolean {
 /** How long to let someone read first, in milliseconds. */
 export const readFirst = (pagesThisVisit: number) => (pagesThisVisit >= 2 ? 6_000 : 20_000);
 /** Places where nothing should come between a person and what they are doing. */
-export const isBusyPlace = (path: string) => /^\/(auth|admin|account|read|research|onboarding|watch|play|\d{4})(\/|$)/.test(path);
+export const isBusyPlace = (path: string) => /^\/(auth|admin|account|read|research|onboarding|watch|play|dots|\d{4})(\/|$)/.test(path);
 
 export type Step = { icon: "share" | "add" | "app" | "dots" | "out"; do: string; more: string };
 export function stepsFor({ os, inside }: Phone): Step[] {

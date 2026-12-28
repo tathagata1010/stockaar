@@ -1,39 +1,23 @@
-import { PortfolioAnalyzer } from "@/components/PortfolioAnalyzer";
-import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { Portfolio } from "@/components/holdings/Portfolio";
 import { PageFooter } from "@/components/PageFooter";
-import { Briefcase } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "Portfolio Analyzer: P/L and Sector Concentration",
-  description: "Paste your NSE holdings to see profit and loss, sector concentration and risk warnings. Free, no login.",
+  title: "Portfolio Tracker: Your Real Yearly Return Against the Nifty",
+  description: "Add the trade or holdings file from Zerodha, Groww, Upstox or any broker. See your yearly return, the Nifty on the same days, sectors and dividends. The file is read on your device. Free, no login.",
   alternates: { canonical: "/tools/portfolio" },
 };
 
-
 export default function PortfolioPage() {
-  const sectorBySymbol: Record<string, string> = {};
-  for (const s of NSE_SYMBOLS) sectorBySymbol[s.symbol] = s.sector;
-
   return (
     <AppShell>
       <section className="page-head">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="t-hero">
-              Portfolio analyzer
-            </h1>
-            <p className="mt-1 text-sm t-mid">
-              See your profit, your sectors and where you hold too much. Your holdings stay in this browser; only the symbols are sent, to fetch prices.
-            </p>
-          </div>
-        </div>
+        <h1 className="t-hero">Your portfolio</h1>
+        <p className="mt-1 max-w-2xl text-sm t-mid">What you hold, how it got there, and what is worth a look. Your broker&rsquo;s file is read on this device and never uploaded.</p>
       </section>
-
-      <PortfolioAnalyzer sectorBySymbol={sectorBySymbol} />
-
+      <Portfolio />
       <PageFooter page="portfolio" />
     </AppShell>
   );

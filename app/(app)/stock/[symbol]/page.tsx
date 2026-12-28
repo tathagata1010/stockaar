@@ -29,6 +29,7 @@ import { AtAGlance } from "@/components/stock/AtAGlance";
 import { Everywhere } from "@/components/stock/Everywhere";
 import { NextSteps } from "@/components/NextSteps";
 import { SinceLastVisit } from "@/components/stock/SinceLastVisit";
+import { FitsYou } from "@/components/you/Touches";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { NewsSection } from "@/components/NewsSection";
 import { GoodAndWatch, PassesScans, QuickChecks, StrengthAndTrend } from "@/components/stock/StockInsights";
@@ -57,6 +58,7 @@ import { KINDS, getAnnouncements } from "@/lib/announcements";
 import { HeroMetrics } from "@/components/stock/HeroMetrics";
 import { ShareButton } from "@/components/stock/ShareButton";
 import { QuickActions } from "@/components/stock/QuickActions";
+import { YouHold } from "@/components/holdings/YouHold";
 import { Warned } from "@/components/stock/Warned";
 import { FuturesCard } from "@/components/stock/FuturesCard";
 import { ScanTable } from "@/components/scans/ScanTable";
@@ -143,6 +145,8 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         <Suspense fallback={<div className="mt-4 h-12 w-56 rounded shimmer" />}>
           <HeroPrice symbol={symbol} exchange={meta.exchange} name={meta.name} />
         </Suspense>
+        <YouHold symbol={symbol} />
+        <FitsYou symbol={symbol} />
         <div className="mt-3 flex flex-wrap gap-2 max-sm:[&>*]:flex-1 sm:mt-4">
           <Suspense fallback={<div className="h-9 w-40 rounded shimmer" />}>
             <HeroActions symbol={symbol} exchange={meta.exchange} />

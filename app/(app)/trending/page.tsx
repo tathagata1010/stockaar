@@ -96,7 +96,7 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
       {filtered.length === 0 ? (
         <EmptySearchResult query={query} noun="stocks" suggestions={["RELIANCE", "TCS", "INFY"]} />
       ) : (
-        <MoreItems key={query} first={10} className="grid gap-4 lg:grid-cols-2">
+        <MoreItems key={query} first={10} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filtered.map((it) => <BuzzRow key={it.entry.symbol} item={it} rank={items.indexOf(it) + 1} most={most} />)}
         </MoreItems>
       )}
@@ -127,7 +127,7 @@ function BuzzRow({ item, rank, most }: { item: BuzzItem; rank: number; most: num
   const link = "block truncate py-0.5 text-sm t-mid hover:text-fg hover:underline";
 
   return (
-    <li className="card p-4 sm:p-5">
+    <li className="card min-w-0 p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <span className="w-5 text-center text-sm font-semibold tabular-nums t-muted">{rank}</span>
         <StockLogo symbol={entry.symbol} sector={entry.sector} size="sm" />
@@ -151,7 +151,7 @@ function BuzzRow({ item, rank, most }: { item: BuzzItem; rank: number; most: num
 
 function BuzzGridSkeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {Array.from({ length: 9 }).map((_, i) => (
         <Skeleton key={i} className="h-72" />
       ))}

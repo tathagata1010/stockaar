@@ -3,7 +3,7 @@ import { membersOf } from "./index-members";
 import { NSE_SYMBOLS } from "./nse-symbols";
 import { answerOn, cluesOf, compare, numberOf, type Answer, type Guess, type Known, type Riddle } from "./riddle";
 import { getScanData } from "./scan-data";
-import { getStory } from "./story-data";
+import { getClues } from "./story-data";
 import { getIndexFile } from "./market-days";
 import { indicesOf } from "./index-members";
 
@@ -27,12 +27,12 @@ async function pick(day: string) {
 export async function getRiddle(day: string): Promise<Riddle | null> {
   const p = await pick(day);
   if (!p) return null;
-  const [story, index, scan] = await Promise.all([getStory(p.who.s), getIndexFile(), getScanData()]);
+  const [story, index, scan] = await Promise.all([getClues(p.who.s), getIndexFile(), getScanData()]);
   // Its place counts every one with a known size, also those left out of the game for want of a year of prices.
   const sizes = POOL.flatMap((s) => scan?.results.rows[s]?.mc ?? []), own = scan?.results.rows[p.who.s]?.mc ?? 0;
   // Indices named after the sector would say it twice.
   const homes = indicesOf(p.who.s, index).filter((h) => h.group === "Themes").map((h) => h.name);
-  return { day, no: numberOf(day), clues: cluesOf(story?.scenes ?? [], { name: p.who.n, sector: p.who.sec, rank: sizes.filter((m) => m > own).length + 1, of: sizes.length, homes }) };
+  return { day, no: numberOf(day), clues: cluesOf(story, { name: p.who.n, sector: p.who.sec, rank: sizes.filter((m) => m > own).length + 1, of: sizes.length, homes }) };
 }
 export async function checkGuess(day: string, symbol: string): Promise<Guess | null> {
   const p = await pick(day), g = p?.pool.find((x) => x.s === symbol);

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, Check, Equal, Lock, Search, Share2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, Equal, Lock, Search, X } from "lucide-react";
+import { Burst } from "@/components/anim/Burst";
 import { DotStage, Tags, Words } from "@/components/anim/DotStage";
 import { still } from "@/components/anim/canvas";
 import { today } from "@/components/desk/useDesk";
 import { pictureOf } from "@/components/film/picture";
+import { ShareText } from "@/components/play/ShareText";
 import { StockLogo } from "@/components/StockLogo";
 import { CountBars } from "@/components/ui/Visuals";
 import { asHive, asRing, type Look } from "@/lib/dots";
@@ -78,7 +80,7 @@ export function Riddle({ pool, first }: { pool: Known[]; /** The day asked for i
           <div className="relative mt-2 h-[290px] sm:h-[340px]">
             <DotStage scene={key} place={place} pace={scene?.kind === "year" ? "sweep" : "swarm"} thread={scene?.kind === "year"} alive={riddle === undefined} className="absolute inset-0">
               {({ w, h }) => end ? answer && (
-                <Link href={`/stock/${encodeURIComponent(answer.s)}`} className="arrive absolute left-1/2 top-1/2 -ml-20 -mt-14 flex h-28 w-40 flex-col items-center justify-center gap-2 text-center" style={{ animationDelay: "700ms" }}><StockLogo symbol={answer.s} size="lg" /><span className="text-xs t-muted">{answer.sec}</span></Link>
+                <Link href={`/stock/${encodeURIComponent(answer.s)}`} className="arrive absolute left-1/2 top-1/2 -ml-20 -mt-14 flex h-28 w-40 flex-col items-center justify-center gap-2 text-center" style={{ animationDelay: "700ms" }}>{won && <Burst n={20} far={92} late={760} />}<StockLogo symbol={answer.s} size="lg" /><span className="text-xs t-muted">{answer.sec}</span></Link>
               ) : scene && <Tags id={key} delay={scene.kind === "year" ? 1300 : 900} {...(({ tags, rule }) => ({ tags, rule }))(pictureOf(scene, w, h))} />}
             </DotStage>
           </div>
@@ -107,7 +109,7 @@ export function Riddle({ pool, first }: { pool: Known[]; /** The day asked for i
           {over && (
             <>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Share text={shareText(numberOf(day), guesses, `${typeof window === "undefined" ? "" : window.location.origin}/play`)} />
+                <ShareText text={shareText(numberOf(day), guesses, `${typeof window === "undefined" ? "" : window.location.origin}/play`)} />
                 {answer && <Link href={`/watch?s=${encodeURIComponent(answer.s)}`} className="btn-ghost !min-h-11">Watch its story<ArrowRight className="h-4 w-4" /></Link>}
               </div>
               <div className="mt-5 grid grid-cols-3 gap-2 border-t border-hairline pt-4 text-center">
@@ -171,12 +173,3 @@ function Chooser({ pool, fit, used, busy, onPick }: { pool: Known[]; fit: Known[
   );
 }
 
-function Share({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="btn-brand !min-h-11" onClick={async () => {
-      if (navigator.share) { await navigator.share({ text }).catch(() => {}); return; }
-      try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { window.prompt("Copy this", text); }
-    }}>{copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}{copied ? "Copied" : "Challenge a friend"}</button>
-  );
-}

@@ -14,18 +14,20 @@ import { cn } from "@/lib/utils";
 
 const SEEN = "stockaar:daily:v1";
 const ORDER: { id: FeatureId; name: string }[] = [
-  { id: "watch", name: "Stories" }, { id: "play", name: "Riddle" }, { id: "market", name: "Today" }, { id: "flows", name: "Who buys" }, { id: "world", name: "World" }, { id: "rotation", name: "Sectors" }, { id: "scans", name: "Lists" }, { id: "volume", name: "Big volume" },
+  { id: "watch", name: "Stories" }, { id: "dots", name: "Connect" }, { id: "play", name: "Riddle" }, { id: "market", name: "Today" }, { id: "flows", name: "Who buys" }, { id: "world", name: "World" }, { id: "rotation", name: "Sectors" }, { id: "scans", name: "Lists" }, { id: "volume", name: "Big volume" },
   { id: "results", name: "Results" }, { id: "concalls", name: "Calls" }, { id: "materials", name: "Oil and gold" }, { id: "mood", name: "Mood" },
 ];
 const NEW: DeskCard = {
   says: "What we added lately.",
   rows: [
+    { label: "Made for you", note: "What the companies you open share, and others like them", href: "/you" },
+    { label: "Your portfolio", note: "Your real return against the Nifty, from your broker's file", href: "/tools/portfolio" },
+    { label: "Famous investors' rules", note: "Buffett, Graham, Lynch and O'Neil, on today's figures", href: "/scans#g-Investors" },
+    { label: "Connect the dots", note: "Find the way from one company to another", href: "/dots" },
     { label: "Guess the company", note: "One a day, hidden behind its own figures", href: "/play" },
     { label: "Who is buying", note: "Foreign funds against everyone else, over a year", href: "/flows" },
     { label: "2026 in one minute", note: "A hundred dots tell the market's year", href: "/2026" },
-    { label: "Build a basket", note: "Your own index, against the Nifty 50", href: "/tools/basket" },
-    { label: "Every company in 30 seconds", note: "A hundred dots tell its year. Tap the ring on any stock page", href: "/watch" },
-    { label: "Draw a chart, find the stocks", note: "Sketch a line and see who moved like it", href: "/shapes" },
+    { label: "Every company in under a minute", note: "A hundred dots tell its year. Tap the ring on any stock page", href: "/watch" },
   ],
 };
 

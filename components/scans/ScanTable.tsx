@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Columns3, Download, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ChartLine, Columns3, Download, Rows3, Star } from "lucide-react";
 import { LiveDelta, LivePrice } from "@/components/anim/Live";
 import { MiniBars } from "@/components/charts/MiniBars";
 import { Sparkline } from "@/components/charts/Sparkline";
+import { ChartCards } from "@/components/scans/ChartCards";
 import { StockLogo } from "@/components/StockLogo";
 import { Delta, Growth } from "@/components/ui/StockCells";
 import { Strength } from "@/components/ui/Strength";
+import { useFitting } from "@/components/you/Touches";
 import { useGlide } from "@/lib/hooks/useGlide";
 import { tickNow } from "@/lib/live";
 import type { Sector } from "@/lib/nse-symbols";
@@ -78,6 +80,8 @@ const figure = (r: ScanRow, key: NumKey) => (key === "p" ? tickNow(r.s)?.[0] ?? 
 
 /** A screenful first, then more on request. */
 const FIRST = 12, STEP = 38;
+/** Table or charts, remembered on this device for every list. */
+const VIEW_KEY = "stockaar:list-view";
 const control = "h-9 rounded-md border border-border bg-card px-2.5 text-sm outline-none focus:border-brand";
 
 export function ScanTable({
@@ -109,9 +113,13 @@ export function ScanTable({
   const [q, setQ] = useState("");
   const [onlyNew, setOnlyNew] = useState(false);
   const isNew = useMemo(() => new Set(fresh), [fresh]);
+  const all = useMemo(() => rows.map((r) => r.s), [rows]), fitting = useFitting(all), [onlyFits, setOnlyFits] = useState(false), narrowed = onlyFits && fitting.size > 0;
   const [sector, setSector] = useState("all");
   const [cap, setCap] = useState("all");
   const [limit, setLimit] = useState(FIRST);
+  const [charts, setCharts] = useState(false);
+  useEffect(() => { try { if (toolbar && localStorage.getItem(VIEW_KEY) === "charts") setCharts(true); } catch { /* storage may be blocked */ } }, [toolbar]);
+  function look(on: boolean) { setCharts(on); try { localStorage.setItem(VIEW_KEY, on ? "charts" : "table"); } catch { /* the choice lasts until the page is left */ } }
 
   // Column choices are remembered per kind of table, on this device only.
   const storageKey = `stockaar:columns:${columns.join(",")}`;
@@ -134,7 +142,7 @@ export function ScanTable({
     const needle = q.trim().toLowerCase();
     const inCap = CAPS.find((c) => c.id === cap)!.test;
     return rows
-      .filter((r) => !onlyNew || isNew.has(r.s))
+      .filter((r) => (!onlyNew || isNew.has(r.s)) && (!narrowed || fitting.has(r.s)))
       .filter((r) =>
         (sector === "all" || r.sec === sector) &&
         inCap(r.mc ?? 0) &&
@@ -144,9 +152,13 @@ export function ScanTable({
         if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
         return sort.asc ? x - y : y - x;
       });
-  }, [rows, q, sector, cap, sort, onlyNew, isNew]);
+  }, [rows, q, sector, cap, sort, onlyNew, isNew, narrowed, fitting]);
 
   const onShow = shown.slice(0, limit), list = useGlide<HTMLTableSectionElement>(onShow.map((r) => r.s).join());
+
+  // Beside each chart: what the list is sorted by, then the first figure it was chosen for.
+  const onCards = [...new Set<ColumnId>([sort.key, ...columns])].filter((c) => !["sp", "p", "d", "r1y", "mc"].includes(c) || (c === sort.key && c === "mc")).slice(0, 2);
+  const sorts = ALL_COLUMNS.filter((c): c is NumKey => SORTABLE.has(c) && (shownCols.includes(c) || c === sort.key));
 
   function download() {
     const cell = (v: string | number | null) => (v === null ? "" : typeof v === "number" ? String(+v.toFixed(2)) : `"${v.replace(/"/g, '""')}"`);
@@ -179,9 +191,22 @@ export function ScanTable({
             </>
           )}
           {isNew.size > 0 && <button type="button" aria-pressed={onlyNew} onClick={() => setOnlyNew((v) => !v)} className={cn("h-9 rounded-md border px-3 text-sm", onlyNew ? "border-brand bg-brand text-brand-fg" : "border-border hover:bg-bg-2")}>New this week ({isNew.size})</button>}
+          {fitting.size > 0 && fitting.size < rows.length && <button type="button" aria-pressed={narrowed} title="They have nearly everything you look for. See Made for you." onClick={() => setOnlyFits((v) => !v)} className={cn("sheet-in inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm", narrowed ? "border-brand bg-brand text-brand-fg" : "border-border hover:bg-bg-2")}><span aria-hidden className="h-2 w-2 rounded-full bg-mark" />Your kind ({fitting.size})</button>}
           <span className="text-sm t-muted">{shown.length} {shown.length === 1 ? "stock" : "stocks"}</span>
-          <div className="ml-auto flex gap-2">
-            <details className="group relative">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            {charts && (
+              <span className="flex">
+                <select value={sort.key} onChange={(e) => setSort({ key: e.target.value as NumKey, asc: false })} aria-label="Sort by" className={cn(control, "max-w-[7.5rem] rounded-r-none sm:max-w-[9.5rem]")}>
+                  {sorts.map((c) => <option key={c} value={c}>{COLUMNS[c].label}</option>)}
+                </select>
+                <button type="button" onClick={() => setSort((s) => ({ ...s, asc: !s.asc }))} aria-label={sort.asc ? "Lowest first. Tap for highest first" : "Highest first. Tap for lowest first"} className="grid h-9 w-9 place-items-center rounded-r-md border border-l-0 border-border bg-card hover:bg-bg-2">{sort.asc ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}</button>
+              </span>
+            )}
+            <div className="seg" role="group" aria-label="Show as">
+              <button type="button" aria-pressed={!charts} aria-label="Table" onClick={() => look(false)}><Rows3 aria-hidden className="h-4 w-4" /><span className={cn(charts && "max-sm:hidden")}>Table</span></button>
+              <button type="button" aria-pressed={charts} aria-label="Charts" onClick={() => look(true)}><ChartLine aria-hidden className="h-4 w-4" /><span className={cn(charts && "max-sm:hidden")}>Charts</span></button>
+            </div>
+            <details className={cn("group relative", charts && "hidden")}>
               <summary className="btn-ghost cursor-pointer list-none"><Columns3 className="h-4 w-4" /> Columns</summary>
               <fieldset className="absolute right-0 z-20 mt-1 grid w-[min(22rem,90vw)] grid-cols-2 gap-x-3 card bg-card p-3 shadow-e4">
                 <legend className="sr-only">Choose columns</legend>
@@ -193,13 +218,13 @@ export function ScanTable({
                 ))}
               </fieldset>
             </details>
-            <button type="button" onClick={download} disabled={!shown.length} className="btn-ghost disabled:opacity-50">
-              <Download className="h-4 w-4" /> CSV
+            <button type="button" onClick={download} disabled={!shown.length} aria-label="Download as CSV" className="btn-ghost disabled:opacity-50">
+              <Download className="h-4 w-4" /> <span className={cn(charts && "max-sm:hidden")}>CSV</span>
             </button>
           </div>
         </div>
       )}
-      <div className="overflow-x-auto card">
+      {charts && shown.length > 0 ? <ChartCards rows={onShow} isNew={isNew} facts={onCards.map((c) => ({ label: COLUMNS[c].label, show: COLUMNS[c].render }))} star={(symbol) => <WatchButton symbol={symbol} />} /> : <div className="overflow-x-auto card">
         <table className="data-table">
           <thead>
             <tr>
@@ -245,7 +270,7 @@ export function ScanTable({
           </tbody>
         </table>
         {!shown.length && <p className="p-6 text-sm t-muted">{rows.length ? "No stocks match these filters." : empty}</p>}
-      </div>
+      </div>}
       {shown.length > limit && (
         <button type="button" onClick={() => setLimit((l) => l + STEP)} className="btn-ghost mt-3">
           Show more ({shown.length - limit} left)
