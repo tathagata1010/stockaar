@@ -75,6 +75,26 @@ assert.deepEqual([await alone.incr("d"), await alone.incr("d")], [1, 2]);
   console.log("market-wide lists passed");
 }
 
+// --- every request to another site ends at a limit. Next keeps a second copy of an answer that was
+// asked for without one, and Node 20 never lets go of it: company pages left a megabyte each.
+{
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const files = ["lib", "app"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f.replaceAll("\\", "/")}`)).filter((f) => !f.startsWith("lib/marketing/"));
+  const open: string[] = [];
+  for (const f of files) {
+    const code = readFileSync(f, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "");
+    if (/^\s*"use client"/.test(code)) continue;
+    for (const m of code.matchAll(/(?<![\w.])fetch\(\s*[`"'\w]/g)) {
+      let depth = 0, end = m.index!;
+      for (let i = m.index! + 5; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) { end = i; break; } }
+      const call = code.slice(m.index!, end);
+      if (!/signal/.test(call) && !/^fetch\(\s*[`"']\//.test(call)) open.push(`${f}: ${call.slice(0, 70).replace(/\s+/g, " ")}`);
+    }
+  }
+  assert.deepEqual(open, [], "requests without a time limit");
+  console.log("time limits on outside requests passed");
+}
+
 // --- prices read after the last close stay current until the market opens again
 const { isMarketOpen, marketDay, sinceLastClose } = await import("../lib/constants");
 const ist = (s: string) => Date.parse(`${s}+05:30`);

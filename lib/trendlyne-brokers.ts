@@ -55,6 +55,7 @@ export async function fetchBrokerReports(
       },
       redirect: "follow",
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) {
       if (res.status === 404) {

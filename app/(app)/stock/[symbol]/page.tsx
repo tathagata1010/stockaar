@@ -104,7 +104,7 @@ export async function generateMetadata(props: { params: Promise<{ symbol: string
   const known = meta.name === symbol ? symbol : `${meta.name} (${symbol})`;
   const title = `${known} Share Price, Results and Owners`;
   const description = `${known} share price on ${meta.exchange}, with its results, earnings calls in short, who owns it, and what stands out about it, in plain words. Free, no login.`;
-  const url = `/stock/${symbol}`;
+  const url = `/stock/${encodeURIComponent(symbol)}`;
   return preview({
     title,
     description,

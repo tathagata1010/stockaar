@@ -40,6 +40,7 @@ export async function getNseCookie(forceRefresh = false): Promise<string | null>
     const res = await fetch("https://www.nseindia.com/", {
       headers: { "User-Agent": NSE_UA, Accept: "text/html,*/*" },
       redirect: "manual",
+      signal: AbortSignal.timeout(8_000),
     });
     const setCookies = res.headers.getSetCookie?.() ?? [];
     const cookie = setCookies
@@ -108,6 +109,7 @@ async function fetchFromNse(symbol: string, refreshedCookie = false): Promise<Sh
         Referer: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
       },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(8_000),
     });
     // Cookie expired mid-request — retry once with a fresh one.
     if ((res.status === 401 || res.status === 403) && !refreshedCookie) {

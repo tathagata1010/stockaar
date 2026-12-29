@@ -47,6 +47,7 @@ export async function sendEmail({ to, subject, html, text, replyTo }: SendArgs):
       text,
       reply_to: replyTo || process.env.EMAIL_REPLY_TO || undefined,
     }),
+    signal: AbortSignal.timeout(20_000),
   });
 
   if (!res.ok) {

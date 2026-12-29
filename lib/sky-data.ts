@@ -18,7 +18,7 @@ const WAIT_MS = 4_000;
 async function getPoints(): Promise<{ t: number; p: number }[] | null> {
   // Prices run late, so the last of the day arrive after the close. Later than that, nothing is new until morning.
   const moving = isMarketOpen() || isMarketOpen(new Date(Date.now() - 40 * 60_000));
-  const res = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d", { headers: { "User-Agent": "Mozilla/5.0 (compatible; StocksbrewBot/1.0)", Accept: "application/json" }, next: { revalidate: moving ? 60 : 1800 } });
+  const res = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=5m&range=1d", { headers: { "User-Agent": "Mozilla/5.0 (compatible; StocksbrewBot/1.0)", Accept: "application/json" }, next: { revalidate: moving ? 60 : 1800 }, signal: AbortSignal.timeout(6_000) });
   if (!res.ok) return null;
   const r = (await res.json())?.chart?.result?.[0], close: (number | null)[] = r?.indicators?.quote?.[0]?.close ?? [];
   return ((r?.timestamp ?? []) as number[]).flatMap((t, i) => (typeof close[i] === "number" ? [{ t: t * 1000, p: Math.round(close[i]! * 100) / 100 }] : []));

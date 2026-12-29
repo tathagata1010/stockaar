@@ -206,6 +206,7 @@ async function fetchQuarterBreakdown(xbrlUrl: string): Promise<ShareholdingBreak
     const res = await fetch(xbrlUrl, {
       headers: { "User-Agent": NSE_UA, Accept: "application/xml, text/xml, */*" },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) {
       console.warn("[xbrl-shp] HTTP " + res.status + " for " + xbrlUrl);
@@ -237,6 +238,7 @@ async function listFilings(symbol: string): Promise<{ xbrlUrl: string; asOnDate:
         Referer: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
       },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) return [];
     const data = await res.json();

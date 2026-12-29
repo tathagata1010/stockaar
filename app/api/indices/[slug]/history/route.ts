@@ -48,6 +48,7 @@ export async function GET(request: Request, props: { params: Promise<{ slug: str
         Accept: "application/json",
       },
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return NextResponse.json({ error: `Yahoo ${res.status}` }, { status: 502 });
     const data = await res.json();

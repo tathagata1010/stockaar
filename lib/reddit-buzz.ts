@@ -64,6 +64,7 @@ async function fetchSubreddit(sub: string): Promise<RawPost[]> {
     const res = await fetch(url, {
       headers: { "User-Agent": UA, Accept: "application/json" },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) return [];
     const data = await res.json();

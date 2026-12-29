@@ -102,7 +102,7 @@ export async function getCookieHeader(): Promise<string> {
   try {
     const r = await fetch(
       "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
-      { headers: NSE_HEADERS, cache: "no-store" },
+      { headers: NSE_HEADERS, cache: "no-store", signal: AbortSignal.timeout(15_000) },
     );
     const raw = r.headers.get("set-cookie") ?? "";
     return raw
@@ -132,6 +132,7 @@ export async function fetchNseFilings({
     const res = await fetch(url, {
       headers: { ...NSE_HEADERS, Cookie: cookie },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       console.warn(`[nse-ann] ${res.status}`);

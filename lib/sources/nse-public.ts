@@ -25,6 +25,7 @@ async function warmCookies(): Promise<string | null> {
   const warmup = await fetch(`${NSE_BASE}/get-quotes/equity?symbol=RELIANCE`, {
     headers: NSE_HEADERS,
     cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
   }).catch(() => null);
   if (!warmup) return null;
   const setCookie = warmup.headers.get("set-cookie") ?? "";
@@ -68,6 +69,7 @@ async function fetchNseQuoteRaw(symbol: string, cookie: string): Promise<NseQuot
   const res = await fetch(url, {
     headers: { ...NSE_HEADERS, Cookie: cookie },
     cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
   }).catch(() => null);
   if (!res || !res.ok) return null;
   try {

@@ -128,6 +128,7 @@ async function fetchFromNSE(): Promise<Ipo[] | null> {
     const warmup = await fetch("https://www.nseindia.com/market-data/all-upcoming-issues-ipo", {
       headers: NSE_HEADERS,
       cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
     });
     const cookies = warmup.headers.get("set-cookie") ?? "";
     const cookieHeader = cookies
@@ -144,6 +145,7 @@ async function fetchFromNSE(): Promise<Ipo[] | null> {
           Cookie: cookieHeader,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
       },
     );
     if (!res.ok) {
