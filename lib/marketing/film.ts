@@ -71,7 +71,7 @@ export async function openStage(browser: import("playwright").Browser, tl: Timel
 }
 
 export type FilmJob = {
-  shots: Shot[]; takes: Takes; voice: string; date: string; site: string; outDir: string; name: string;
+  shots: Shot[]; takes: Takes; date: string; site: string; outDir: string; name: string;
   /** The small print under the disclaimer: where the figures on this shot come from. */
   fine?: (show: Shot["show"]) => string;
   log?: (m: string) => void;
@@ -92,7 +92,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
   const { shots, notes } = fit(job.shots, job.takes);
-  const spoken = speak(shots.map((s) => parseSay(s.say).text), { voice: job.voice, dir: tmp, log });
+  const spoken = speak(shots.map((s) => parseSay(s.say).text), { dir: tmp, log });
   const tl = layOut(shots, spoken, seedOf(`${job.date}${job.name}`), (take, name) => job.takes.pages[take]?.typing[name]?.frames.length ?? 0);
   const wav = path.join(tmp, "sound.wav");
   const voice = mixDown({ seconds: tl.seconds, voice: tl.scenes.map((s, i) => ({ wav: spoken[i].wav, at: s.voiceAt })), music: tl.music, cues: tl.cues, file: wav });

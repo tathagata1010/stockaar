@@ -11,7 +11,6 @@
 // Flags: --post, --force (ignore the trading-day check), --no-ai, --no-video, --fresh
 //        (rebuild the bundle), --channels telegram,bluesky, --today YYYY-MM-DD, --out <folder>.
 // --topic YESBANK (or MARKET) makes the short about that, if it is in today's news.
-// --voice hm_omega makes it with that voice (the names are in lib/marketing/voice.ts).
 // --keep-run adds to this-run/ instead of clearing it. Exit code 3: the data was not there
 // yet, try again later (scripts/marketing/due.mjs does).
 // Instagram needs public media addresses: set MARKETING_PAGES_DIR (a clone of the
@@ -39,8 +38,8 @@ const { makeFeature } = await import("../../lib/marketing/demo");
 const { makeFilm } = await import("../../lib/marketing/film");
 const { photograph } = await import("../../lib/marketing/takes");
 const { planToday } = await import("../../lib/marketing/today");
-const { choose, learn, OPTIONS, readResults, resultsTable } = await import("../../lib/marketing/results");
-const { BRAND } = await import("../../lib/marketing/brand");
+const { learn, readResults, resultsTable } = await import("../../lib/marketing/results");
+const { BRAND, VOICE } = await import("../../lib/marketing/brand");
 const { OFFERINGS, offeringFor } = await import("../../lib/marketing/offerings");
 const { renderCard } = await import("../../lib/marketing/card");
 const { gatherInputs, sessionDates } = await import("../../lib/marketing/gather");
@@ -273,7 +272,7 @@ async function main() {
       const f = await make();
       cover = f.cover;
       bundle.notes.push(...f.notes);
-      log(`made a ${f.seconds}-second video, ${f.voice ? `voice ${p.traits?.voice}` : "no voice"}${f.mp4 ? "" : " (stills only)"}`);
+      log(`made a ${f.seconds}-second video, ${f.voice ? `${VOICE} speaks` : "no voice"}${f.mp4 ? "" : " (stills only)"}`);
       if (!f.voice) {
         bundle.notes.push("the video has no voice, so it is not posted");
         // Under another name, so a later run that posts does not pick it up.
@@ -287,9 +286,9 @@ async function main() {
   };
   if (slot === "midday" && !flag("no-video")) {
     for (const p of posts) {
-      p.traits = { ...p.traits, voice: value("voice") ?? p.traits?.voice ?? choose("voice", OPTIONS.voice, learn(memory.sent), bundle.date) };
+      p.traits = { ...p.traits, voice: VOICE };
       try {
-        await film(p, `feature-${feature.id}`, () => makeFeature(feature, { baseUrl: siteUrl(), site, date: bundle.date, voice: p.traits!.voice, outDir: dir, log }));
+        await film(p, `feature-${feature.id}`, () => makeFeature(feature, { baseUrl: siteUrl(), site, date: bundle.date, outDir: dir, log }));
       } catch (e) {
         bundle.notes.push(`no video today: ${(e as Error).message}`);
       }
@@ -299,11 +298,11 @@ async function main() {
     if (!bundle.film) throw new Error("the saved posts have no video plan");
     const { plan } = bundle.film;
     const [p] = posts;
-    p.traits = { ...p.traits, voice: value("voice") ?? bundle.film.voice };
+    p.traits = { ...p.traits, voice: VOICE };
     await film(p, "short", async () => {
       const takes = await photograph(plan.tour, { baseUrl: siteUrl() });
       return makeFilm({
-        shots: plan.shots, takes, voice: p.traits!.voice, date: plan.date, site, outDir: dir, name: "short", log,
+        shots: plan.shots, takes, date: plan.date, site, outDir: dir, name: "short", log,
         fine: (show) => (show === "phone" ? `Screens of ${site}` : `Prices of ${shortDay(plan.date)}, from the exchange`),
       });
     });

@@ -3,8 +3,6 @@
 // and choices that did better are made more often. Little data moves the choice little:
 // with a new account the first weeks are mostly trying things out.
 import { bufferCounts, usesBuffer } from "./buffer";
-import { VOICES } from "./voice";
-import { HOOKS } from "./short";
 import type { AutoChannel } from "./types";
 
 export type Counts = { views?: number; likes?: number; comments?: number; shares?: number; saves?: number };
@@ -146,4 +144,3 @@ export function resultsTable(learned: Learned): string[] {
   return rows.length ? ["", "### What is working", "", "0 is a usual post on that network; +1 would be twice as good.", "", "| Choice | Option | Posts | Score |", "| --- | --- | --- | --- |", ...rows] : [];
 }
 
-export const OPTIONS = { hook: HOOKS, voice: VOICES };
