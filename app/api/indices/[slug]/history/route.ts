@@ -62,13 +62,16 @@ export async function GET(request: Request, props: { params: Promise<{ slug: str
     const points = ts
       .map((t, i) => ({ t: t * 1000, p: close[i] }))
       .filter((p): p is { t: number; p: number } => typeof p.p === "number");
+    // The last point is the source's quote of the moment, which can lack the closing trades (see closingLevel).
+    const quote = await getIndex(idx.name, idx.yahooSymbol).catch(() => null);
+    if (quote?.closed && !isMarketOpen() && points.length) points[points.length - 1].p = quote.lastPrice;
 
     return NextResponse.json({
       data: {
         range: rangeKey,
         points,
         // For one day the line to beat is yesterday's close, which only the quote states reliably.
-        previousClose: rangeKey === "1d" ? (await getIndex(idx.name, idx.yahooSymbol))?.previousClose ?? null : meta?.chartPreviousClose ?? null,
+        previousClose: rangeKey === "1d" ? quote?.previousClose ?? null : meta?.chartPreviousClose ?? null,
       },
     });
   } catch (e) {
