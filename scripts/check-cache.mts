@@ -121,12 +121,20 @@ for (const [at, now, want] of cases) assert.equal(sinceLastClose(ist(at), ist(no
 
 // --- on 29 December 2026 the source went back and forth between the Sensex close and the price before the closing trades
 const { isFinal } = await import("../lib/pulse");
-const { closingLevel } = await import("../lib/market");
+const { closingLevel, bestOf } = await import("../lib/market");
 const day = [{ at: 920, p: 81894.1 }, { at: 925, p: 81906.21875 }], early = [...day, { at: 930, p: 81906.21875 }], whole = [...day, { at: 930, p: 82181.9765625 }];
 for (const bars of [day, early, whole]) assert.equal(closingLevel(82181.98, bars), 82181.98, "the closing figure is known whatever the last bar says");
 assert.equal(closingLevel(81906.22, whole), 82181.98, "the early price is put right by a bar that has the closing trades");
 for (const bars of [day, early]) assert.equal(closingLevel(81906.22, bars), null, "the early price is never taken for the close");
 assert.equal(closingLevel(82181.98, []), null, "with nothing to compare, nobody knows");
+{
+  const q = (lastPrice: number, closed?: boolean, yahooSymbol = "^BSESN") => ({ name: "Sensex", yahooSymbol, lastPrice, closed }) as unknown as Parameters<typeof bestOf>[0];
+  const at = (s: string) => Date.parse(`${s}:00+05:30`), kept = { quote: q(82181.98, true), builtAt: at("2026-12-29T18:00") }, night = at("2026-12-29T21:50");
+  assert.equal(bestOf(q(81906.22), kept, night).lastPrice, 82181.98, "an early price never replaces the closing figure");
+  assert.equal(bestOf(q(82181.98, true), { quote: q(1, true), builtAt: kept.builtAt }, night).lastPrice, 82181.98, "a fresh closing figure is taken");
+  assert.equal(bestOf(q(83000), kept, at("2026-12-30T16:00")).lastPrice, 83000, "yesterday's close does not stand in for today's");
+  assert.equal(bestOf(q(62849.75, undefined, "^NSEBANK"), kept, night).lastPrice, 62849.75, "one index is not another");
+}
 const shut = [{ closed: true }, { closed: true }, { closed: true }];
 assert(isFinal(shut, ist("2026-12-29T16:37")) && isFinal(shut, ist("2026-12-30T08:00")), "closing figures are in");
 assert(!isFinal(shut, ist("2026-12-29T16:20")), "the closing trades may still be arriving");

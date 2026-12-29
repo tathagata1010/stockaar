@@ -47,8 +47,9 @@ const LIMIT_MS = 20_000;
 
 type IndexEnvelope = { quote: IndexQuote; builtAt: number };
 const indexInflight = new Map<string, Promise<IndexQuote | null>>();
-// v2: day changes now come from Yahoo's own figure (see readIndexQuote).
-const indexKey = (yahooSymbol: string) => `index:v2:${yahooSymbol}`;
+// v3: closing figures are marked as such. Older copies of this code (a marketing run from an old branch, a preview
+// site) share the store and know no such mark, so they must not write here. Raise the number when the meaning changes.
+const indexKey = (yahooSymbol: string) => `index:v3:${yahooSymbol}`;
 
 /**
  * The day's change is taken as Yahoo states it. Its "previous close" cannot be used: when
@@ -106,6 +107,10 @@ export const isSettled = (at: number, now = Date.now()) => sinceLastClose(at - 4
 /** Once every index has its closing figure, that is what everybody gets until the market opens. */
 const settled = (e: IndexEnvelope | null): e is IndexEnvelope => !!e?.quote?.closed && isSettled(e.builtAt);
 
+/** Later in the evening the source has only the early price. A closing figure seen since the close stands against that. */
+export const bestOf = (now: IndexQuote, kept: IndexEnvelope | null | undefined, at = Date.now()): IndexQuote =>
+  !now.closed && kept?.quote?.closed && kept.quote.yahooSymbol === now.yahooSymbol && sinceLastClose(kept.builtAt, at) ? kept.quote : now;
+
 let allIndices: Promise<IndexQuote[]> | null = null;
 /** One request covers every index, so asking for one refreshes them all. */
 async function fetchIndices(save = true): Promise<IndexQuote[]> {
@@ -119,7 +124,7 @@ async function fetchIndices(save = true): Promise<IndexQuote[]> {
   if (!res?.ok) return [];
   const rows = ((await res.json().catch(() => null))?.quoteResponse?.result ?? []) as Record<string, unknown>[];
   let quotes = INDICES.flatMap((i) => { const r = rows.find((x) => x.symbol === i.yahooSymbol); const q = r && readIndexQuote(i.name, i.yahooSymbol, r); return q ? [q] : []; });
-  if (shut) quotes = (await Promise.all(quotes.map(atClose))).map((q) => (q.closed ? q : kept.find((e) => settled(e) && e.quote.yahooSymbol === q.yahooSymbol)?.quote ?? q));
+  if (shut) quotes = (await Promise.all(quotes.map(atClose))).map((q) => bestOf(q, kept.find((e) => e?.quote?.yahooSymbol === q.yahooSymbol)));
   if (save || (quotes.length && quotes.every((q) => q.closed))) await Promise.all(quotes.map((quote) => redis.set(indexKey(quote.yahooSymbol), { quote, builtAt: Date.now() } satisfies IndexEnvelope, { ex: quote.closed ? KEEP_CLOSED : INDEX_TTL }).catch(() => {})));
   return quotes;
 }
