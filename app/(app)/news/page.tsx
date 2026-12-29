@@ -32,20 +32,20 @@ export default async function NewsPage() {
   }));
 
   return (
-    <div>
+    <main>
       <div className="page-head">
         <h1 className="t-hero">News</h1>
         <p className="mt-1 text-sm t-mid">Headlines that matter to Indian markets, newest first.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
-        <main className="min-w-0">
+        <div className="min-w-0">
           <NewsFeedClient items={items} />
           <PageFooter page="news" />
-        </main>
+        </div>
         <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
           <NewsSideRail items={news} />
         </aside>
       </div>
-    </div>
+    </main>
   );
 }

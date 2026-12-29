@@ -103,8 +103,8 @@ function YearsPart({ series, fall }: { series: NonNullable<ReturnType<typeof ser
           <ul className="flex gap-1.5" style={{ height: 132 + 58 }}>{years.map((y, i) => { const tall = Math.max(2, Math.abs(y.change) * room), plus = y.change >= 0; return (
             <li key={y.year} className="relative min-w-0 flex-1 text-center">
               <span aria-hidden className={cn("col-in absolute inset-x-0 mx-auto max-w-9", plus ? "rounded-t-[4px] bg-accent" : "from-top rounded-b-[4px] bg-danger", y.soFar && "opacity-60")} style={{ height: tall, top: 18 + up * room - (plus ? tall : 0), ["--i" as string]: i }} />
-              <span className="absolute inset-x-0 text-[11px] font-medium tabular-nums" style={{ top: plus ? 18 + up * room - tall - 17 : 18 + up * room + tall + 1 }}>{Math.round(y.change)}</span>
-              <span className="absolute inset-x-0 bottom-0 text-[11px] tabular-nums t-muted">{`’${String(y.year).slice(2)}`}</span>
+              <span className="absolute inset-x-0 text-mini font-medium tabular-nums" style={{ top: plus ? 18 + up * room - tall - 17 : 18 + up * room + tall + 1 }}>{Math.round(y.change)}</span>
+              <span className="absolute inset-x-0 bottom-0 text-mini tabular-nums t-muted">{`’${String(y.year).slice(2)}`}</span>
             </li>
           ); })}</ul>
         ) : <p className="text-sm t-mid">It has not been through a whole calendar year yet.</p>}

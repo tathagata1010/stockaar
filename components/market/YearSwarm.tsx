@@ -48,7 +48,7 @@ export function YearSwarm() {
     dots[0] = near * 1.75;
     x[0] = Float32Array.from({ length: n }, (_, i) => side + SAME * step + Math.cos(i * 2.39996) * Math.sqrt(i) * near); y[0] = Float32Array.from({ length: n }, (_, i) => mid + Math.sin(i * 2.39996) * Math.sqrt(i) * near);
     const up = place.map((_, k) => levels.filter((l) => l[k] > SAME).length);
-    return { n, weeks, x, y, up, levels, r: dots.map((d) => d * 0.45), inks, zero: side + SAME * step, foot: h - foot, ticks: TICKS.filter(([pct]) => w > 460 || pct !== 50).map(([pct, label]) => ({ x: side + along(pct) * (w - side * 2), label: pct === 100 ? (w > 460 ? "Doubled or more" : "Doubled+") : label })) };
+    return { n, weeks, x, y, up, levels, r: dots.map((d) => d * 0.45), inks, zero: side + SAME * step, foot: h - foot, ticks: TICKS.filter(([pct]) => w > 460 || (pct !== 50 && (pct !== -20 || w > 340))).map(([pct, label]) => ({ x: side + along(pct) * (w - side * 2), label: pct === 100 ? (w > 460 ? "Doubled or more" : "Doubled+") : label })) };
   }, [year, size]);
 
   const film = usePlayback((p) => {
@@ -98,7 +98,7 @@ export function YearSwarm() {
         <div aria-hidden className="mt-3 flex h-2 overflow-hidden rounded-full bg-danger/80"><span ref={upBar} className="ml-auto border-l-2 border-card bg-accent" style={{ width: "50%" }} /></div>
         <div className="relative mt-3">
           <canvas ref={canvas} role="img" aria-label="Every company as a dot, placed by how far its price has moved over the year" className={cn("block h-[260px] w-full touch-pan-y sm:h-[340px]", !year && "rounded-lg shimmer")} onClick={(e) => pick(e, 18)} onPointerMove={(e) => { if (e.pointerType === "mouse" && !film.playing) pick(e, 8); }} />
-          {plan?.ticks.map((t) => <span key={t.label} aria-hidden className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap text-[11px] t-muted" style={{ left: Math.max(22, Math.min(size!.w - (size!.w > 460 ? 46 : 28), t.x)) }}>{t.label}</span>)}
+          {plan?.ticks.map((t) => <span key={t.label} aria-hidden className="absolute bottom-0 -translate-x-1/2 on-chart whitespace-nowrap t-muted" style={{ left: Math.max(22, Math.min(size!.w - (size!.w > 460 ? 46 : 28), t.x)) }}>{t.label}</span>)}
         </div>
       </div>
       <PlayBar film={film} from={year ? month(year.weeks[0]) : ""} to={year ? month(year.weeks.at(-1)!) : ""} label="Week of the year" className={cn("mt-2", !year && "invisible")} />

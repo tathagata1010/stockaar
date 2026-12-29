@@ -60,7 +60,7 @@ export function SectorRace({ race }: { race: Race }) {
       <ul ref={list} className="relative mt-2" style={{ height: rows.length * ROW }}>
         {rows.map((r, i) => (
           <li key={r.id} className={cn("absolute inset-x-0 top-0 bg-card", pick === r.id && "z-10")} style={{ transform: `translateY(${order[last][i] * ROW}px)`, height: ROW }}>
-            <button type="button" aria-pressed={pick === r.id} onClick={() => setPick(pick === r.id ? null : r.id)} className="grid h-full w-full grid-cols-[122px_minmax(0,1fr)_60px] items-center gap-2 text-left text-sm sm:grid-cols-[150px_minmax(0,1fr)_84px]">
+            <button type="button" aria-pressed={pick === r.id} onClick={() => setPick(pick === r.id ? null : r.id)} className="grid h-full w-full grid-cols-[7.625rem_minmax(0,1fr)_3.75rem] items-center gap-2 text-left text-sm sm:grid-cols-[150px_minmax(0,1fr)_84px]">
               <span className={cn("truncate", (pick === r.id || r.all) && "font-semibold")}>{r.name}</span>
               <span aria-hidden className="h-5 overflow-hidden rounded bg-bg-2"><span data-bar className={cn("block h-full origin-left rounded", pick === r.id ? "bg-mark" : r.all ? "bg-brand" : "bg-d1")} style={{ transform: `scaleX(${r.v[last] / won.v[last]})` }} /></span>
               <span data-sum className="text-right font-medium tabular-nums">{rupees(r.v[last])}</span>

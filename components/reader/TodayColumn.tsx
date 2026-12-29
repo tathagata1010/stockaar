@@ -26,7 +26,7 @@ export async function TodayColumn({ excludeUrl }: { excludeUrl?: string }) {
                 <div className="line-clamp-3 text-[13px] font-medium leading-snug text-fg/90 group-hover:text-fg">
                   {n.title}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
+                <div className="mt-1 flex items-center gap-1.5 text-mini text-muted">
                   <span>{n.publisher}</span>
                   <span>·</span>
                   <FreshnessStamp ts={n.publishedAt} />

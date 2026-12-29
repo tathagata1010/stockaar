@@ -56,7 +56,7 @@ export function Columns({ labels, series, unit = "crore", stacked = false, note,
       <div className={cn("relative mt-3 pl-10", tall ? "h-56" : "h-44")}>
         {ticks.map((t) => (
           <span key={t} aria-hidden className={cn("absolute left-10 right-0 border-t", t === 0 ? "border-border-strong" : "border-hairline")} style={{ bottom: `${y(t)}%` }}>
-            <span className="absolute -left-10 -top-2 w-8 text-right text-[11px] leading-4 tabular-nums t-muted">{short(t, unit)}</span>
+            <span className="absolute -left-10 -top-2 w-8 text-right text-mini leading-4 tabular-nums t-muted">{short(t, unit)}</span>
           </span>
         ))}
         <div className="relative flex h-full">
@@ -91,7 +91,7 @@ export function Columns({ labels, series, unit = "crore", stacked = false, note,
           })}
         </div>
       </div>
-      <div aria-hidden className="mt-2 flex pl-10">{labels.map((l, i) => <span key={l} className={cn("flex min-w-0 flex-1 justify-center whitespace-nowrap text-[11px]", i === on ? "font-semibold" : "t-muted", labels.length > 6 && (on - i) % 2 !== 0 && "max-sm:invisible")}>{l}</span>)}</div>
+      <div aria-hidden className="mt-2 flex pl-10">{labels.map((l, i) => <span key={l} className={cn("flex min-w-0 flex-1 justify-center whitespace-nowrap text-mini", i === on ? "font-semibold" : "t-muted", labels.length > 6 && (on - i) % 2 !== 0 && "max-sm:invisible")}>{l}</span>)}</div>
       {note && <p className="mt-2 t-caption">{note}</p>}
     </div>
   );

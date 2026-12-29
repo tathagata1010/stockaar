@@ -68,7 +68,7 @@ export function StepScale({ steps, current, className }: { steps: string[]; curr
   return (
     <ol className={cn("flex gap-1", className)} aria-label={`${steps[current]}, on a scale from ${steps[0]} to ${steps.at(-1)}`}>
       {steps.map((s, i) => (
-        <li key={s} className={cn("rounded px-1.5 py-0.5 text-[11px] leading-4", i === current ? "bg-brand text-brand-fg" : "bg-bg-2 t-muted")}>{s}</li>
+        <li key={s} className={cn("rounded px-1.5 py-0.5 text-mini leading-4", i === current ? "bg-brand text-brand-fg" : "bg-bg-2 t-muted")}>{s}</li>
       ))}
     </ol>
   );

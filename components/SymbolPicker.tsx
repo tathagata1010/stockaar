@@ -191,7 +191,7 @@ export function SymbolPicker({
                 <X className={isSm ? "h-3 w-3" : "h-3.5 w-3.5"} />
               </button>
             )}
-            <div className={`pointer-events-none absolute ${isSm ? "right-2" : "right-3"} top-1/2 hidden -translate-y-1/2 items-center gap-1 text-[11px] text-muted sm:flex`}>
+            <div className={`pointer-events-none absolute ${isSm ? "right-2" : "right-3"} top-1/2 hidden -translate-y-1/2 items-center gap-1 text-mini text-muted sm:flex`}>
               <kbd className="rounded border border-border bg-bg-2 px-1.5 py-0.5 font-mono">↑↓</kbd>
               <kbd className="rounded border border-border bg-bg-2 px-1.5 py-0.5 font-mono">↵</kbd>
             </div>
@@ -208,7 +208,7 @@ export function SymbolPicker({
           >
             <div className="overflow-hidden rounded-2xl border border-border-strong bg-card/95 shadow-2xl backdrop-blur-md">
               {showingRecents && (
-                <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-[11px] text-muted">
+                <div className="flex items-center gap-1.5 border-b border-border px-3 py-1.5 text-mini text-muted">
                   <Clock className="h-3 w-3" /> Recent
                 </div>
               )}
@@ -230,7 +230,7 @@ export function SymbolPicker({
                         }`}
                       >
                         <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ring-1 transition ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-mini font-bold ring-1 transition ${
                             i === active
                               ? "bg-brand text-brand-fg ring-brand/50"
                               : "bg-bg-2 text-fg/80 ring-border"
@@ -241,7 +241,7 @@ export function SymbolPicker({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold">{r.symbol}</span>
-                            <span className="rounded-full bg-bg-2 px-1.5 py-0.5 text-[11px] text-muted ring-1 ring-border">
+                            <span className="rounded-full bg-bg-2 px-1.5 py-0.5 text-mini text-muted ring-1 ring-border">
                               {r.exchange}
                             </span>
                           </div>
@@ -257,7 +257,7 @@ export function SymbolPicker({
                   ))}
                 </ul>
               )}
-              <div className="flex items-center justify-between border-t border-border bg-bg-2/40 px-3 py-1.5 text-[11px] text-muted">
+              <div className="flex items-center justify-between border-t border-border bg-bg-2/40 px-3 py-1.5 text-mini text-muted">
                 <span className="inline-flex items-center gap-1">
                   <ArrowUpDown className="h-3 w-3" /> navigate · ↵ select · esc close
                 </span>

@@ -17,7 +17,7 @@ type Props = {
 };
 
 const SIZES: Record<NonNullable<Props["size"]>, string> = {
-  xs: "text-[11px] px-1.5 py-0.5",
+  xs: "text-mini px-1.5 py-0.5",
   sm: "text-xs px-2 py-0.5",
   md: "text-xs px-2.5 py-1",
 };
@@ -95,7 +95,7 @@ export function TickerChip({ symbol, name, variant = "outline", size = "sm", cla
           <span className="mb-1.5 flex items-center justify-between px-2 pt-1">
             <span className="text-xs font-bold text-fg">{symbol}</span>
             {name && (
-              <span className="ml-2 truncate text-[11px] text-muted">{name}</span>
+              <span className="ml-2 truncate text-mini text-muted">{name}</span>
             )}
           </span>
           <span className="grid grid-cols-1 gap-0.5">

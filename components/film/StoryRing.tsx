@@ -26,7 +26,7 @@ export function StoryRing({ symbol, name, line }: { symbol: string; name: string
       </button>
       <div className="min-w-0 flex-1">
         {line}
-        <button type="button" onClick={show} onPointerDown={ready} className="mt-0.5 text-left text-sm font-medium underline-offset-4 hover:underline">Watch its story<span className="max-sm:hidden"> in under a minute</span></button>
+        <button type="button" onClick={show} onPointerDown={ready} className="hit mt-0.5 text-left text-sm font-medium underline-offset-4 hover:underline">Watch its story<span className="max-sm:hidden"> in under a minute</span></button>
       </div>
       <dialog
         ref={box} aria-label={`The story of ${name}`}

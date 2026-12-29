@@ -14,7 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen pb-[calc(4rem+var(--safe-b))] lg:pb-0" style={{ ["--app-sticky-top" as string]: "56px" }}>
       <Suspense fallback={null}><NavProgress /></Suspense>
       <Header />
-      <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+      <div id="page" tabIndex={-1} className="mx-auto max-w-[1280px] px-4 py-6 outline-none sm:px-6">
         <PageTransition>{children}</PageTransition>
       </div>
       <Footer />

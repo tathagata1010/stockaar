@@ -100,6 +100,8 @@ From the companies' own filings with NSE:
 
 ## On a phone
 
+- **Explore** (`components/shell/Explore.tsx`). The fifth place in the bar. Eight jobs by the thumb (Market, Sectors, Find, Read, Check, Funds, Plan, Learn), the tools of one above them, and a tab for the company in hand and for the tools used most.
+- **You** (`components/shell/YouPanel.tsx`). The face at the top: account, alerts, three text sizes, light or dark, and the way to install.
 - **Install card** (`components/InstallCard.tsx`, rules in `lib/install.ts`). Offered on phones after 20 seconds on the first page of a visit, or 6 on a later one, once the reader has stopped scrolling. At most once a day, then after 2 days, 4 days and weekly. Never over a menu, a search or a half-typed word, and never on the login, account, reading, story or game pages. Android installs in one tap; an iPhone gets three pictured steps; inside Instagram, Facebook, LinkedIn or X it explains how to get to the real browser. Menu always has the same offer until it is installed.
 - **Installed app** (`components/PhoneApp.tsx`, `app/manifest.ts`). Clear of the iPhone's own bars, a back button on the iPhone, a fresh page after ten minutes away, shortcuts from the icon on Android, and a page of our own when there is no internet (`public/sw.js`, which stores nothing else).
 

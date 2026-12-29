@@ -38,7 +38,7 @@ export function HoldingsEditor({ value, unresolvedRows = [], onChange }: Props) 
 
       <div className="overflow-x-auto">
         <div className="min-w-[560px]">
-          <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_40px] gap-2 border-b border-border px-2 pb-2 text-[11px] text-muted">
+          <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_40px] gap-2 border-b border-border px-2 pb-2 text-mini text-muted">
             <div>Symbol</div>
             <div className="text-right">Qty</div>
             <div className="text-right">Avg ₹</div>

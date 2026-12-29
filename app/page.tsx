@@ -17,6 +17,7 @@ import { FieldSection, FieldWaiting, TellingSection, TellingWaiting } from "@/co
 import { MarketStrip } from "@/components/home/MarketStrip";
 import { Sky, SkyWaiting } from "@/components/home/Sky";
 import { YourMoney } from "@/components/holdings/YouHold";
+import { Jobs } from "@/components/home/Jobs";
 import { ToolTiles } from "@/components/home/ToolTiles";
 import { Footer } from "@/components/Footer";
 import { NewsletterForm } from "@/components/NewsletterForm";
@@ -43,7 +44,7 @@ export default function HomePage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1280px] px-4 sm:px-6">
+      <main id="page" tabIndex={-1} className="mx-auto max-w-[1280px] px-4 outline-none sm:px-6">
         <section className="grid grid-cols-1 items-center gap-x-14 gap-y-6 pb-10 pt-5 sm:pt-8 lg:grid-cols-[1fr_1.05fr] lg:pt-10">
           <div className="min-w-0">
             <div className="for-new">
@@ -54,6 +55,7 @@ export default function HomePage() {
             <Habit />
             <div className="mt-4 max-w-xl"><AskMarket /></div>
             <div className="for-new mt-6 max-w-xl sm:mt-8"><Suspense fallback={<TellingWaiting />}><TellingSection /></Suspense></div>
+            <Jobs className="mt-5" />
             <YourMoney className="mt-5 max-w-xl" />
             <DailyRow regulars className="for-known mt-6" />
             <ForYou className="mt-5" />
@@ -77,7 +79,7 @@ export default function HomePage() {
           <h2 className="t-hero">Tools you will come back to</h2>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed t-mid">Free, with no login, and showing today&apos;s own figures.</p>
           <div className="mt-5"><Suspense fallback={<div className="h-64 rounded-lg shimmer" />}><ToolTiles /></Suspense></div>
-          <FiveSteps className="mt-4" />
+          <FiveSteps className="mt-4 max-lg:hidden" />
         </section>
 
         <section className="for-new pt-12 max-sm:hidden">

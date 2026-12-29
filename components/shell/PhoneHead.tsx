@@ -34,7 +34,7 @@ export function Whereabouts() {
   const slide = "transition-[transform,opacity] duration-200 ease-out";
   return (
     <div className="relative flex h-14 min-w-0 flex-1 items-center overflow-hidden sm:flex-none sm:overflow-visible">
-      <Link href="/dashboard" tabIndex={title ? -1 : undefined} className={cn("shrink-0", slide, title && "max-sm:-translate-y-5 max-sm:opacity-0")}><Wordmark /></Link>
+      <Link href="/dashboard" tabIndex={title ? -1 : undefined} className={cn("flex h-12 shrink-0 items-center", slide, title && "max-sm:-translate-y-5 max-sm:opacity-0")}><Wordmark /></Link>
       <button type="button" aria-hidden={!title} tabIndex={title ? undefined : -1} onClick={() => window.scrollTo({ top: 0 })} className={cn("absolute inset-0 flex items-center text-left font-semibold sm:hidden", slide, !title && "pointer-events-none translate-y-5 opacity-0")}>
         <span className="truncate">{last}</span>
       </button>

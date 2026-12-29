@@ -378,7 +378,7 @@ export function AgentPanelTabs({ contextSymbol, articleContext, seedPrompt, rela
             >
               {t.label}
               {!!t.badge && (
-                <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] tabular-nums t-mid">
+                <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-mini tabular-nums t-mid">
                   {t.badge}
                 </span>
               )}
@@ -852,7 +852,7 @@ function ProgressPanel({
           )}
         </span>
         {totalCount > 0 && (
-          <span className="rounded-full bg-surface-1 px-2 py-0.5 font-mono text-[11px] t-muted">
+          <span className="rounded-full bg-surface-1 px-2 py-0.5 font-mono text-mini t-muted">
             {doneCount}/{totalCount}
           </span>
         )}
@@ -872,7 +872,7 @@ function ProgressPanel({
               <div className="min-w-0 flex-1">
                 <div>{toolLabel(t.name)}</div>
                 {t.preview && (
-                  <div className="truncate font-mono text-[11px] t-muted">
+                  <div className="truncate font-mono text-mini t-muted">
                     {t.preview}
                   </div>
                 )}

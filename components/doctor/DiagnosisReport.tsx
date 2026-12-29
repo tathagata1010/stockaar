@@ -165,7 +165,7 @@ function SummaryCard({
   return (
     <div className="card p-4">
       <div className="flex items-center justify-between">
-        <div className="text-[11px] text-muted">{label}</div>
+        <div className="text-mini text-muted">{label}</div>
         {icon && (
           <span
             className={cn(

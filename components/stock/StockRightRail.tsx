@@ -111,7 +111,7 @@ async function ScoreAnalystCard({ symbol, exchange }: { symbol: string; exchange
 
       {totalAnalysts > 0 ? (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-muted">
+          <div className="flex items-center justify-between text-mini text-muted">
             <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {totalAnalysts} analysts</span>
             {upside != null && (
               <span className={cn("font-semibold tabular-nums", upside >= 0 ? "text-accent" : "text-danger")}>
@@ -155,11 +155,11 @@ function PillarBar({ name, score }: { name: string; score: number }) {
   const tone = score >= 35 ? "bg-d1" : "bg-warning";
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-[68px] text-[11px] text-muted">{name}</span>
+      <span className="w-[68px] text-mini text-muted">{name}</span>
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-border/60">
         <div className={cn("bar-in h-full rounded-full", tone)} style={{ width: `${score}%` }} />
       </div>
-      <span className="w-5 text-right text-[11px] font-semibold tabular-nums text-muted">{score}</span>
+      <span className="w-5 text-right text-mini font-semibold tabular-nums text-muted">{score}</span>
     </div>
   );
 }
@@ -173,7 +173,7 @@ function ConsensusBar({ buy, hold, sell }: { buy: number; hold: number; sell: nu
         {hold > 0 && <div className="bg-border-strong" style={{ width: `${(hold / total) * 100}%` }} />}
         {sell > 0 && <div className="bg-d2" style={{ width: `${(sell / total) * 100}%` }} />}
       </div>
-      <div className="flex justify-between text-[11px] tabular-nums">
+      <div className="flex justify-between text-mini tabular-nums">
         <span>Positive {buy}</span>
         <span className="text-muted">Neutral {hold}</span>
         <span>Cautious {sell}</span>
@@ -200,7 +200,7 @@ async function RangeAndActionCard({ symbol, exchange }: { symbol: string; exchan
 
   return (
     <RailCard title="Dividends and splits" icon={<Activity className="h-3.5 w-3.5" />} href="#corporate-actions">
-      <div className="flex items-center gap-1.5 text-[11px] text-muted">
+      <div className="flex items-center gap-1.5 text-mini text-muted">
         <Calendar className="h-3 w-3" />
         {upcomingDiv || upcomingSplit ? "Coming up" : "Latest dividend"}
       </div>
@@ -274,13 +274,13 @@ async function PeersCard({ symbol, sector }: { symbol: string; sector: Sector })
                   <StockLogo symbol={row.entry.symbol} sector={row.entry.sector} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-semibold text-fg">{row.entry.symbol}</div>
-                    <div className="truncate text-[11px] text-muted">{formatCompactINR(row.fundamentals?.marketCap ?? 0)}</div>
+                    <div className="truncate text-mini text-muted">{formatCompactINR(row.fundamentals?.marketCap ?? 0)}</div>
                   </div>
                   {q ? (
                     <div className="text-right">
                       <div className="text-xs font-semibold tabular-nums text-fg">{formatINR(q.lastPrice)}</div>
                       {chg != null && (
-                        <div className={cn("text-[11px] font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>
+                        <div className={cn("text-mini font-semibold tabular-nums", up ? "text-accent" : "text-danger")}>
                           {up ? "+" : ""}{chg.toFixed(2)}%
                         </div>
                       )}

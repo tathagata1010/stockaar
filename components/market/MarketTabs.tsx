@@ -26,7 +26,7 @@ export function MarketTabs({ active }: { active: MarketTab }) {
         {TABS.map(({ id, href, label, icon: Icon }) => (
           <li key={id}>
             <Link href={href} aria-current={id === active ? "page" : undefined}
-              className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors", id === active ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:border-border-strong hover:text-fg")}>
+              className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm max-sm:min-h-11 font-medium transition-colors", id === active ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:border-border-strong hover:text-fg")}>
               <Icon aria-hidden className="h-4 w-4" />{label}
             </Link>
           </li>

@@ -110,7 +110,7 @@ export default function PricingPage() {
               ₹{PLANS.pro_annual.priceAnnual?.toLocaleString("en-IN")}
             </span>
             /yr{" "}
-            <span className="chip chip-accent ml-1 align-middle text-[11px]">
+            <span className="chip chip-accent ml-1 align-middle text-mini">
               save 17%
             </span>
           </p>

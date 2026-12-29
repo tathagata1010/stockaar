@@ -211,7 +211,7 @@ export function ScanTable({
               <fieldset className="absolute right-0 z-20 mt-1 grid w-[min(22rem,90vw)] grid-cols-2 gap-x-3 card bg-card p-3 shadow-e4">
                 <legend className="sr-only">Choose columns</legend>
                 {ALL_COLUMNS.map((c) => (
-                  <label key={c} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+                  <label key={c} className="flex min-h-9 max-sm:min-h-11 cursor-pointer items-center gap-2 text-sm">
                     <input type="checkbox" checked={shownCols.includes(c)} onChange={() => toggle(c)} />
                     {COLUMNS[c].label}
                   </label>

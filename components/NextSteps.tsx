@@ -12,7 +12,10 @@ import { useDesk } from "@/components/desk/useDesk";
 import { learn, readLearnt } from "@/components/learner/store";
 import { MENU } from "@/components/nav-items";
 import { StockLogo } from "@/components/StockLogo";
-import { readRecent, type Recent } from "@/components/stock/SinceLastVisit";
+import type { JobId } from "@/components/nav-items";
+import { hasBar, openExplore } from "@/components/shell/open-sheet";
+import { inHand, takesFor } from "@/components/shell/take";
+import type { Recent } from "@/components/stock/SinceLastVisit";
 import { Faces } from "@/components/ui/Visuals";
 import { readYou } from "@/components/you/store";
 import type { DeskRow } from "@/lib/desk";
@@ -27,22 +30,13 @@ import { cn } from "@/lib/utils";
 export type StepCard = { tool: FeatureId; why: string; title?: string; href?: string; says?: string; art?: React.ReactNode; /** A word on why it is here, in place of "Not tried yet". */ mark?: string };
 
 const STAGE: Record<StageId, LucideIcon> = { market: Activity, find: Search, read: BookOpen, weigh: Scale, keep: Eye };
+/** Where Explore opens on a phone for a step. What is followed has a place of its own in the bar. */
+const JOB: Partial<Record<StageId, JobId>> = { market: "market", find: "find", read: "read", weigh: "check" };
 const hrefOf = (id: FeatureId) => FEATURES.find((f) => f.id === id)!.href;
 /** What a tool is for, as the menu says it. */
 const aboutOf = (id: FeatureId) => MENU.flatMap((g) => g.items).find((i) => i.href === hrefOf(id))?.desc ?? "A tool you use often";
 /** Tools that can stand in for one that is always passed over: not those that need a login or a company. */
 const SPARE = FEATURES.map((f) => f.id).filter((id) => !["stock", "watchlist", "alerts", "you", "today"].includes(id));
-
-/** The tools that take one company with them. */
-const TAKE: { label: string; at: string; href: (s: string) => string }[] = [
-  { label: "Its page", at: "/stock/", href: (s) => `/stock/${s}` },
-  { label: "Beside its peers", at: "", href: (s) => `/stock/${s}#peers` },
-  { label: "What the price expects", at: "/tools/priced-in", href: (s) => `/tools/priced-in?symbol=${s}` },
-  { label: "If you had invested", at: "/tools/returns", href: (s) => `/tools/returns?s=${s}` },
-  { label: "Lists it is on", at: "/scans/match", href: (s) => `/scans/match?symbol=${s}` },
-  { label: "In the news", at: "/news", href: (s) => `/news?stock=${s}` },
-  { label: "Set an alert", at: "/alerts", href: (s) => `/alerts?symbol=${s}` },
-];
 
 export function NextSteps({ page, company, cards, title = "Where to go next", className }: { page: PageId; /** The company this page is about. */ company?: Recent | null; /** Cards made for this page, in place of the usual three. */ cards?: StepCard[]; title?: string; className?: string }) {
   const path = usePathname() ?? "/", box = useRef<HTMLElement>(null);
@@ -138,14 +132,11 @@ function InHand({ company, path }: { company?: Recent | null; path: string }) {
   const [all, setAll] = useState<Recent[]>(company ? [company] : []);
   const [at, setAt] = useState(0);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search), asked = (q.get("symbol") ?? q.get("s") ?? q.get("stock") ?? "").split(",")[0].toUpperCase();
-    const seen = readRecent(), first = company ?? seen.find((r) => r.symbol === asked);
-    setAll([...(first ? [first] : []), ...seen.filter((r) => r.symbol !== first?.symbol)].slice(0, 5));
+    setAll(inHand(path, company));
     setAt(0);
   }, [company?.symbol, path]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = all[at];
   if (!now) return null;
-  const s = encodeURIComponent(now.symbol);
   return (
     <Row label={<>
       <span className="flex items-center gap-1">{all.map((r, i) => (
@@ -153,7 +144,7 @@ function InHand({ company, path }: { company?: Recent | null; path: string }) {
       ))}</span>
       <span className="max-w-52 truncate">{now.name}</span>
     </>}>
-      {TAKE.filter((t) => (t.label === "Its page" ? path !== `/stock/${now.symbol}` && path !== `/stock/${s}` : !t.at || !path.startsWith(t.at))).map((t) => <Link key={t.label} href={t.href(s)} prefetch={false} className="pill">{t.label}</Link>)}
+      {takesFor(now.symbol, path).map((t) => <Link key={t.label} href={t.href} prefetch={false} className="pill">{t.label}</Link>)}
     </Row>
   );
 }
@@ -171,7 +162,7 @@ export function FiveSteps({ here = null, tried: given, className }: { here?: Sta
           return (
             <li key={s.id} className="relative">
               {i > 0 && <span aria-hidden className="bar-in absolute right-[calc(50%+20px)] top-[19px] h-0.5 w-[calc(100%-40px)] bg-border" style={{ ["--i" as string]: i * 3 }} />}
-              <Link href={hrefOf(next)} prefetch={false} aria-current={on ? "step" : undefined} title={s.tools.map((t) => LOOKS[t].name).join(", ")} className="group relative flex flex-col items-center text-center">
+              <Link href={hrefOf(next)} prefetch={false} onClick={(e) => { const job = JOB[s.id]; if (job && hasBar()) { e.preventDefault(); openExplore(job); } }} aria-current={on ? "step" : undefined} title={s.tools.map((t) => LOOKS[t].name).join(", ")} className="group relative flex flex-col items-center text-center">
                 <span aria-hidden className={cn("flex h-10 w-10 items-center justify-center rounded-full border-2 bg-card", on ? "border-mark text-mark" : "border-border t-mid group-hover:border-border-strong")}><Icon className="h-[18px] w-[18px]" /></span>
                 <span className="mt-1.5 text-sm font-medium">{s.name}</span>
                 <span className="hidden text-xs t-muted sm:block">{on ? "You are here" : s.does}</span>

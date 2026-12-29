@@ -99,7 +99,7 @@ export function ResponsiveTable<T>({
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 {rest.map((c) => (
                   <div key={c.key} className="min-w-0">
-                    <dt className="text-[11px] text-muted">{c.header}</dt>
+                    <dt className="text-mini text-muted">{c.header}</dt>
                     <dd className="mt-0.5">{c.cell(row)}</dd>
                   </div>
                 ))}

@@ -74,7 +74,7 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
   return (
     <div className="mb-3 flex items-baseline justify-between">
       <h2 className="t-h2">{title}</h2>
-      {href && <Link href={href} className="text-sm t-mid underline-offset-4 hover:underline">{link}</Link>}
+      {href && <Link href={href} className="hit text-sm t-mid underline-offset-4 hover:underline">{link}</Link>}
     </div>
   );
 }

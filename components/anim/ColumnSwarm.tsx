@@ -34,7 +34,7 @@ export function ColumnSwarm({ columns, rows, hash = "", hint = "Each dot is a co
               {at.map((c, k) => (
                 <span key={k} className="pointer-events-none contents">
                   {near && <span className="arrive absolute w-12 text-center text-sm font-medium tabular-nums" style={{ left: c.x - 24, top: c.top - 24, animationDelay: "1500ms" }}>{counts[k]}</span>}
-                  <span className="absolute text-center text-[11px] leading-tight t-muted" style={{ left: c.x - c.wide / 2 + 2, width: c.wide - 4, top: h - 36 }}>{columns[k].label}</span>
+                  <span className="absolute on-chart text-center leading-tight t-muted" style={{ left: c.x - c.wide / 2 + 2, width: c.wide - 4, top: h - 36 }}>{columns[k].label}</span>
                 </span>
               ))}
               {picked !== null && dots[picked] && <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-mark" style={{ left: dots[picked].x, top: dots[picked].y }} />}

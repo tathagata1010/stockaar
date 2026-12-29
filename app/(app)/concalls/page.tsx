@@ -86,7 +86,7 @@ async function List({ params }: { params: Record<string, string> }) {
               <div className="flex items-start gap-3">
                 <StockLogo symbol={c.symbol} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <Link prefetch={false} href={`/stock/${encodeURIComponent(c.symbol)}#outlook`} className="block truncate font-semibold hover:underline">{c.name}</Link>
+                  <Link prefetch={false} href={`/stock/${encodeURIComponent(c.symbol)}#outlook`} className="block truncate font-semibold hover:underline max-sm:-my-2 max-sm:py-2">{c.name}</Link>
                   <span className="t-caption">{day(c.call.at)} · {c.call.kind === "call" ? "Call" : "Presentation"} · {c.sector}</span>
                 </div>
                 {quality && <span className="chip shrink-0">Results: {quality.toLowerCase()}</span>}
