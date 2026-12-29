@@ -92,6 +92,18 @@ assert.deepEqual([await alone.incr("d"), await alone.incr("d")], [1, 2]);
     }
   }
   assert.deepEqual(open, [], "requests without a time limit");
+  // The database and the cache make their own requests, so their clients are given the limit.
+  for (const f of ["lib/supabase/service.ts", "lib/supabase/server.ts", "lib/supabase/middleware.ts", "lib/auth/prove.ts"]) assert.match(readFileSync(f, "utf8"), /global: limited/, `${f} waits without a limit`);
+  const { createServer } = await import("node:http"), { Redis } = await import("@upstash/redis"), { createClient } = await import("@supabase/supabase-js"), { withLimit } = await import("../lib/supabase/limited");
+  (globalThis as { WebSocket?: unknown }).WebSocket ??= class {}; // Next has one, plain Node 20 has not
+  const silent = createServer(() => {}).listen(0);
+  await new Promise((r) => silent.once("listening", r));
+  const url = `http://127.0.0.1:${(silent.address() as { port: number }).port}`;
+  const answer = await createClient(url, "key", { auth: { persistSession: false }, global: { fetch: withLimit(50) } }).from("t").select("*");
+  assert(answer.error, "a database that does not answer is an error, not a wait");
+  await assert.rejects(new Redis({ url, token: "t", retry: { retries: 1, backoff: () => 5 }, signal: () => AbortSignal.timeout(50) }).get("k"), { name: "TimeoutError" });
+  assert.match(readFileSync("lib/redis.ts", "utf8"), /signal: \(\) => AbortSignal\.timeout\(NO_ANSWER_MS\)/, "the cache waits without a limit");
+  silent.closeAllConnections(); silent.close();
   console.log("time limits on outside requests passed");
 }
 

@@ -148,6 +148,8 @@ const QUOTA_PAUSE_MS = 10 * 60_000;
 // A key that is not there is remembered for this long, so a page asking for the same
 // missing key many times (the Yahoo crumb was asked 14 times per page) asks Upstash once.
 const MISS_CACHE_SEC = 30;
+// A read that got no answer held up every page that wanted the same key.
+const NO_ANSWER_MS = 8_000;
 const COUNTER_TTL_SEC = 26 * 60 * 60;
 
 /** `offline`: there is no Redis behind it, so memory answers everything and limits are still counted. */
@@ -285,5 +287,5 @@ const away = process.env.NODE_ENV === "development" && process.env.REDIS_IN_DEV 
 
 export const redis: Redis =
   url && token && !away
-    ? makeResilientRedis(new Redis({ url, token, cache: "no-store", retry: { retries: 1, backoff: () => 200 } }))
+    ? makeResilientRedis(new Redis({ url, token, cache: "no-store", retry: { retries: 1, backoff: () => 200 }, signal: () => AbortSignal.timeout(NO_ANSWER_MS) }))
     : makeResilientRedis(noopRedis, true);
