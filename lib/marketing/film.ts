@@ -98,47 +98,53 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
   const voice = mixDown({ seconds: tl.seconds, voice: tl.scenes.map((s, i) => ({ wav: spoken[i].wav, at: s.voiceAt })), music: tl.music, cues: tl.cues, file: wav });
   const seconds = Math.round(tl.seconds * 10) / 10;
   const opening = tl.scenes[0], cover = Math.round((opening.at + Math.min(opening.until - 0.25, (opening.words.at(-1)?.end ?? 1) + 0.05)) * 1000);
-  const browser = await chromium.launch();
-  let stop: () => unknown = () => {};
-  try {
-    const stage = () => within(100, openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") }));
-    const open = () => stage().catch((e: Error) => { log(`the first try at drawing failed (${e.message}), once more`); return stage(); });
-    const shoot = (p: Page, t: number) => within(60, p.evaluate((x) => (window as unknown as { seek: (t: number) => void }).seek(x), t).then(() => p.screenshot({ type: "jpeg", quality: 93 })));
-    const stills: string[] = [];
-    const first = await open();
-    for (const [i, s] of tl.scenes.entries()) {
-      const file = path.join(job.outDir, `${job.name}-${i + 1}-${s.show}.jpg`);
-      fs.writeFileSync(file, await shoot(first, s.at + (s.until - s.at) * 0.8));
-      stills.push(file);
-    }
-    if (!hasFfmpeg()) {
-      log("ffmpeg not found: saved stills only (the GitHub workflow has ffmpeg and makes the video)");
-      return { mp4: null, stills, seconds, voice, cover, notes };
-    }
+  const draw = async (): Promise<Film> => {
+    const browser = await chromium.launch();
+    let stop: () => unknown = () => {};
+    try {
+      const open = () => within(100, openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") }));
+      const shoot = (p: Page, t: number) => within(60, p.evaluate((x) => (window as unknown as { seek: (t: number) => void }).seek(x), t).then(() => p.screenshot({ type: "jpeg", quality: 93 })));
+      const stills: string[] = [];
+      const first = await open();
+      for (const [i, s] of tl.scenes.entries()) {
+        const file = path.join(job.outDir, `${job.name}-${i + 1}-${s.show}.jpg`);
+        fs.writeFileSync(file, await shoot(first, s.at + (s.until - s.at) * 0.8));
+        stills.push(file);
+      }
+      if (!hasFfmpeg()) {
+        log("ffmpeg not found: saved stills only (the GitHub workflow has ffmpeg and makes the video)");
+        return { mp4: null, stills, seconds, voice, cover, notes };
+      }
 
-    const mp4 = path.join(job.outDir, `${job.name}.mp4`);
-    // The frames are JPEG (full range); phones expect video range, or every colour turns harsher.
-    const colour = ["-vf", "scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"];
-    const ff = spawn(ffmpegBin(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100", "-map", "0:v", "-map", "1:a", "-t", String(tl.seconds), "-c:v", "libx264", "-preset", "medium", "-crf", "19", ...colour, "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", mp4], { stdio: ["pipe", "ignore", "pipe"] });
-    stop = () => ff.kill();
-    let said = "";
-    ff.stderr.on("data", (d) => (said += d));
-    // ffmpeg stopping early is reported through its exit code below, not as a broken pipe.
-    ff.stdin.on("error", () => {});
-    const closed = once(ff, "close");
-    const pages = [first, await open(), await open(), await open()];
-    const frames = Math.round(tl.seconds * FPS);
-    for (let f = 0; f < frames && ff.exitCode === null; f += pages.length) {
-      const batch = await Promise.all(pages.slice(0, Math.min(pages.length, frames - f)).map((p, k) => shoot(p, (f + k) / FPS)));
-      for (const b of batch) if (!ff.stdin.write(b)) await Promise.race([once(ff.stdin, "drain"), closed]);
+      const mp4 = path.join(job.outDir, `${job.name}.mp4`);
+      // The frames are JPEG (full range); phones expect video range, or every colour turns harsher.
+      const colour = ["-vf", "scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"];
+      const ff = spawn(ffmpegBin(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100", "-map", "0:v", "-map", "1:a", "-t", String(tl.seconds), "-c:v", "libx264", "-preset", "medium", "-crf", "19", ...colour, "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", mp4], { stdio: ["pipe", "ignore", "pipe"] });
+      stop = () => ff.kill();
+      let said = "";
+      ff.stderr.on("data", (d) => (said += d));
+      // ffmpeg stopping early is reported through its exit code below, not as a broken pipe.
+      ff.stdin.on("error", () => {});
+      const closed = once(ff, "close");
+      const pages = [first, await open(), await open(), await open()];
+      const frames = Math.round(tl.seconds * FPS);
+      for (let f = 0; f < frames && ff.exitCode === null; f += pages.length) {
+        const batch = await Promise.all(pages.slice(0, Math.min(pages.length, frames - f)).map((p, k) => shoot(p, (f + k) / FPS)));
+        for (const b of batch) if (!ff.stdin.write(b)) await Promise.race([once(ff.stdin, "drain"), closed]);
+      }
+      ff.stdin.end();
+      const [code] = await closed;
+      if (code !== 0) throw new Error(`ffmpeg: ${said.trim().split("\n").pop() ?? `exit ${code}`}`);
+      return { mp4, stills, seconds, voice, cover, notes };
+    } finally {
+      stop();
+      await browser.close().catch(() => {});
     }
-    ff.stdin.end();
-    const [code] = await closed;
-    if (code !== 0) throw new Error(`ffmpeg: ${said.trim().split("\n").pop() ?? `exit ${code}`}`);
-    return { mp4, stills, seconds, voice, cover, notes };
+  };
+  try {
+    // A second try gets a new browser: the first one may have crashed.
+    return await draw().catch((e: Error) => { log(`the first try at drawing failed (${e.message.split("\n")[0]}), once more`); return draw(); });
   } finally {
-    stop();
-    await browser.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
