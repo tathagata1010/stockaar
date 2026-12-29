@@ -6,6 +6,7 @@ import { APP_NAME } from "@/lib/constants";
 const COMPANY: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/ideas", label: "Ideas and votes" },
   { href: "/contact", label: "Contact" },
   { href: "/stocks", label: "All stocks A to Z" },
   { href: "/pictures", label: "Pictures to post" },

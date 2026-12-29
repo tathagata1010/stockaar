@@ -6,6 +6,8 @@
 export const APP_NAME = "Bazaardots" as const;
 /** Public contact inbox. Override once a domain mailbox exists. */
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "stockaarin@gmail.com";
+/** A place to follow the site from, such as a WhatsApp channel. Shown on the ideas page once it exists. */
+export const COMMUNITY_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_COMMUNITY_URL ?? "") ? process.env.NEXT_PUBLIC_COMMUNITY_URL! : "";
 /** Grievance officer's name, shown on the privacy and contact pages when set. */
 export const GRIEVANCE_OFFICER = process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || "";
 export const APP_TAGLINE = "Stock research that shows its working" as const;

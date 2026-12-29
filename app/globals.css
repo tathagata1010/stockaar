@@ -190,6 +190,8 @@ html:has([data-way]), html:has(dialog[open]) { overscroll-behavior-x: none; }
 .arc-in { animation-name: draw-arc; animation-duration: 900ms; }
 .tile-in { animation-name: draw-tile; animation-duration: 420ms; }
 .num-in { animation-name: draw-num; animation-duration: 420ms; }
+/* A vote dropping in beside the others (components/community/IdeaList.tsx). */
+.vote-dot { background: rgb(var(--mark)); animation: draw-dot 320ms var(--ease-out); }
 svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 @keyframes draw-x { from { transform: scaleX(0); } }
 @keyframes draw-y { from { transform: scaleY(0); } }
@@ -431,7 +433,7 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
   .sky .kite, .sky .sky-stars > span, .sky .sky-clouds svg { animation: none !important; }
   .sky .sky-again { display: none; }
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }

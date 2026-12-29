@@ -121,7 +121,12 @@ only(/SERVICE_ROLE_KEY/, [
   "app/api/newsletter/subscribe/route.ts", "app/api/newsletter/unsubscribe/route.ts", // people without an account; the table is closed to all but this key
   "app/api/guidance/nudge/route.ts", "lib/guidance/index.ts", "lib/ipo-calendar.ts", // company data, nothing personal
 ], "the key that skips every row rule is used in these files only. Think twice before adding one");
-only(/getServiceClient/, ["lib/supabase/service.ts", "lib/news.ts", "lib/news/crawler.ts", "lib/news/stored.ts"], "shared news only");
+only(/getServiceClient/, [
+  "lib/supabase/service.ts",
+  "lib/news.ts", "lib/news/crawler.ts", "lib/news/stored.ts", // shared news
+  "lib/ideas-store.ts", // messages and votes from people without an account; both tables are closed to all but this key
+], "shared news, and what people send us");
+only(/ideas-store/, ["app/(marketing)/ideas/page.tsx", "app/api/feedback/route.ts", "app/api/ideas/route.ts"], "messages are only ever written, and only our server counts votes");
 only(/devLogin/, ["lib/auth/dev.ts", "lib/auth/user.ts", "lib/supabase/middleware.ts", "app/api/ai/brief/route.ts", "app/api/agent/chat/route.ts"], "the login shortcut for a developer's own computer");
 assert.match(src("lib/auth/dev.ts"), /process\.env\.NODE_ENV !== "production" && !process\.env\.VERCEL;/);
 for (const f of files("app").filter((f) => f.startsWith("app/api/"))) assert(!/NODE_ENV|DEV BYPASS/.test(src(f)), `${f}: no login shortcuts of its own`);
