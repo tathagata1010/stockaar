@@ -24,7 +24,7 @@ export function HeroMetrics({ fundamentals: f, quote: q, year, roce }: { fundame
   );
   return (
     <div>
-      <dl className="grid grid-cols-[repeat(3,auto)] justify-between gap-x-3 gap-y-3 sm:grid-cols-3 sm:justify-normal sm:gap-x-4">
+      <dl className="figures grid gap-x-3 gap-y-3 sm:gap-x-4">
         {items.map(([label, value, help]) => (
           <div key={label} title={help} className="min-w-0">
             <dt className="whitespace-nowrap t-label">{label}</dt>

@@ -690,7 +690,7 @@ function ProgressPanel({
               <div className="min-w-0 flex-1">
                 <div className="text-fg">{toolLabel(t.name)}</div>
                 {t.preview && (
-                  <div className="truncate font-mono text-[11px] t-muted">
+                  <div className="truncate font-mono text-mini t-muted">
                     {t.preview}
                   </div>
                 )}

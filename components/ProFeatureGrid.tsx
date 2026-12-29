@@ -79,12 +79,12 @@ export function ProFeatureCard({
           {feature.icon}
         </div>
         {feature.proOnly && locked && (
-          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-bold text-warning">
+          <span className="rounded-full bg-warning/15 px-2 py-0.5 text-mini font-bold text-warning">
             Pro
           </span>
         )}
         {feature.proOnly && !locked && (
-          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-bold text-accent">
+          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-mini font-bold text-accent">
             Unlocked
           </span>
         )}

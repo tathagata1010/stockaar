@@ -47,7 +47,7 @@ export function HealthScoreGauge({ score, size = 160 }: Props) {
             format={(n) => Math.round(n).toString()}
             className={cn("num-display text-4xl font-bold tabular-nums", tone.text)}
           />
-          <div className="mt-0.5 text-[11px] text-muted">/ 100</div>
+          <div className="mt-0.5 text-mini text-muted">/ 100</div>
         </div>
       </div>
       <span

@@ -62,7 +62,7 @@ export const PATH: { id: StageId; name: string; does: string; tools: FeatureId[]
   { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume"] },
   { id: "find", name: "Find", does: "Find stocks and funds worth a look", tools: ["today", "you", "watch", "dots", "play", "scans", "screener", "funds", "shapes", "themes", "investors"] },
   { id: "read", name: "Read", does: "Read up on a company", tools: ["stock", "concalls", "results", "materials"] },
-  { id: "weigh", name: "Weigh", does: "Weigh it against others", tools: ["compare", "basket", "returns", "calculators"] },
+  { id: "weigh", name: "Check", does: "Check it against others", tools: ["compare", "basket", "returns", "calculators"] },
   { id: "keep", name: "Follow", does: "Keep an eye on it", tools: ["watchlist", "alerts", "doctor"] },
 ];
 /** Pages that are not a tool of their own. */

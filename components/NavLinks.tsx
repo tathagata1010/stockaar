@@ -38,12 +38,12 @@ export function NavLinks() {
           onClick={() => setOpen((o) => !o)}
           className={item(!!top && !PRIMARY.some((i) => i.href === top))}
         >
-          More <ChevronDown className={cn("h-3.5 w-3.5", open && "rotate-180")} />
+          All tools <ChevronDown className={cn("h-3.5 w-3.5", open && "rotate-180")} />
         </button>
         {open && (
-          <div className="fixed inset-x-0 top-14 z-50 mx-auto max-h-[calc(100vh-4.5rem)] max-w-[1080px] overflow-y-auto px-4">
-            <div className="grid grid-cols-3 gap-x-4 card p-4 shadow-e4">
-              {MENU.map((g) => <MenuColumn key={g.title} group={g} active={active} />)}
+          <div className="fixed inset-x-0 top-14 z-50 mx-auto max-h-[calc(100vh-4.5rem)] max-w-[1280px] overflow-y-auto px-4">
+            <div className="card grid grid-cols-4 gap-x-4 gap-y-5 p-4 shadow-e4">
+              {MENU.map((g) => <MenuColumn key={g.id} group={g} active={active} />)}
             </div>
           </div>
         )}
@@ -55,7 +55,7 @@ export function NavLinks() {
 function MenuColumn({ group: { title, tint, items }, active }: { group: NavGroup; active: string | null }) {
   return (
     <div style={{ ["--tint" as string]: `var(${tint})` }}>
-      <div className="px-2 pb-1 t-label">{title}</div>
+      <h2 className="px-2 pb-1 t-label">{title}</h2>
       <ul>
         {items.map((i) => (
           <li key={i.href}>

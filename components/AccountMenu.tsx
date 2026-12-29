@@ -41,7 +41,7 @@ export function AccountMenu({ email }: { email: string }) {
       {open && (
         <div className="absolute right-0 top-full z-40 mt-2 w-64 origin-top-right rounded-2xl border border-border-strong bg-card/95 p-2 shadow-glow backdrop-blur">
           <div className="border-b border-border px-3 py-2.5">
-            <div className="text-[11px] font-semibold text-muted">Signed in as</div>
+            <div className="text-mini font-semibold text-muted">Signed in as</div>
             <div className="mt-0.5 truncate text-sm font-medium text-fg">{email}</div>
           </div>
           <ul className="mt-1 space-y-0.5">

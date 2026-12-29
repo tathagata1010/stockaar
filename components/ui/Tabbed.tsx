@@ -22,7 +22,7 @@ export function Tabbed({ items, label, onward }: { items: TabItem[]; label: stri
   return (
     <>
       <div ref={top} role="group" aria-label={label} className="rail mb-4 scroll-mt-4">
-        {items.map((i) => <button key={i.id} type="button" className="pill" aria-pressed={active === i.id} onClick={() => go(i.id)}>{i.label}{i.count !== undefined && <span className="ml-1 opacity-70 tabular-nums">{i.count}</span>}</button>)}
+        {items.map((i) => <button key={i.id} type="button" className="pill" aria-pressed={active === i.id} onClick={() => go(i.id)}>{i.label}{i.count !== undefined && <span className="ml-1 opacity-85 tabular-nums">{i.count}</span>}</button>)}
       </div>
       {items.map((i) => <section key={i.id} id={i.id} data-panel={i.id} hidden={active !== i.id} className="scroll-mt-28">{i.content}</section>)}
       {onward && items.length > 1 && <SectionEnd sections={items.map((i) => ({ id: i.id, label: i.label }))} at={items.findIndex((i) => i.id === active)} seen={seen} go={(id) => { go(id); top.current?.scrollIntoView({ block: "start", behavior: "instant" }); }} />}

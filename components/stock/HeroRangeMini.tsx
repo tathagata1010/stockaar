@@ -58,7 +58,7 @@ export function HeroRangeMini({
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-[11px] text-muted">
+      <div className="mb-1 flex items-center justify-between text-mini text-muted">
         <span>Day Range</span>
         <span className="tabular-nums">{clamped.toFixed(0)}%</span>
       </div>
@@ -74,7 +74,7 @@ export function HeroRangeMini({
           style={{ left: `${clamped}%` }}
         />
       </div>
-      <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums text-muted">
+      <div className="mt-1 flex items-center justify-between text-mini tabular-nums text-muted">
         <span>{formatINR(dayLow)}</span>
         <span>{formatINR(dayHigh)}</span>
       </div>

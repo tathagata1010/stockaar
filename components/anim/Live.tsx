@@ -68,7 +68,7 @@ export function LiveBreadth({ up: u, down: d }: { up: number; down: number }) {
         <span className="bg-accent transition-[width] duration-700" style={{ width: `${(up / (up + down || 1)) * 100}%` }} />
         <span className="flex-1 bg-danger" />
       </div>
-      <div className="mt-1 flex justify-between text-[11px] t-muted"><span>{up} up</span><span>{down} down</span></div>
+      <div className="mt-1 flex justify-between text-mini t-muted"><span>{up} up</span><span>{down} down</span></div>
     </>
   );
 }

@@ -116,6 +116,15 @@ html, body {
   overflow-x: clip;
 }
 html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; }
+/* Larger words, chosen under "You" on a phone. Everything measured in rem grows with them. lib/look.ts. */
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="largest"] { font-size: 125%; }
+/* A phone is held further away than it is wide, so the two small sizes are a step larger there. tailwind.config.ts uses the same. */
+:root { --fs-xs: 0.75rem; --lh-xs: 1rem; --fs-sm: 0.875rem; --lh-sm: 1.25rem; --fs-mini: 0.6875rem; }
+@media (max-width: 639px) { :root { --fs-xs: 0.8125rem; --lh-xs: 1.125rem; --fs-sm: 0.9375rem; --lh-sm: 1.375rem; --fs-mini: 0.75rem; } }
+/* The first thing a keyboard or a screen reader meets on every page. */
+.skip { position: fixed; left: 0.75rem; top: 0.5rem; z-index: 100; padding: 0.625rem 1rem; border-radius: var(--r-md); background: rgb(var(--brand)); color: rgb(var(--brand-fg)); font-weight: 500; transform: translateY(-200%); }
+.skip:focus { transform: none; }
 /* Room for the bar an iPhone draws at the foot of the screen. A little less than it asks for, as its own apps do. */
 :root { --safe-b: max(0px, calc(env(safe-area-inset-bottom, 0px) - 12px)); }
 body {
@@ -139,9 +148,9 @@ textarea:focus-visible, select:focus-visible, summary:focus-visible {
 .t-h1 { font-size: 1.125rem; line-height: 1.5rem; letter-spacing: -0.01em; font-weight: 600; }
 .t-h2 { font-size: 1.125rem; line-height: 1.5rem; letter-spacing: -0.01em; font-weight: 600; }
 .t-h3 { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; }
-.t-body { font-size: 0.875rem; line-height: 1.375rem; }
-.t-label { font-size: 0.75rem; line-height: 1rem; font-weight: 500; color: rgb(var(--text-muted)); }
-.t-caption { font-size: 0.75rem; line-height: 1.125rem; color: rgb(var(--text-muted)); }
+.t-body { font-size: var(--fs-sm); line-height: 1.57; }
+.t-label { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: 500; color: rgb(var(--text-muted)); }
+.t-caption { font-size: var(--fs-xs); line-height: 1.5; color: rgb(var(--text-muted)); }
 .t-mid { color: rgb(var(--text-mid)); }
 .t-lo { color: rgb(var(--text-lo)); }
 .t-muted { color: rgb(var(--text-muted)); }
@@ -395,6 +404,29 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 @keyframes saying { from { transform: scaleY(0.25); } }
 .sheet-in { animation: sheet-in 220ms var(--ease-out) both; }
 @keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
+/* What rises from the bar at the foot of a phone (components/shell/BarSheet.tsx). It ends above the bar, which stays in reach. */
+.bar-sheet { bottom: calc(3.5rem + var(--safe-b)); max-height: calc(100dvh - 5.5rem - var(--safe-b)); }
+.bar-sheet.is-tall { height: 44rem; }
+[data-sheet] .tabs-bar { z-index: 43; }
+.sheet-up { animation: sheet-up 260ms var(--ease-out); }
+@keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
+.veil-in { animation: veil-in 200ms ease-out; }
+@keyframes veil-in { from { opacity: 0; } }
+/* Words that stand inside a drawing keep to its measure, not to the reader's text size. The same is said in words beside it. */
+@layer components { .on-chart { font-size: clamp(11px, 3.1vw, 12px); } }
+/* Buttons beside a short page title on a phone. With larger text, or on a narrow one, they go beneath it. */
+@media (min-width: 360px) and (max-width: 639px) { html:not([data-text]) .head-side { position: absolute; right: 0; top: 0.125rem; } }
+@media (max-width: 639px) { .head-side { margin-top: 0.75rem; } html:not([data-text]) .head-side { margin-top: 0; } }
+@media (max-width: 359px) { html:not([data-text]) .head-side { margin-top: 0.75rem; } }
+/* A few figures side by side: as wide as they are on a phone, and in two columns once the text is set larger. */
+.figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) {
+  .figures { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  [data-text="largest"] .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: normal; }
+}
+@media (max-width: 379px) { [data-text] .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: normal; } }
+/* The words under the five places stay on one line however large the text is set. */
+.tab { font-size: clamp(0.6875rem, 3.2vw, 0.8125rem); line-height: 1.125rem; }
 /* A section arrives from the side it was swiped or tapped from. */
 [data-way="next"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: 28px; }
 [data-way="back"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: -28px; }
@@ -463,7 +495,7 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
   .sky .kite, .sky .sky-stars > span, .sky .sky-clouds svg { animation: none !important; }
   .sky .sky-again { display: none; }
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .star-on, .toast-in, .tap-here, .here svg, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .sheet-up, .veil-in, .deal-in, .drop-in, .star-on, .toast-in, .tap-here, .here svg, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }
@@ -487,7 +519,7 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
   display: inline-flex; align-items: center; gap: 0.25rem;
   padding: 0.125rem 0.4rem;
   border-radius: var(--r-sm);
-  font-size: 0.75rem; line-height: 1.125rem; font-weight: 500;
+  font-size: var(--fs-xs); line-height: 1.125rem; font-weight: 500;
   background: rgb(var(--bg-2));
   color: rgb(var(--text-mid));
 }
@@ -500,7 +532,7 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
   min-height: 2.25rem;
   padding: 0.4rem 0.875rem;
   border-radius: var(--r-md);
-  font-size: 0.875rem; font-weight: 500;
+  font-size: var(--fs-sm); font-weight: 500;
   transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
 .btn-brand { background: rgb(var(--brand)); color: rgb(var(--brand-fg)); border: 1px solid rgb(var(--brand)); }
@@ -515,7 +547,10 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 }
 .pill:hover { border-color: rgb(var(--border-strong)); color: rgb(var(--fg)); }
 .pill[aria-pressed="true"], .pill[aria-current="true"], .pill[aria-current="page"] { background: rgb(var(--brand)); border-color: rgb(var(--brand)); color: rgb(var(--brand-fg)); }
-@media (pointer: coarse) { .pill { min-height: 2.25rem; } }
+@media (pointer: coarse) {
+  .pill { min-height: 2.75rem; padding-inline: 0.9375rem; font-size: 0.875rem; }
+  .btn-brand, .btn-ghost, .btn-outline { min-height: 2.75rem; }
+}
 
 /* A slider whose filled part is set by --at. */
 .slider { appearance: none; height: 1.5rem; background: transparent; cursor: pointer; }
@@ -534,15 +569,17 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
   display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; padding: 0.125rem 0.625rem;
   border: 1px solid transparent; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; color: rgb(var(--text-mid));
 }
+html[data-text] .seg.w-full { flex-wrap: wrap; }
+html[data-text] .seg.w-full > button { flex: 1 0 auto; }
 .seg > button:hover { color: rgb(var(--fg)); }
 .seg > button[aria-pressed="true"] { background: rgb(var(--card)); border-color: rgb(var(--border)); color: rgb(var(--fg)); }
-@media (pointer: coarse) { .seg > button { min-height: 2.25rem; padding-inline: 0.75rem; } }
+@media (pointer: coarse) { .seg > button { min-height: 2.5rem; padding-inline: 0.75rem; font-size: 0.875rem; } }
 
 /* ---------- Data tables ---------- */
-.data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; background: rgb(var(--card)); }
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); background: rgb(var(--card)); }
 .data-table th {
   padding: 0.5rem 0.75rem; text-align: right; white-space: nowrap;
-  font-size: 0.75rem; font-weight: 500; color: rgb(var(--text-muted));
+  font-size: var(--fs-xs); font-weight: 500; color: rgb(var(--text-muted));
   background: rgb(var(--bg-2));
 }
 .data-table td { padding: 0.5rem 0.75rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; border-top: 1px solid rgb(var(--hairline)); }
@@ -554,7 +591,12 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 
 /* A thumb is wider than a line of small text. */
 @media (pointer: coarse) {
-  .data-table th > button { min-height: 2.25rem; margin-block: -0.5rem; }
+  .data-table th > button { min-height: 2.75rem; margin-block: -0.625rem; }
+  input:not([type="checkbox"], [type="radio"], [type="range"], .tight), select { min-height: 2.75rem; }
+  summary:not([class*="flex"], [class*="py-"]) { padding-block: 0.6875rem; }
+  /* A short link that stands alone takes a finger too: the area around it counts, the look stays. */
+  .hit { position: relative; }
+  .hit::after { content: ""; position: absolute; inset: -0.75rem -0.5rem; }
   input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; }
 }
 

@@ -1,4 +1,4 @@
-/** Runs before the page is drawn: colours, and what this device is. lib/csp.js lets it run by its fingerprint. */
+/** Runs before the page is drawn: colours, the size of the words, and what this device is. lib/csp.js lets it run by its fingerprint. */
 export const themeScript = `
 (function() {
   try {
@@ -12,6 +12,10 @@ export const themeScript = `
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
+  try {
+    var s = localStorage.getItem('stockaar:text');
+    if (s === 'large' || s === 'largest') document.documentElement.setAttribute('data-text', s);
+  } catch (e) {}
   try {
     var u = JSON.parse(localStorage.getItem('stockaar:time:v1') || '{}');
     for (var k in u) if (u[k].s * Math.pow(0.5, (Date.now() - u[k].at) / 12096e5) >= 60) document.documentElement.setAttribute('data-known', '');

@@ -146,7 +146,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
   const words = typed.split(/\s+/).length > 2 || (found && !found.stocks.length && typed.length > 3);
 
   return (
-    <div ref={boxRef} className={cn("relative", compact ? "w-full" : "w-full md:w-72", compact && ["max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-bg max-sm:px-4 max-sm:py-2 max-sm:transition-opacity max-sm:duration-150", !open && "max-sm:pointer-events-none max-sm:opacity-0"])}>
+    <div ref={boxRef} className={cn("relative", compact ? "w-full" : "w-full md:w-72", compact && ["max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-bg max-sm:px-4 max-sm:py-1.5 max-sm:transition-opacity max-sm:duration-150", !open && "max-sm:pointer-events-none max-sm:opacity-0"])}>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
@@ -172,11 +172,11 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
         />
         {q || open ? (
           // On a phone the list covers the page, so an empty box has a way to close it too.
-          <button type="button" onClick={() => { if (q) { setQ(""); inputRef.current?.focus(); } else leave(); }} className={cn("absolute right-0 top-0 grid h-10 w-11 place-items-center rounded-full text-muted hover:text-fg", !q && "sm:hidden")} aria-label={q ? "Clear search" : "Close search"}>
+          <button type="button" onClick={() => { if (q) { setQ(""); inputRef.current?.focus(); } else leave(); }} className={cn("absolute right-0 top-0 grid h-10 w-11 max-sm:h-11 place-items-center rounded-full text-muted hover:text-fg", !q && "sm:hidden")} aria-label={q ? "Clear search" : "Close search"}>
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-[11px] text-muted md:inline-block">/</kbd>
+          <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-mini text-muted md:inline-block">/</kbd>
         )}
       </div>
 

@@ -58,7 +58,7 @@ export function BasketPlay({ basket }: { basket: Basket }) {
       <p ref={date} className="mt-4 text-sm tabular-nums t-mid">&nbsp;</p>
       <div className="relative">
         <canvas ref={canvas} role="img" aria-label={basket.rows.map((r) => `${r.n}: ${rupees((MONEY / basket.rows.length) * r.v.at(-1)!)}`).join("; ")} className="block h-[260px] w-full sm:h-[320px]" />
-        {plan && basket.rows.map((r, i) => <span key={r.s} ref={(e) => { heads.current[i] = e; }} aria-hidden className={`pointer-events-none absolute z-10 bg-card/90 text-center font-medium tabular-nums ${basket.rows.length > 6 ? "text-[10px] sm:text-xs" : "text-xs sm:text-sm"}`} style={{ left: plan.step * i, width: plan.step }} />)}
+        {plan && basket.rows.map((r, i) => <span key={r.s} ref={(e) => { heads.current[i] = e; }} aria-hidden className={`pointer-events-none absolute z-10 bg-card/90 text-center font-medium tabular-nums ${basket.rows.length > 6 ? "on-chart sm:text-xs" : "on-chart sm:text-sm"}`} style={{ left: plan.step * i, width: plan.step }} />)}
       </div>
       <div className="grid" style={{ gridTemplateColumns: `repeat(${basket.rows.length}, minmax(0, 1fr))` }}>
         {basket.rows.map((r) => <Link key={r.s} href={`/stock/${encodeURIComponent(r.s)}`} className="flex min-h-11 flex-col items-center gap-1 pt-1 text-center"><StockLogo symbol={r.s} size="sm" /><span className="w-full truncate px-0.5 text-xs t-mid">{r.n.split(" ")[0]}</span></Link>)}

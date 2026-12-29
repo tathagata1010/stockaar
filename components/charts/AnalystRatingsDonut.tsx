@@ -74,9 +74,9 @@ export function AnalystRatingsDonut({
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[11px] text-muted">Consensus</span>
+          <span className="text-mini text-muted">Consensus</span>
           <span className="text-base font-semibold" style={{ color: tone }}>{label}</span>
-          <span className="mt-0.5 text-[11px] text-muted">
+          <span className="mt-0.5 text-mini text-muted">
             {recommendation ? recommendation.toFixed(2) : "—"} · {total} analysts
           </span>
         </div>

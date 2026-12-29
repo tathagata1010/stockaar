@@ -56,6 +56,12 @@ export default {
         e3: "var(--e-3)",
         e4: "var(--e-4)",
       },
+      // Both are a step larger on phones: app/globals.css sets the four sizes.
+      fontSize: {
+        mini: ["var(--fs-mini)", { lineHeight: "1rem" }],
+        xs: ["var(--fs-xs)", { lineHeight: "var(--lh-xs)" }],
+        sm: ["var(--fs-sm)", { lineHeight: "var(--lh-sm)" }],
+      },
       fontFamily: {
         sans: ["var(--font-ext)", "var(--font-deva)", "var(--font-sans)", "system-ui", "sans-serif"],
       },

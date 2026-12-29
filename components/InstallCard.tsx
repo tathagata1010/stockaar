@@ -103,7 +103,7 @@ export function InstallCard() {
         <aside aria-label="Install the app" {...swipeCard} className="above-bar toast-in card !border-border-strong fixed inset-x-3 z-[35] mx-auto max-w-md overflow-hidden p-4 shadow-pop lg:inset-x-auto lg:left-6 lg:max-w-sm">
           {/* The row of apps on somebody's own phone, with one place free. */}
           <div aria-hidden className="mb-3.5 flex items-start justify-center gap-4">
-            {[0, 1, 2, 3].map((i) => <span key={i} className="flex w-14 flex-col items-center gap-1.5">{i === 2 ? <><span className="relative h-14 w-14 rounded-2xl border border-dashed border-border-strong"><AppIcon className="drop-in absolute -inset-px h-14 w-14 max-w-none rounded-2xl" /></span><span className="text-[11px] leading-none">{APP_NAME}</span></> : <><span className="h-14 w-14 rounded-2xl bg-bg-2" /><span className="h-1.5 w-9 rounded-full bg-bg-2" /></>}</span>)}
+            {[0, 1, 2, 3].map((i) => <span key={i} className="flex w-14 flex-col items-center gap-1.5">{i === 2 ? <><span className="relative h-14 w-14 rounded-2xl border border-dashed border-border-strong"><AppIcon className="drop-in absolute -inset-px h-14 w-14 max-w-none rounded-2xl" /></span><span className="text-mini leading-none">{APP_NAME}</span></> : <><span className="h-14 w-14 rounded-2xl bg-bg-2" /><span className="h-1.5 w-9 rounded-full bg-bg-2" /></>}</span>)}
           </div>
           <p className="text-center text-lg font-semibold leading-snug tracking-tight">{liked ? "Keep your list one tap away" : phone.os ? "Put it on your home screen" : `Keep ${APP_NAME} on your computer`}</p>
           <p className="mt-0.5 text-center text-sm leading-snug t-mid">Full screen, one tap, no app store.</p>

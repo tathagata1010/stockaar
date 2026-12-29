@@ -19,8 +19,8 @@ export function MoodGauge({ score, was, className }: { score: number; /** The sc
       <g className="needle-in" style={{ transformOrigin: `${CX}px ${CY}px`, ["--from" as string]: `${-angle - 90}deg` }}><g transform={`rotate(${angle} ${CX} ${CY})`}><path d={`M${CX - 3.5} ${CY - 58}L${CX} ${CY - 70}L${CX + 3.5} ${CY - 58}Z`} className="fill-fg" /></g></g>
       <text x={CX} y={CY - 12} textAnchor="middle" className="fill-fg text-[40px] font-semibold tabular-nums">{score}</text>
       <text x={CX} y={CY + 10} textAnchor="middle" className="fill-fg text-[14px] font-medium">{band.name}</text>
-      <text x={CX - (R + r) / 2} y={CY + 16} textAnchor="middle" className="fill-muted text-[11px]">Fear</text>
-      <text x={CX + (R + r) / 2} y={CY + 16} textAnchor="middle" className="fill-muted text-[11px]">Greed</text>
+      <text x={CX - (R + r) / 2} y={CY + 16} textAnchor="middle" className="fill-muted text-mini">Fear</text>
+      <text x={CX + (R + r) / 2} y={CY + 16} textAnchor="middle" className="fill-muted text-mini">Greed</text>
     </svg>
   );
 }

@@ -294,14 +294,14 @@ async function ReadTimeBadge({ target, overlay }: { target: string; overlay: boo
   const minutes = Math.max(1, Math.round(article.wordCount / 220));
   if (overlay) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-[11px] text-white/90 backdrop-blur">
+      <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-mini text-white/90 backdrop-blur">
         <Clock className="h-3 w-3" />
         {minutes} min read
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-2/60 px-2 py-0.5 text-[11px] text-muted">
+    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-2/60 px-2 py-0.5 text-mini text-muted">
       <Clock className="h-3 w-3" />
       {minutes} min read
     </span>

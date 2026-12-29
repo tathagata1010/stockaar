@@ -53,7 +53,7 @@ export function FundSwarm({ dots, views }: { dots: SwarmDot[]; views: SwarmView[
               {near && columns.map((c, k) => (
                 <span key={`${view.id}${k}`} className="pointer-events-none contents">
                   <span className="arrive absolute w-14 text-center text-sm font-medium tabular-nums" style={{ left: c.x - 28, top: c.top - 24, animationDelay: "1100ms" }}>{made.counts[k].toLocaleString("en-IN")}</span>
-                  <span className="absolute text-center text-[11px] leading-tight t-muted" style={{ left: c.x - c.wide / 2 + 1, width: c.wide - 2, top: h - 34 }}>{view.columns[k].label}</span>
+                  <span className="absolute text-center text-mini leading-tight t-muted" style={{ left: c.x - c.wide / 2 + 1, width: c.wide - 2, top: h - 34 }}>{view.columns[k].label}</span>
                 </span>
               ))}
               {spot >= 0 && looks[spot] && <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.5px] border-mark" style={{ left: looks[spot].x, top: looks[spot].y }} />}

@@ -33,7 +33,7 @@ export async function MarketStrip() {
                 <div className="relative h-1.5 rounded-full bg-bg-2">
                   <LivePlace slug={slug ?? ""} price={q.lastPrice} low={q.fiftyTwoWeekLow} high={q.fiftyTwoWeekHigh} />
                 </div>
-                <div className="mt-1 flex justify-between text-[11px] t-muted"><span>52-week low</span><span>high</span></div>
+                <div className="mt-1 flex justify-between text-mini t-muted"><span>52-week low</span><span>high</span></div>
               </div>
             )}
           </Link>
@@ -50,7 +50,7 @@ export async function MarketStrip() {
           <div className="text-sm t-muted">Market mood</div>
           <div className="mt-0.5 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums">{mood.score}</span><span className="text-sm t-mid">{bandOf(mood.score).name}</span></div>
           <div className="mt-2.5 flex h-1.5 gap-0.5" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i} className={cn("h-full flex-1 rounded-full", Math.min(4, Math.floor(mood.score / 20)) === i ? "bg-mark" : "bg-bg-2")} />)}</div>
-          <div className="mt-1 flex justify-between text-[11px] t-muted"><span>Fear</span><span>Greed</span></div>
+          <div className="mt-1 flex justify-between text-mini t-muted"><span>Fear</span><span>Greed</span></div>
         </Link>
       )}
     </section>

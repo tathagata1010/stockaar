@@ -49,11 +49,11 @@ function Points({ title, points, good = false }: { title: string; points: Point[
   return (
     <Panel title={title}>
       {points.length ? (
-        <ul className="space-y-2.5">
+        <ul className="space-y-2.5 max-sm:-my-2 max-sm:space-y-0">
           {points.map((p) => (
             <li key={p.text} className="flex items-start gap-2.5 text-sm">
-              {good ? <Check className="mt-px h-[18px] w-[18px] shrink-0 rounded-full bg-accent/10 p-[3px] text-accent" aria-hidden /> : <AlertTriangle className="mt-px h-[18px] w-[18px] shrink-0 rounded-full bg-warning/10 p-[3px] text-warning" aria-hidden />}
-              <a href={`#${p.section}`} className="underline-offset-4 hover:underline">{p.text}</a>
+              {good ? <Check className="mt-px max-sm:mt-[9px] h-[18px] w-[18px] shrink-0 rounded-full bg-accent/10 p-[3px] text-accent" aria-hidden /> : <AlertTriangle className="mt-px max-sm:mt-[9px] h-[18px] w-[18px] shrink-0 rounded-full bg-warning/10 p-[3px] text-warning" aria-hidden />}
+              <a href={`#${p.section}`} className="block underline-offset-4 hover:underline max-sm:py-2.5 max-sm:leading-snug">{p.text}</a>
             </li>
           ))}
         </ul>

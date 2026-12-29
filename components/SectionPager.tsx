@@ -2,6 +2,8 @@
 
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, ChevronUp, X } from "lucide-react";
+import { DotsIcon } from "@/components/shell/BottomTabs";
+import { openExplore } from "@/components/shell/open-sheet";
 import type { StickySection } from "@/components/StickyScrollLayout";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { cn } from "@/lib/utils";
@@ -36,7 +38,10 @@ export function SectionBar({ sections, at, seen, go, shown, actions }: Props & {
           <span className="sr-only">Choose a section</span>
         </button>
         <button type="button" className={arrow} disabled={!next} onClick={() => next && go(next.id)} aria-label={next ? `On to ${next.label}` : "This is the last section"}><ChevronRight className="h-5 w-5" /></button>
-        {actions && <div className="flex shrink-0 border-l border-hairline">{actions}</div>}
+        <div className="flex shrink-0 border-l border-hairline">
+          {actions}
+          <button type="button" onClick={() => openExplore()} aria-haspopup="dialog" aria-label="Explore every tool" className={arrow}><DotsIcon className="h-[22px] w-[22px]" /></button>
+        </div>
       </nav>
       <dialog
         ref={box}

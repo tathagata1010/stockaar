@@ -133,7 +133,7 @@ function BuzzRow({ item, rank, most }: { item: BuzzItem; rank: number; most: num
         <span className="w-5 text-center text-sm font-semibold tabular-nums t-muted">{rank}</span>
         <StockLogo symbol={entry.symbol} sector={entry.sector} size="sm" />
         <div className="min-w-0 flex-1">
-          <Link prefetch={false} href={`/stock/${encodeURIComponent(entry.symbol)}`} className="block truncate font-semibold hover:underline">{entry.name}</Link>
+          <Link prefetch={false} href={`/stock/${encodeURIComponent(entry.symbol)}`} className="block truncate font-semibold hover:underline max-sm:-my-2 max-sm:py-2">{entry.name}</Link>
           <p className="t-caption">{counts}</p>
         </div>
         <span aria-hidden className="h-2 w-20 shrink-0 rounded-full bg-bg-2"><span className="bar-in block h-full rounded-full bg-d4" style={{ width: `${Math.max(4, ((mentions + newsCount) / most) * 100)}%` }} /></span>

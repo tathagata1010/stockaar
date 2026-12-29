@@ -206,7 +206,7 @@ function SubscriptionSection({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-bg-2 p-3">
-      <dt className="text-[11px] font-semibold text-muted">{label}</dt>
+      <dt className="text-mini font-semibold text-muted">{label}</dt>
       <dd className="mt-1 font-semibold capitalize">{value}</dd>
     </div>
   );

@@ -16,7 +16,7 @@ export function AddStockDetailButton({ symbol, exchange, alreadyAdded }: { symbo
     );
   }
   return (
-    <button type="button" onClick={f.toggle} disabled={f.busy} className="btn-brand !min-h-11 disabled:opacity-60 max-[380px]:!px-1.5">
+    <button type="button" onClick={f.toggle} disabled={f.busy} className="btn-brand !min-h-11 disabled:opacity-60 max-sm:!px-1.5">
       <Star aria-hidden className="h-4 w-4" />{f.busy ? "Adding…" : "Add to watchlist"}
     </button>
   );

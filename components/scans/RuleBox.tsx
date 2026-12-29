@@ -60,7 +60,7 @@ export function RuleBox({ value, onApply }: { value: string; onApply: (rule: str
           <summary className="cursor-pointer text-sm t-mid hover:underline">All {FIELDS.length} figures you can use</summary>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FIELDS.map((f) => (
-              <button key={f.id} type="button" onClick={() => insert(f.label)} className="rounded-md border border-border px-2 py-1 text-sm hover:bg-bg-2">
+              <button key={f.id} type="button" onClick={() => insert(f.label)} className="rounded-md border border-border px-2 py-1 text-sm hover:bg-bg-2 max-sm:min-h-11 max-sm:px-3">
                 {f.label}{f.unit && <span className="t-muted"> ({f.unit})</span>}
               </button>
             ))}

@@ -27,7 +27,7 @@ export default function ScansPage() {
           <h1 className="t-hero">Scans</h1>
           <p className="mt-1 text-sm t-mid">Lists of stocks that share something. Every rule is shown<span className="max-sm:hidden">, and price scans show what happened next</span>.</p>
         </div>
-        <div className="flex shrink-0 gap-2 max-sm:absolute max-sm:right-0 max-sm:top-0.5">
+        <div className="flex shrink-0 gap-2 head-side">
           <Link href="/scans/match" className="btn-ghost">Scan Match</Link>
           <Link href="/screener" className="btn-ghost">All filters</Link>
         </div>

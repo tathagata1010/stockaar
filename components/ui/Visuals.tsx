@@ -64,7 +64,7 @@ export function CountBars({ rows, format = String, most }: { rows: { label: stri
             <span className="text-right font-medium tabular-nums">{format(r.count)}</span>
           </>
         );
-        const cls = "grid min-h-9 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_44px] items-center gap-3 rounded-md px-1.5 text-sm";
+        const cls = "grid min-h-9 max-sm:min-h-11 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_44px] items-center gap-3 rounded-md px-1.5 text-sm";
         return <li key={r.label}>{r.href ? <Link href={r.href} className={cn(cls, "hover:bg-bg-2")}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
       })}
     </ul>

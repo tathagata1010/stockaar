@@ -41,7 +41,7 @@ export function StockLogo({
   const px = SIZE_PX[size];
 
   const sizes = {
-    xs: "h-6 w-6 text-[11px]",
+    xs: "h-6 w-6 text-mini",
     sm: "h-8 w-8 text-xs",
     md: "h-10 w-10 text-sm",
     lg: "h-14 w-14 text-lg",
@@ -56,7 +56,7 @@ export function StockLogo({
 
   return (
     <span role="img" data-logo aria-label={`${symbol} logo`} className={cn(wrap, "!bg-bg-2")}>
-      <span aria-hidden>{initials}</span>
+      <span aria-hidden className="leading-none">{initials}</span>
       {known && !errored && (
         // eslint-disable-next-line @next/next/no-img-element
         <img

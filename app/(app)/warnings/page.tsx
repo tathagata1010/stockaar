@@ -22,7 +22,7 @@ export const metadata = preview({
 
 const ORDER: { f: Flag; label: string; /** Under its column, where seven share a phone. */ short: string }[] = [
   { f: "asm-short", label: "Short-term watch", short: "Short-term" }, { f: "asm-long", label: "Long-term watch", short: "Long-term" }, { f: "gsm", label: "Graded watch", short: "Graded" }, { f: "esm", label: "Small-company watch", short: "Small firms" },
-  { f: "insolvency", label: "In insolvency", short: "Insol\u00ADvent" }, { f: "default", label: "Missed a payment", short: "Missed loan" }, { f: "pledge", label: "Shares pledged", short: "Pledged" }, { f: "leaving-fo", label: "Leaving futures", short: "Leaving futures" },
+  { f: "insolvency", label: "In insolvency", short: "Insol\u00ADvent" }, { f: "default", label: "Missed a payment", short: "Missed loan" }, { f: "pledge", label: "Shares pledged", short: "Pledge" }, { f: "leaving-fo", label: "Leaving futures", short: "Losing F&O" },
 ];
 export default async function WarningsPage() {
   const file = await getWatch(), name = (s: string) => SYMBOL_META_BY_SYMBOL[s]?.name ?? s;

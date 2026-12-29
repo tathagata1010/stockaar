@@ -35,14 +35,14 @@ function PriceCard({
       }`}
     >
       {tag && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-bg">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-1 text-mini font-semibold text-bg">
           {tag}
         </div>
       )}
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-semibold text-muted">{name}</h3>
         {save && (
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-mini font-semibold text-accent">
             {save}
           </span>
         )}
@@ -88,7 +88,7 @@ function PriceCard({
           </Link>
         )}
       </div>
-      <p className="mt-2 text-center text-[11px] text-muted">
+      <p className="mt-2 text-center text-mini text-muted">
         Cancel anytime · No questions asked
       </p>
     </div>

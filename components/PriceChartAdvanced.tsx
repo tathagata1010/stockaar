@@ -171,7 +171,7 @@ export function PriceChartAdvanced({
     <div className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="t-h3">Price</h3>
+          <h2 className="t-h3">Price</h2>
           {points.length > 1 && (
             <p className="mt-0.5 text-sm">
               <span className={cn("font-medium tabular-nums", up ? "text-accent" : "text-danger")}>{formatPct(changePct)}</span>{" "}
@@ -353,7 +353,7 @@ function Badge({ cx, cy, marker }: { cx: number; cy: number; marker: ChartMarker
 function ToggleChip({ label, active, onClick, color, disabled }: { label: string; active: boolean; onClick: () => void; color?: string; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
-      className={cn("flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium sm:min-h-7", active ? "border-border-strong bg-card text-fg" : "border-transparent t-muted hover:text-fg", disabled && "cursor-not-allowed opacity-40")}>
+      className={cn("flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium sm:min-h-7", active ? "border-border-strong bg-card text-fg" : "border-transparent t-muted hover:text-fg", disabled && "cursor-not-allowed opacity-40")}>
       {color && <span aria-hidden className={cn("h-0.5 w-3 rounded", !active && "opacity-40")} style={{ background: color }} />}
       {label}
     </button>

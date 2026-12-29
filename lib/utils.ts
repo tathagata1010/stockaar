@@ -1,5 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/** "text-mini" is a size of ours. Untold, the merger takes it for a colour and drops it beside a real one. */
+const twMerge = extendTailwindMerge({ extend: { classGroups: { "font-size": [{ text: ["mini"] }] } } });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
