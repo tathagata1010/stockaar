@@ -11,8 +11,8 @@ export const metadata = preview({
 });
 
 
-const REASONS = [
-  { icon: Mail, tint: "var(--t-sky)", title: "A question or an idea", text: "Something you could not find, or a feature you miss. Tell us which page you were on.", subject: "Question" },
+const REASONS: { icon: typeof Mail; tint: string; title: string; text: string; subject?: string; href?: string }[] = [
+  { icon: Mail, tint: "var(--t-sky)", title: "A question or an idea", text: "Something you could not find, or a feature you miss. Write it here, or vote for what comes next.", href: "/ideas" },
   { icon: MessageSquareWarning, tint: "var(--t-clay)", title: "A wrong figure", text: "Name the company and the figure, and where you saw the right one. These come first.", subject: "Wrong figure" },
   { icon: ShieldCheck, tint: "var(--t-sea)", title: "Privacy or a complaint", text: `${GRIEVANCE_OFFICER ? `Grievance officer: ${GRIEVANCE_OFFICER}. ` : ""}Use the subject "Grievance" and describe the issue.`, subject: "Grievance" },
 ];
@@ -25,9 +25,9 @@ export default function ContactPage() {
         <p className="mt-2 max-w-3xl text-lg leading-relaxed">Write to <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium underline underline-offset-4">{CONTACT_EMAIL}</a>. {APP_NAME} is run by one person, who reads every message.</p>
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
-        {REASONS.map(({ icon: Icon, tint, title, text, subject }) => (
+        {REASONS.map(({ icon: Icon, tint, title, text, subject, href }) => (
           <li key={title}>
-            <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`} className="card block h-full p-5">
+            <a href={href ?? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject ?? title)}`} className="card block h-full p-5">
               <span aria-hidden className="icon-tile" style={{ "--tint": tint } as React.CSSProperties}><Icon className="h-5 w-5" /></span>
               <h2 className="mt-4 t-h2">{title}</h2>
               <p className="mt-1.5 text-sm leading-relaxed t-mid">{text}</p>

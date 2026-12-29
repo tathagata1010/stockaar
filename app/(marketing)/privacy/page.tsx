@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <h1 className="t-hero">
           Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-muted">Last updated: 28 December 2026</p>
+        <p className="mt-3 text-sm text-muted">Last updated: 29 December 2026</p>
       </section>
 
       <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
@@ -36,6 +36,7 @@ export default function PrivacyPage() {
           <p><strong>Account:</strong> your email address and a hashed password, or your Google account identifier, name and email if you sign in with Google.</p>
           <p><strong>What you save:</strong> your watchlist, alerts, the holdings you enter in Portfolio Doctor, and your research-assistant chats.</p>
           <p><strong>Newsletter:</strong> your email address and whether you are subscribed.</p>
+          <p><strong>What you tell us:</strong> your message, the address of the page you sent it from, and your email if you leave it for an answer. We keep them until you ask us to delete them. A vote on an idea is kept with a random number your browser made up, so that it counts once.</p>
           <p><strong>Technical:</strong> your IP address, used for a short time to limit abuse, and standard server logs. To limit guessing we count login attempts for up to an hour under a scrambled form of your email and IP address.</p>
           <p><strong>Two-step login:</strong> if you turn it on, the key your authenticator app shares with our sign-in service.</p>
           <p><strong>Payments:</strong> paid plans are paused. If they open, Razorpay will handle payment and we will store only subscription IDs and status, never card details or UPI PINs.</p>

@@ -1,4 +1,4 @@
-import { startOfIstDay } from "@/lib/constants";
+import { CONTACT_EMAIL, startOfIstDay } from "@/lib/constants";
 import { siteUrl } from "@/lib/seo";
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
@@ -73,6 +73,7 @@ export async function GET(req: Request) {
         const res = await sendEmail({
           to: r.email,
           subject: briefSubject(brief),
+          replyTo: CONTACT_EMAIL,
           html,
         });
         if (res.ok) {

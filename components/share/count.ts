@@ -12,7 +12,7 @@ const keep = (k: Kept) => { try { localStorage.setItem(KEY, JSON.stringify(k)); 
 /** The channel that first brought this person. */
 export const broughtBy = (): Place => read()?.from ?? "direct";
 /** `what` is one of ours, and what goes with it a channel or a sort of page, never which company or whose. */
-export const count = (what: "came" | "sent" | "joined" | "subscribed" | "paid", more: Record<string, string> = {}) => track(what, { from: broughtBy(), ...more });
+export const count = (what: "came" | "sent" | "joined" | "subscribed" | "paid" | "helped" | "missing" | "told" | "voted", more: Record<string, string> = {}) => track(what, { from: broughtBy(), ...more });
 
 /** Once for each page load. */
 export function arrive() {

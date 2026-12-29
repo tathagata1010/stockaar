@@ -53,6 +53,7 @@ export const LINES: Record<string, [says: string, why: string]> = {
   "/pricing": ["Free to start.", "See what each plan includes."],
   "/about": ["Stock research that shows its working.", "Every rule shown, and what happened next."],
   "/contact": ["Write to us.", "Questions, mistakes you spotted, ideas."],
+  "/ideas": ["What should we build next?", "Vote, or tell us what is missing. A person reads it."],
   "/disclaimer": ["What this site is, and is not.", "Information, never advice."],
   "/privacy": ["What we keep, and what stays on your phone.", "In plain words."],
   "/terms": ["The terms of using this site.", "In plain words."],

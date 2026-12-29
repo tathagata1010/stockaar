@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email";
 import { checkAndIncrement, clientIp } from "@/lib/doctor/rate-limit";
-import { APP_NAME } from "@/lib/constants";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -70,12 +70,14 @@ export async function POST(req: Request) {
   sendEmail({
     to: email,
     subject: "You are on the list",
+    replyTo: CONTACT_EMAIL,
     html: `<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:#f9f8f5;color:#12161e;font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,sans-serif">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e3dc;padding:24px">
     <div style="font-size:19px;font-weight:600">bazaard<span style="color:#e08c00">&#9679;</span>ts</div>
     <p style="margin:16px 0 0;font-size:17px;line-height:1.5">Each weekday morning you will get one thing worth knowing about the Indian market, with a picture, in under a minute.</p>
     <p style="margin:12px 0 18px;font-size:15px;line-height:1.5;color:#4c5464">Until then, here is today's.</p>
     <a href="${site}/dashboard?via=newsletter" style="display:inline-block;background:#1a2742;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;font-size:15px;font-weight:600">See the market today</a>
+    <p style="margin:22px 0 0;font-size:15px;line-height:1.5">One question: what do you find hardest when you look at a company? Reply in a line. A person reads it, and it decides what gets built next.</p>
     <p style="margin:24px 0 0;font-size:12px;color:#4c5464;line-height:1.6">For informational purposes only. Not investment advice.<br>
     One email each weekday. <a href="${unsubUrl}" style="color:#4c5464">Unsubscribe in one click</a>.</p>
   </div>

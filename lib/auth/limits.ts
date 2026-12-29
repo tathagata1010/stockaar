@@ -20,6 +20,9 @@ export const LIMITS = {
   // Asking for the password again before a change to the account.
   prove: [{ per: "account", max: 8, minutes: 15 }],
   export: [{ per: "account", max: 10, minutes: 60 }],
+  // Open to people without an account, so only the network is counted.
+  feedback: [{ per: "network", max: 20, minutes: 60 }],
+  vote: [{ per: "network", max: 200, minutes: 60 }],
 } as const satisfies Record<string, readonly Rule[]>;
 
 export type Limited = keyof typeof LIMITS;

@@ -47,6 +47,18 @@ for (const t of OWN) {
 await denied(a("select * from public.newsletter_subscribers"), "the mailing list is closed to everyone but our server");
 await denied(visitor("select * from public.newsletter_subscribers"), "the mailing list is closed to visitors");
 
+// What people tell us can hold an email address, and votes a device's number: nobody but our server.
+await server("insert into public.feedback (page, words, email) values ('/funds', 'where is my fund?', 'a@example.test')");
+const DEVICE = "44444444-4444-4444-8444-444444444444";
+for (let i = 0; i < 2; i++) await server("insert into public.idea_votes (idea, device) values ('hindi', $1) on conflict do nothing", [DEVICE]);
+assert.deepEqual((await server("select idea, votes::int from public.idea_counts()")).rows, [{ idea: "hindi", votes: 1 }], "one device is one vote");
+for (const who of [a, visitor]) {
+  for (const t of ["feedback", "idea_votes"]) await denied(who(`select * from public.${t}`), `${t} is closed`);
+  await denied(who("insert into public.feedback (page, words) values ('/', 'spam')"), "messages come through our server, which counts them");
+  await denied(who("insert into public.idea_votes (idea, device) values ('hindi', $1)", [A]), "so do votes");
+  await denied(who("select * from public.idea_counts()"), "and the count");
+}
+
 // --- changing and deleting someone else's ---
 assert.equal((await b("update public.alerts set status = 'paused' where id = $1", [alert.id])).affectedRows, 0, "B cannot pause A's alert");
 assert.equal((await b("delete from public.alerts where id = $1", [alert.id])).affectedRows, 0, "B cannot delete A's alert");
