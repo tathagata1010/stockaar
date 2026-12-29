@@ -8,21 +8,21 @@ import { useBreadth } from "@/components/anim/Live";
 import { Roll } from "@/components/anim/Roll";
 import { StockLogo } from "@/components/StockLogo";
 import { hear, spellTime, tell } from "@/lib/ask-event";
-import { gathered, ring, worthOf, type Field, type FieldAsk } from "@/lib/field";
+import { apart, gathered, grouped, ring, worthOf, type Field, type FieldAsk } from "@/lib/field";
 import { usePulse } from "@/lib/live";
 import logos from "@/lib/logo-index.json";
 import { cn, formatPct } from "@/lib/utils";
 
 const SMALL = new Set(logos.small.split(" ")), KNOWN = new Set([...SMALL, ...logos.full.split(" ")]);
 /** How long the dots take to move, and how long each question stays up while the picture plays by itself. */
-const MOVE = 900, SPREAD = 260, STAY = 4800;
+const MOVE = 900, SPREAD = 260, STAY = 6600;
 /** A dot whose price has just moved swells once and takes its new colour, spread out so that the market seems to stir. */
 const STIR = 700, STIR_SPREAD = 1800;
 /** Under the pointer the picture is magnified, so that the smallest company can still be picked out. */
 const LENS = 0.36, ZOOM = 1.5;
 
-/** Logos asked for at a time. Everyone else stays a dot, so a phone loads little. */
-const LOGOS = 22;
+/** Logos asked for at a time, on a phone and on a wider screen. Everyone else stays a dot, so a phone loads little. */
+const LOGOS = [22, 40];
 
 type Dot = { x: number; y: number; r: number; dim: number };
 type Paper = { up: string; down: string; dust: string; fg: string };
@@ -50,8 +50,9 @@ function placesFor(f: Field, ask: FieldAsk | null): Dot[] {
 
 /**
  * Every company as a dot. It plays through a few questions once, then waits: the ones that
- * pass gather in the middle, the rest move out to the ring. Each question is a scan, and one
- * typed in the box beside it (AskMarket) is answered here too.
+ * pass gather in the middle, each with its own sector, and the rest move out to the ring. Each question
+ * is a scan, and one typed in the box beside it (AskMarket) is answered here too. For someone new the
+ * answer is told in large words beside it (Telling), and for someone who is back, above it.
  */
 export function MarketField({ field, className }: { field: Field; className?: string }) {
   const router = useRouter();
@@ -60,7 +61,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
   const [own, setOwn] = useState<FieldAsk | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
-  const [touch, setTouch] = useState(false);
+  const [touch, setTouch] = useState(false), [side, setSide] = useState(0);
   const pills = useRef<HTMLDivElement>(null), tip = useRef<HTMLSpanElement>(null), mouse = useRef<{ clientX: number; clientY: number } | null>(null), seek = useRef<(() => void) | null>(null), down = useRef<{ x: number; y: number } | null>(null);
   // What is on the canvas lives outside React: it changes sixty times a second.
   const s = useRef({ now: [] as Dot[], from: [] as Dot[], to: [] as Dot[], start: 0, raf: 0, ask: -1, pick: null as number | null, own: null as FieldAsk | null, img: new Map<string, HTMLImageElement | null>(), paper: null as Paper | null, move: { from: [] as number[], to: [] as number[], hot: [] as number[], start: -1e6 }, lens: { x: 0, y: 0, tx: 0, ty: 0, k: 0, on: false } });
@@ -124,11 +125,11 @@ export function MarketField({ field, className }: { field: Field; className?: st
   }, [redraw]);
   /** Fetches the logos a view shows, the largest companies first. */
   const fetchLogos = useCallback((a: FieldAsk | null) => {
-    const list = (a ? a.hits.map((i) => field.symbols[i]) : field.symbols).filter((x) => KNOWN.has(x)).slice(0, LOGOS);
+    const list = (a ? a.hits.map((i) => field.symbols[i]) : field.symbols).filter((x) => KNOWN.has(x)).slice(0, LOGOS[window.innerWidth < 700 ? 0 : 1]);
     list.forEach(logoOf);
   }, [field, logoOf]);
 
-  const go = useCallback((n: number) => {
+  const go = useCallback((n: number, byItself = false, quiet = false) => {
     const v = s.current, a = n < 0 ? null : field.asks[n] ?? v.own;
     v.ask = n; v.pick = null;
     v.from = v.now.map((d) => ({ ...d }));
@@ -137,6 +138,9 @@ export function MarketField({ field, className }: { field: Field; className?: st
     setAsk(n); setPick(null);
     fetchLogos(a);
     redraw();
+    if (quiet) return;
+    const who = a ? a.hits : field.symbols.map((_, i) => i);
+    tell("stockaar:showing", { id: a?.id ?? "", n: a ? a.hits.length : field.whole.n, rose: who.filter((i) => (v.move.to[i] ?? field.move[i]) > 0).length, playing: byItself });
   }, [field, fetchLogos, redraw]);
 
   // First light: everyone comes out of the middle.
@@ -145,8 +149,8 @@ export function MarketField({ field, className }: { field: Field; className?: st
     if (!c) return;
     v.now = field.symbols.map(() => ({ x: 0, y: 0, r: 0, dim: 0 }));
     v.move = { from: field.move.map((m) => m / 10), to: field.move.map((m) => m / 10), hot: [], start: -1e6 };
-    const fit = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); redraw(); };
-    fit(); go(-1);
+    const fit = () => { setSide(Math.min(c.clientWidth, c.clientHeight) - 6); const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); redraw(); };
+    fit(); go(-1, true, true);
     const size = new ResizeObserver(fit); size.observe(c);
     const theme = new MutationObserver(() => { v.paper = null; redraw(); }); theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     // It plays only while someone can see it.
@@ -171,9 +175,9 @@ export function MarketField({ field, className }: { field: Field; className?: st
   // While it plays, the box beside it spells out each question before the dots answer.
   useEffect(() => {
     if (!playing) return;
-    const n = ask + 1, next = field.asks[n], wait = ask < 0 ? 1700 : STAY;
-    const timers = next ? [setTimeout(() => tell("stockaar:asking", { id: next.id, text: next.ask, spell: true }), wait - (ask < 0 ? 0 : spellTime(next.ask))), setTimeout(() => go(n), wait + (ask < 0 ? spellTime(next.ask) : 0))]
-      : [setTimeout(() => { tell("stockaar:asking", { id: "", text: "", spell: false }); go(-1); setPlaying(false); }, wait)];
+    const n = ask + 1, next = field.asks[n], wait = ask < 0 ? 1100 : STAY;
+    const timers = next ? [setTimeout(() => tell("stockaar:asking", { id: next.id, text: next.ask, spell: true }), wait - (ask < 0 ? 0 : spellTime(next.ask))), setTimeout(() => go(n, true), wait + (ask < 0 ? spellTime(next.ask) : 0))]
+      : [setTimeout(() => { tell("stockaar:asking", { id: "", text: "", spell: false }); go(-1, true); setPlaying(false); }, wait)];
     return () => timers.forEach(clearTimeout);
   }, [playing, ask, field.asks, go]);
 
@@ -190,7 +194,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
       hear("stockaar:answered", ({ symbols, href }) => {
         const at = new Map(field.symbols.map((x, i) => [x, i])), hits = symbols.flatMap((x) => at.get(x) ?? []).sort((a, b) => a - b);
         if (!hits.length) return;
-        s.current.own = { id: "own", href, ask: "", label: "Your question", says: hits.length === 1 ? "company fits your question" : "companies fit your question", hits, at: gathered(hits.map((i) => worthOf(field, i))) };
+        s.current.own = { id: "own", href, ask: "", label: "Your question", says: hits.length === 1 ? "company fits your question" : "companies fit your question", hits, ...(grouped(hits.map((i) => worthOf(field, i)), hits.map((i) => field.kinds[field.kind[i]])) ?? { at: gathered(hits.map((i) => worthOf(field, i))) }) };
         setOwn(s.current.own); setPlaying(false); go(field.asks.length); inSight();
       }),
       hear("stockaar:choose", ({ id }) => { choose(field.asks.findIndex((a) => a.id === id)); inSight(); }),
@@ -237,10 +241,11 @@ export function MarketField({ field, className }: { field: Field; className?: st
   const on = ask < 0 ? null : field.asks[ask] ?? own, { up: rose, down: fell } = useBreadth(field.rose, field.fell);
   const pillsShown = [{ n: -1, label: "Everyone" }, ...(own ? [{ n: field.asks.length, label: own.label }] : []), ...field.asks.map((a, n) => ({ n, label: a.label }))];
   const spot = pick === null ? null : through(settled(), s.current.now[pick]);
+  const moved = pick === null ? 0 : s.current.move.to[pick] ?? field.move[pick] / 10, known = pick !== null && (moved !== 0 || !field.quiet.includes(pick));
 
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="min-h-[74px] text-center" aria-live={playing ? "off" : "polite"}>
+      <div className="for-known min-h-[74px] text-center" aria-live={playing ? "off" : "polite"}>
         <p className="text-balance text-lg leading-snug sm:text-xl"><Count to={on ? on.hits.length : field.symbols.length} className="text-[1.75rem] font-semibold tracking-tight sm:text-[2rem]" /> <span className="font-medium">{on ? on.says : "companies, one dot each"}</span></p>
         {on ? (
           <Link href={on.href} className="group mt-0.5 inline-flex max-w-full items-center gap-1 text-sm t-mid hover:text-fg"><span className="truncate underline-offset-4 group-hover:underline">{on.hits.slice(0, 2).map((i) => field.names[i]).join(on.hits.length > 2 ? ", " : " and ")}{on.hits.length > 2 && ` and ${on.hits.length - 2} more`}</span><ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0" /></Link>
@@ -271,14 +276,24 @@ export function MarketField({ field, className }: { field: Field; className?: st
             else { setTouch(true); point(i); }
           }}
         />
+        {on?.tags && side > 0 && (
+          <div key={`${on.id}-${on.hits.length}`} aria-hidden className="pointer-events-none absolute inset-y-[3px] left-1/2 aspect-square -translate-x-1/2">
+            {/* On a narrow phone the names need more room than the dots leave them. */}
+            {apart(on.tags.map((t) => ({ ...t, text: t.name, x: (0.5 + t.x / 2000) * side, y: (0.5 + t.y / 2000) * side })), 12, side, side).map((t, i) => (
+              <span key={t.text} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: t.x, top: t.y }}>
+                <span className={cn("arrive block whitespace-nowrap rounded-full border bg-card px-2 text-xs leading-5", t.on ? "border-mark font-medium" : "border-border")} style={{ animationDelay: `${MOVE + i * 90}ms` }}>{t.text} <b className="font-semibold tabular-nums">{t.n}</b></span>
+              </span>
+            ))}
+          </div>
+        )}
         {pick !== null && spot && (touch ? (
           <Link href={`/stock/${encodeURIComponent(field.symbols[pick])}`} className="card sheet-in absolute inset-x-0 bottom-0 mx-auto flex w-fit max-w-full items-center gap-3 px-4 py-3 shadow-[var(--e-4)]">
             <StockLogo symbol={field.symbols[pick]} size="sm" />
-            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{field.names[pick]}</span><Move v={(s.current.move.to[pick] ?? field.move[pick] / 10)} /></span>
+            <span className="min-w-0"><span className="block truncate text-sm font-semibold">{field.names[pick]}</span>{known ? <Move v={moved} /> : <span className="text-xs t-mid">No price for the latest session</span>}</span>
             <span className="btn-brand !min-h-9 shrink-0 !px-3">Open</span>
           </Link>
         ) : (
-          <span ref={tip} className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-fg px-2.5 py-1.5 text-xs font-medium text-bg" style={above(canvas.current, spot)}>{field.names[pick]} {formatPct((s.current.move.to[pick] ?? field.move[pick] / 10))}</span>
+          <span ref={tip} className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-fg px-2.5 py-1.5 text-xs font-medium text-bg" style={above(canvas.current, spot)}>{field.names[pick]}{known ? ` ${formatPct(moved)}` : ", no price for the latest session"}</span>
         ))}
       </div>
 
@@ -303,8 +318,8 @@ const above = (c: HTMLCanvasElement | null, d: Dot) => {
 const Move = ({ v }: { v: number }) => <span className={cn("text-xs font-medium tabular-nums", v > 0 ? "text-accent" : v < 0 ? "text-danger" : "t-muted")}>{formatPct(v)} today</span>;
 
 /** A number that runs to its new value along with the dots. */
-function Count({ to, className }: { to: number; className?: string }) {
-  const [v, setV] = useState(to), was = useRef(to);
+export function Count({ to, from: first = to, className }: { to: number; /** Where it starts, when it is new. */ from?: number; className?: string }) {
+  const [v, setV] = useState(first), was = useRef(first);
   useEffect(() => {
     const from = was.current;
     was.current = to;

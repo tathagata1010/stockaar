@@ -8,14 +8,15 @@ import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { twelveOf } from "@/lib/twelve";
 import { workOf } from "@/lib/work-names";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Company Stories: Twelve Indian Stocks a Day, Under a Minute Each",
   description: "What stands out about each company, told by a hundred moving dots and read aloud if you like. Twelve NSE companies a day, each in under a minute. Free, no login.",
   alternates: { canonical: "/watch" },
-};
+});
 
 export default async function WatchPage(props: { searchParams: Promise<{ s?: string }> }) {
   const { s } = await props.searchParams;

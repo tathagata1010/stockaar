@@ -54,7 +54,7 @@ export type PageId =
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
   | "news" | "reader" | "stock" | "home" | "watch"
   | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you"
-  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator";
+  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator" | "pictures";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
@@ -70,7 +70,7 @@ const ALSO: Partial<Record<PageId, StageId>> = {
   dashboard: "market", week: "market", sectors: "market", indices: "market", valuation: "market", etfs: "market",
   theme: "find", stocks: "find", scan: "find", "scan-match": "find", "hot-stocks": "find", anomalies: "find", trending: "find", investor: "find", rsi: "find",
   announcements: "read", guidance: "read", calendar: "read", news: "read", reader: "read",
-  warnings: "read", year: "market",
+  warnings: "read", year: "market", pictures: "market",
   "compare-pair": "weigh", "priced-in": "weigh", "stock-check": "weigh", portfolio: "keep",
   fund: "read", "fund-list": "find", "fund-compare": "weigh", calculator: "weigh",
 };
@@ -124,6 +124,11 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "doctor", why: "Check the same companies for risks" },
     { to: "compare", why: "Put them side by side on growth, debt and price" },
     { to: "returns", why: "Go back further than a year" },
+  ],
+  pictures: [
+    { to: "scans", why: "Every list behind these pictures, with its rule" },
+    { to: "play", why: "A puzzle a day your group can race on" },
+    { to: "today", why: "The day in a few cards, for yourself" },
   ],
   year: [
     { to: "rotation", why: "Ten years of sectors, raced against each other" },

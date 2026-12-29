@@ -8,6 +8,7 @@ const COMPANY: NavItem[] = [
   { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact" },
   { href: "/stocks", label: "All stocks A to Z" },
+  { href: "/pictures", label: "Pictures to post" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/refund-policy", label: "Refunds" },

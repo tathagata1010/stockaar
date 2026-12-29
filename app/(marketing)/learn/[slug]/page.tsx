@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllArticles, getArticle } from "@/lib/learn";
 import { Disclaimer } from "@/components/Disclaimer";
-import { siteUrl } from "@/lib/seo";
+import { siteUrl, preview } from "@/lib/seo";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
 
 export const revalidate = 3600;
@@ -18,7 +18,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const a = await getArticle(params.slug);
   if (!a) return {};
   const url = `/learn/${a.slug}`;
-  return {
+  return preview({
     title: a.title,
     description: a.description,
     alternates: { canonical: url },
@@ -31,9 +31,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       authors: [APP_NAME],
       section: a.category,
     },
-    twitter: { card: "summary_large_image", title: a.title, description: a.description },
     keywords: [a.category, a.title, "Indian stock market guide", "investing India"],
-  };
+  });
 }
 
 export default async function LearnArticlePage(props: { params: Promise<{ slug: string }> }) {

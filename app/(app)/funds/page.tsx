@@ -13,13 +13,14 @@ import { ahead, costOf, groupList, groupsOf, median, twoCosts, type Book } from 
 import { oncePer } from "@/lib/market-days";
 import { money } from "@/lib/calc/say";
 import { sipFutureValue } from "@/lib/calculators";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = preview({
   title: "Mutual Funds in India: Every Scheme, Its Returns and Its Cost",
   description: "All 2,100 mutual funds in India from AMFI's own figures: returns against their index, charges in rupees, worst falls and direct against regular plans. Free, no login.",
   alternates: { canonical: "/funds" },
-};
+});
 
 const share = (a: number, b: number) => `${Math.round((a / b) * 100)}%`;
 /** The dots and what each view says, worked out once a day. */

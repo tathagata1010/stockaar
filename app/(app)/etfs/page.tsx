@@ -6,14 +6,15 @@ import { etfRows, THIN } from "@/lib/etfs";
 import { returnsOf } from "@/lib/index-days";
 import { getEtfDays, getIndexFile } from "@/lib/market-days";
 import { dateOf } from "@/lib/market-view";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "All NSE ETFs: Returns, Liquidity and Which Track Best",
   description: "Every ETF on NSE: Nifty, sector, gold, silver, bond and global funds, with returns, how easy each is to sell, and how closely it followed its index. Free, no login.",
   alternates: { canonical: "/etfs" },
-};
+});
 
 export default async function EtfsPage() {
   const [file, days] = await Promise.all([getIndexFile(), getEtfDays()]);

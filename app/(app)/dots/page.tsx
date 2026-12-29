@@ -2,17 +2,18 @@ import { preload } from "react-dom";
 import { ConnectDots } from "@/components/dots/ConnectDots";
 import { PageFooter } from "@/components/PageFooter";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
 type Props = { searchParams: Promise<{ s?: string; to?: string; d?: string }> };
 const known = (v: unknown) => (typeof v === "string" ? SYMBOL_META_BY_SYMBOL[v.toUpperCase()] : undefined);
 
 export async function generateMetadata(props: Props) {
   const q = await props.searchParams, a = known(q.s), b = known(q.to);
-  return {
+  return preview({
     title: a && b ? `How ${a.name} Is Connected to ${b.name}` : a ? `What Connects ${a.name} to Other Companies` : "Connect the Dots: How Indian Companies Are Linked",
     description: "See what ties one NSE company to another: the same group, the same owner, the same theme or the same work. A new pair to connect every day. Free, no login.",
     alternates: { canonical: "/dots" },
-  };
+  });
 }
 
 export default async function DotsPage(props: Props) {

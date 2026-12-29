@@ -10,6 +10,7 @@ import { houseOfOwner } from "@/lib/funds/view";
 import { getInvestors, mayBeListed, sameFirstAndLast } from "@/lib/investors";
 import { CUT_AT, KIND_WORDS, ownerKey } from "@/lib/owners";
 import { formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -23,12 +24,12 @@ const find = async (slug: string) => {
 export async function generateMetadata({ params }: Props) {
   const i = await find((await params).slug);
   if (!i) return { title: "Shareholder", robots: { index: false } };
-  return {
+  return preview({
     title: `${i.name} Portfolio: ${i.stakes.length} NSE ${i.stakes.length === 1 ? "Stock" : "Stocks"}`,
     description: `Every NSE company where ${i.name} is named with 1% or more in the latest ownership filing: ${i.stakes.slice(0, 4).map((s) => s.name).join(", ")}. With what each is worth and how it changed.`,
     alternates: { canonical: `/investors/${i.slug}` },
     robots: { index: mayBeListed(i), follow: true },
-  };
+  });
 }
 
 const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);

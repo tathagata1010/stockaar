@@ -7,14 +7,14 @@ import { NextSteps, type StepCard } from "@/components/NextSteps";
 import { CALC_GROUPS, CALCS, hrefOf } from "@/lib/calc";
 import type { Calc, GroupId } from "@/lib/calc/types";
 import { featureOf } from "@/lib/journeys";
-import { siteUrl } from "@/lib/seo";
+import { siteUrl, preview } from "@/lib/seo";
 
 /** Each group's sums are a file of their own, so a loan page does not download the tax tables. */
 const SETS: Record<GroupId, ComponentType<{ id: string; how: ReactNode }>> = {
   grow: dynamic(() => import("./sets/Grow")), save: dynamic(() => import("./sets/Save")), borrow: dynamic(() => import("./sets/Borrow")),
   tax: dynamic(() => import("./sets/Taxes")), plan: dynamic(() => import("./sets/Plan")), shares: dynamic(() => import("./sets/Shares")),
 };
-export const calcMeta = (c: Calc) => ({ title: `${c.name}: ${c.asks.replace(/\?$/, "")}`, description: `${c.about} Free, no login.`.slice(0, 165), alternates: { canonical: hrefOf(c) } });
+export const calcMeta = (c: Calc) => (preview({ title: `${c.name}: ${c.asks.replace(/\?$/, "")}`, description: `${c.about} Free, no login.`.slice(0, 165), alternates: { canonical: hrefOf(c) } }));
 
 export function CalcPage({ calc }: { calc: Calc }) {
   const Set = SETS[calc.group], group = CALC_GROUPS.find((g) => g.id === calc.group)!, near = CALCS.filter((c) => c.group === calc.group && c.id !== calc.id && !calc.next.some((n) => n.href === hrefOf(c))).slice(0, 6);

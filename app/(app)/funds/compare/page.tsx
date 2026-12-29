@@ -8,13 +8,14 @@ import { getFundPrices } from "@/lib/funds/prices";
 import type { Fund } from "@/lib/funds/types";
 import { costOf, seriesOf, sipMade, SPANS, stretches, trackOf, worstFall, YARDSTICK, type Book } from "@/lib/funds/view";
 import { cn, formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<{ f?: string | string[] }> };
 const chosen = (book: Book, f: string | string[] | undefined): Fund[] => [...new Set(String(f ?? "").split(","))].flatMap((id) => book.byId.get(id) ?? []).slice(0, 4);
 export async function generateMetadata({ searchParams }: Props) {
   const list = chosen(await getFundBook(), (await searchParams).f);
-  return { title: list.length > 1 ? `${list.map((f) => f.n).join(" vs ")}`.slice(0, 110) : "Compare Mutual Funds Side by Side", description: "Set up to four mutual funds side by side: what a real SIP became in each, returns against their index, yearly charges, size and worst falls. Free, no login.", alternates: { canonical: "/funds/compare" } };
+  return preview({ title: list.length > 1 ? `${list.map((f) => f.n).join(" vs ")}`.slice(0, 110) : "Compare Mutual Funds Side by Side", description: "Set up to four mutual funds side by side: what a real SIP became in each, returns against their index, yearly charges, size and worst falls. Free, no login.", alternates: { canonical: "/funds/compare" } });
 }
 /** A row, with the better figure in bold where one can be called better. */
 type Row = { label: string; cells: React.ReactNode[]; lead?: number };

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DailyRow } from "@/components/desk/DailyRow";
 import { YourDesk } from "@/components/desk/YourDesk";
 import { MarketStrip } from "@/components/home/MarketStrip";
+import { Sky, SkyWaiting } from "@/components/home/Sky";
 import { Tabbed } from "@/components/ui/Tabbed";
 import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
@@ -23,25 +24,26 @@ import { getScanData } from "@/lib/scan-data";
 import { findScan } from "@/lib/scans";
 import { getSectorPerformance } from "@/lib/sectors";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Indian Stock Market Today: Nifty, Sensex, Gainers and Losers",
   description: "Nifty 50, Sensex and Bank Nifty with market breadth, top gainers and losers, sector moves and the scans that changed today.",
   alternates: { canonical: "/dashboard" },
-};
+});
 
 const HIGHLIGHTS = ["fresh-52-week-highs", "volume-surge", "six-month-breakouts", "growth-with-momentum", "quality-on-a-dip", "in-a-downtrend"];
 
 export default function DashboardPage() {
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const title = <><h1>Market today</h1><p className="sky-date">{today}</p></>;
   return (
     <main>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="t-hero">Market today</h1>
-        <p className="text-sm t-muted">{today}. <PricesAt>{isMarketOpen() ? "Market open until 3:30 pm" : "Market closed. Last traded prices"}</PricesAt></p>
-      </div>
+      <Suspense fallback={<SkyWaiting>{title}</SkyWaiting>}>
+        <Sky note={<PricesAt>{isMarketOpen() ? "Market open until 3:30 pm" : "Market closed. Last traded prices"}</PricesAt>}>{title}</Sky>
+      </Suspense>
 
       <DailyRow className="mt-5" />
       <div className="mt-5"><Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense></div>

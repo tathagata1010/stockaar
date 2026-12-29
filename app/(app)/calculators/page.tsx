@@ -1,12 +1,13 @@
 import { CalcHub, type CalcCard } from "@/components/calculators/CalcHub";
 import { PageFooter } from "@/components/PageFooter";
 import { CALC_GROUPS, CALCS, hrefOf } from "@/lib/calc";
+import { preview } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = preview({
   title: "Financial Calculators for India: SIP, EMI, Tax, PPF, Retirement",
   description: `${CALCS.length} free calculators with a picture for every answer: SIP, EMI, income tax old and new, PPF, EPF, FD, HRA, gratuity, retirement and trading charges. No login.`,
   alternates: { canonical: "/calculators" },
-};
+});
 const CARDS: CalcCard[] = CALCS.map((c) => ({ id: c.id, name: c.name, asks: c.asks, group: c.group, href: hrefOf(c), words: `${c.name} ${c.asks} ${c.also ?? ""}`.toLowerCase() }));
 
 export default function CalculatorsPage() {

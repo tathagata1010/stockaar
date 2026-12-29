@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { count } from "@/components/share/count";
 import { APP_NAME } from "@/lib/constants";
 
 declare global {
@@ -56,7 +57,7 @@ export function CheckoutButton({
         description: plan === "pro_annual" ? "Pro Annual" : "Pro Monthly",
         prefill: email ? { email } : undefined,
         theme: { color: "#4f46e5" },
-        handler: () => router.refresh(),
+        handler: () => { count("paid"); router.refresh(); },
         modal: { ondismiss: () => setPending(false) },
       });
       rzp.open();

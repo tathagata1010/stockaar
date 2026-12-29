@@ -1,13 +1,14 @@
 import { Mail, MessageSquareWarning, ShieldCheck } from "lucide-react";
 import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 86400;
 
-export const metadata = {
+export const metadata = preview({
   title: "Contact",
   description: `Contact ${APP_NAME} for support, privacy requests and grievances.`,
   alternates: { canonical: "/contact" },
-};
+});
 
 
 const REASONS = [

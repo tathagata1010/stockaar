@@ -1,6 +1,6 @@
 import {
   GalleryVerticalEnd, Calculator, Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
-  GitCompareArrows, Grid2x2, HeartPulse, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Banknote, Scale, Sprout, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
+  GitCompareArrows, Grid2x2, HeartPulse, ImageDown, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Banknote, Scale, Sprout, Quote, Receipt, Rocket, ScanSearch, Siren, Sun, Target, Users, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; desc?: string; icon?: LucideIcon };
@@ -75,6 +75,7 @@ export const MENU: NavGroup[] = [
     { href: "/tools/stock-check", label: "Stock check", desc: "Scores for one stock", icon: FlaskConical },
     { href: "/tools/rsi", label: "RSI scanner", desc: "Overbought and oversold", icon: CircleGauge },
     { href: "/alerts", label: "Alerts", desc: "Email when a price is reached", icon: BellRing },
+    { href: "/pictures", label: "Pictures to post", desc: "Today's market, for your group or site", icon: ImageDown },
     { href: "/connect", label: "Use it in ChatGPT or Claude", desc: "Connect your AI assistant", icon: Bot },
     { href: "/learn", label: "Learn", desc: "Plain-language guides", icon: BookOpen },
   ] },

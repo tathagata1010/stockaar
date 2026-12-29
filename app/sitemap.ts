@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { ALL_SECTORS, NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { indexHref } from "@/lib/index-links";
 import { getIndexFile } from "@/lib/market-days";
 import { INDICES } from "@/lib/market";
@@ -57,6 +57,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/week", changeFrequency: "daily", priority: 0.8 },
   { path: "/results", changeFrequency: "daily", priority: 0.8 },
   { path: "/announcements", changeFrequency: "hourly", priority: 0.7 },
+  { path: "/pictures", changeFrequency: "daily", priority: 0.8 },
   { path: "/connect", changeFrequency: "monthly", priority: 0.6 },
   { path: "/scans", changeFrequency: "daily", priority: 0.9 },
   { path: "/scans/match", changeFrequency: "daily", priority: 0.7 },
@@ -108,6 +109,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const investorEntries: MetadataRoute.Sitemap = (await getInvestors().catch(() => [])).filter(mayBeListed).map((i) => ({ url: sitemapUrl(`/investors/${i.slug}`), changeFrequency: "weekly", priority: 0.6 }));
   const themeEntries: MetadataRoute.Sitemap = THEMES.map((t) => ({ url: sitemapUrl(`/themes/${t.id}`), changeFrequency: "daily", priority: 0.8 }));
+  const sectorEntries: MetadataRoute.Sitemap = ALL_SECTORS.filter((s) => s !== "Other").map((s) => ({ url: sitemapUrl(`/sectors/${s}`), changeFrequency: "daily", priority: 0.7 }));
   const scanEntries: MetadataRoute.Sitemap = SCANS.map((s) => ({
     url: sitemapUrl(`/scans/${s.id}`),
     changeFrequency: "daily",
@@ -132,5 +134,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch {}
 
-  return [...staticEntries, ...indexEntries, ...themeEntries, ...scanEntries, ...investorEntries, ...stockEntries, ...compareEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
+  return [...staticEntries, ...indexEntries, ...themeEntries, ...sectorEntries, ...scanEntries, ...investorEntries, ...stockEntries, ...compareEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
 }

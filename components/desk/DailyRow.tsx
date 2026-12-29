@@ -71,7 +71,7 @@ export function DailyRow({ regulars = false, className }: { /** Beside the pictu
   if (desk === null) return null;
   return (
     <section aria-label="Today in short" className={className}>
-      <ul className={cn("-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0", regulars && "lg:grid lg:max-w-lg lg:grid-cols-5 lg:gap-y-4 lg:[&>li]:justify-self-center")}>
+      <ul className={cn("-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0", regulars && "lg:grid lg:max-w-xl lg:grid-cols-7 lg:gap-x-0 lg:gap-y-4 lg:[&>li]:justify-self-center")}>
         {desk === undefined ? Array.from({ length: 10 }, (_, i) => <li key={i} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5"><span className="h-[60px] w-[60px] rounded-full shimmer" /><span className="h-4 w-12 rounded shimmer" /></li>)
           : stories.map((s, i) => (
             <li key={s.id} className="shrink-0">

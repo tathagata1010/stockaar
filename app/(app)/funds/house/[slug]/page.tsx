@@ -13,13 +13,14 @@ import { asSlim } from "@/lib/funds/slim";
 import { ahead, ownerSlugOf } from "@/lib/funds/view";
 import { getInvestors } from "@/lib/investors";
 import { formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => { const book = await getFundBook(); return { book, h: book.houses.find((x) => x.slug === slug) ?? null }; };
 export async function generateMetadata({ params }: Props) {
   const { h } = await find((await params).slug);
-  return h ? { title: `${h.name} Mutual Fund: All ${h.count} Schemes and Their Returns`, description: `Every ${h.name} mutual fund with its returns, its index, what it charges a year and how much money is in it, and the companies the house owns most of. Free, no login.`, alternates: { canonical: `/funds/house/${h.slug}` } } : {};
+  return h ? preview({ title: `${h.name} Mutual Fund: All ${h.count} Schemes and Their Returns`, description: `Every ${h.name} mutual fund with its returns, its index, what it charges a year and how much money is in it, and the companies the house owns most of. Free, no login.`, alternates: { canonical: `/funds/house/${h.slug}` } }) : {};
 }
 export default async function HousePage({ params }: Props) {
   const { book, h } = await find((await params).slug);

@@ -38,9 +38,9 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 
 | Page | What it does | Main code |
 | --- | --- | --- |
-| `/` | Every company as a dot; tap a question and the ones that pass gather in the middle. Someone who has been here before gets their daily cards and most-used tool first | `lib/field.ts`, `components/home/MarketField.tsx`, `components/desk/` |
+| `/` | A question box and today's most surprising answers in large words, with every company as a dot beside them: the ones that pass gather by sector. Someone who has been here before gets the market's day, their daily cards and most-used tool first | `lib/field.ts`, `lib/field-facts.ts`, `components/home/Telling.tsx`, `components/home/MarketField.tsx`, `components/desk/` |
 | Every page with prices | Prices, moves, index levels, the map and the home dots update once a minute while the market is open, from one shared file | `lib/pulse.ts`, `lib/live.ts`, `components/anim/Live.tsx` |
-| `/dashboard` | Indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `components/desk/` |
+| `/dashboard` | The market's day as a sky (sun, moon, countdown, the Nifty's line as the ground, kites for the biggest moves, a replay), indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `lib/sky.ts`, `components/home/SkyScene.tsx`, `components/desk/` |
 | `/market` | Breadth over the past year: how many stocks are behind the index, and the year replayed with every company as a dot | `lib/technical-universe.ts`, `lib/market-year.ts` |
 | `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |
 | `/sectors`, `/indices`, `/indices/[slug]` | Industry pages, and every NSE index with its own past, the stocks in it and the ETFs that track it | `lib/market.ts`, `lib/market-days.ts` |
@@ -89,6 +89,14 @@ From the companies' own filings with NSE:
 **Your portfolio** (`/tools/portfolio`, `lib/holdings/`): add the trade or holdings file from any broker (Excel or CSV), or type the holdings in. It shows what they are worth, the yearly return, what the same money would have made in the Nifty 50, where the money sits, dividends received, what was sold and how it did since, and which holdings are on a warning list. Splits, bonuses, renamed companies and spun-off businesses are put right. The file is read in the browser and nothing about it is sent to us: the page fetches one file of prices for every company (`/api/book`), the same for everyone, and does the sums on the device. The stock page and the home page then show what you hold.
 
 `/connect` explains the MCP server at `/api/mcp`, which lets Claude, ChatGPT and other assistants use the scans. It is read-only and returns our own ratings and lists, not a price feed.
+
+## Sending things on
+- **A picture for every page** (`/card`, `lib/cards.ts`, `lib/card-art.tsx`): a scan's finding, a company's year, a fund's real SIP, a calculator's answer, drawn in the site's dots from the latest figures. Link previews use the wide one. The square is for a chat and the tall one for a status or a story.
+- **Share sheet** (`components/share`): on every open page, beside each finding on the first screen, and after a game. WhatsApp first, then the picture, the link, Telegram, X, and code for a website.
+- **Pictures to post** (`/pictures`): six of today's, and one for any company, free for groups, channels and blogs.
+- **Shared sums** (`/calculators/[id]/sum`): a calculator's link shows the answer before it is opened.
+- **Morning email** (`lib/newsletter.ts`): one finding with its picture, a different one each weekday and in the subject line, a button to forward it on WhatsApp, and one more thing to try.
+- **Which channel works** (`lib/came.ts`): visits, shares, sign-ups and payments counted by the place that brought them, in Vercel Analytics as `came`, `sent`, `subscribed`, `joined` and `paid`. The daily email list keeps the same place in `source`.
 
 ## On a phone
 

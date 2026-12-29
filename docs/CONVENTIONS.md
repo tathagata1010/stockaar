@@ -104,6 +104,8 @@
 - **Motion has to say something.** The dots on the home page move to answer a question, a chart draws itself in the direction it is read, and a section arrives from the side it was swiped from. Nothing moves for decoration, nothing loops for ever, and all of it stops for people who ask for less motion.
 - **Charts draw themselves with one small set of classes** (`globals.css`, "Charts draw themselves"): `bar-in` for a bar that runs across (add `from-right` when it runs left), `col-in` for one that stands up (`from-top` when it hangs), `line-in` for a line, `lines-in` on the box around a Recharts chart, `dot-in`, `slide-in` for a marker on a range, `needle-in`, `arc-in`, `tile-in`, `num-in`. Set `--i` to 0, 1, 2 to stagger neighbours. A new chart uses these and adds none. `lib/motion-script.ts` makes a chart further down wait until it is reached; without it the chart is simply there.
 - **A link between companies must be on file.** `lib/links.ts` joins two companies only by a group, a theme, a line of work or an owner named in both filings, and `because()` says which in one sentence. Funds that hold nearly everything are left out, and owners few people know are marked `quiet` and kept out of the daily puzzle. Each sort of link has one colour everywhere (`TINT`).
+- **The sky at the top of the dashboard is drawn on the page, not in a box** (`components/home/SkyScene.tsx`, sums in `lib/sky.ts`, checks in `scripts/check-sky.mts`). Everything in it is a figure: the sun or moon is where the trading day or the wait stands, the ground is the Nifty's own line, a kite's height is its move. Give it no background colour of its own. It is the one place that moves without being asked: in gusts of about half a minute, only while in sight, and only by transform and opacity.
+- **The largest words on a first screen are a finding, not a slogan.** On the home page they say what today's figures show and what is surprising about it (`lib/field-facts.ts`), and the dots beside them prove it (`components/home/MarketField.tsx`, grouping in `lib/field.ts`, checks in `scripts/check-first-screen.mts`). Every number in them is counted, a difference too small to matter is called none, and nothing says why a price moved.
 - **A burst of dots is for something won or kept** (`components/anim/Burst.tsx`): a solved puzzle, a stock added to the watchlist. Never for a price.
 - **Moving pictures use one engine.** `DotStage` (`components/anim/`) flies the same dots from one picture to the next; `lib/dots.ts` says where they stand (a line, columns, groups, a ring), and each dot is one real thing: a share, a rupee, a company. `usePlayback` with `PlayBar` runs a picture that plays through time. Each one plays once, can be paused and dragged, ends by itself, and shows its last frame to people who ask for less motion. Put the conclusion in words above it, worked out from the same figures (`lib/story.ts`), and give it a case in `scripts/check-stories.mts`.
 - **A story is chosen, not filled in.** `lib/story-pick.ts` makes every picture a company could have (`today`, `what`, `price`, `results`, `money`, `cash`, `debt`, `value`, `income`, `costs`, `owners`, `ahead`), each with a `pull` for how unusual it is. `tell()` keeps the price and the results, adds the two strongest others and opens with the strongest of all. A new picture is one more function returning a `Chapter`; it returns null when the figure is ordinary. The daily riddle uses the plain pictures (`getClues`), so a change here never gives it away.
@@ -140,6 +142,13 @@
 - Routes: `kebab-case/` directories
 - Constants: `UPPER_SNAKE_CASE`
 - Database tables: `snake_case` plural
+
+## Being passed on
+- **Wrap every page's metadata in `preview()`** (`lib/seo.ts`). It gives the link its own title and picture in a chat. Without it a link shows the general words of `app/layout.tsx`.
+- **A new page needs a line in `lib/card-lines.ts`**, or a card of its own in `lib/cards.ts` when it has a figure worth leading with. `scripts/check-cards.mts` fails without one.
+- **`/card?of=<path>` takes a page, never words.** Whatever a picture says is worked out on the server, so nobody can have their own words drawn under our name. Keep it that way.
+- **Share with `<Send>`** (`components/share`), and nothing else. It shows what will be sent, puts WhatsApp first, and tags the link with `via=`.
+- **Count places, not people.** `count()` takes a channel and a sort of page. Never a symbol, a name, an amount or an email.
 
 ## Comments
 - Default: none. Code should be self-explanatory.

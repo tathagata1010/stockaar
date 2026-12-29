@@ -28,6 +28,7 @@ import { getEtfDays, getIndexFile } from "@/lib/market-days";
 import { dateOf, monthOf, rotationView } from "@/lib/market-view";
 import { getScanData } from "@/lib/scan-data";
 import { cn, formatPct } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: Props) {
   const title = `${found.name}: Stocks, Returns and P/E Today`;
   const n = membersOf(found.key).length;
   const description = `${found.name} level, returns and P/E against its own past${n ? `, with all ${n} stocks inside it` : ""} and the ETFs that track it. Free, no login.`;
-  return { title, description, alternates: { canonical: `/indices/${slug}` }, openGraph: { title, description, url: `/indices/${slug}`, type: "website" } };
+  return preview({ title, description, alternates: { canonical: `/indices/${slug}` }, });
 }
 
 const ABOUT: Record<string, string> = {

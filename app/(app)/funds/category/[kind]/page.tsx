@@ -9,13 +9,14 @@ import { GROUP, KIND, KINDS } from "@/lib/funds/kinds";
 import { asSlim } from "@/lib/funds/slim";
 import type { KindId } from "@/lib/funds/types";
 import { costOf, kindWords } from "@/lib/funds/view";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ kind: string }> };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 export async function generateMetadata({ params }: Props) {
   const k = KIND[(await params).kind as KindId];
-  return k ? { title: `${cap(kindWords(k.id))} in India: Returns and Charges Compared`, description: `${k.holds}. Every one of India's ${kindWords(k.id)}, with 1, 3, 5 and 10-year returns, the index beside each, and what it charges a year. Free, no login.`.slice(0, 165), alternates: { canonical: `/funds/category/${k.id}` } } : {};
+  return k ? preview({ title: `${cap(kindWords(k.id))} in India: Returns and Charges Compared`, description: `${k.holds}. Every one of India's ${kindWords(k.id)}, with 1, 3, 5 and 10-year returns, the index beside each, and what it charges a year. Free, no login.`.slice(0, 165), alternates: { canonical: `/funds/category/${k.id}` } }) : {};
 }
 export default async function KindPage({ params }: Props) {
   const id = (await params).kind as KindId, book = await getFundBook(), k = book.kinds.find((x) => x.id === id);

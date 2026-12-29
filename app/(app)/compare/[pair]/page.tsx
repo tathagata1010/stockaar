@@ -16,6 +16,7 @@ import { getStatements } from "@/lib/statements";
 import { buildRowFromParts, getUniverse, type UniverseRow } from "@/lib/universe";
 import { getQuote } from "@/lib/upstox";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,13 @@ export async function generateMetadata({ params }: Props) {
   const symbols = parseCompareSlug((await params).pair)?.sort();
   if (!symbols) return { title: "Compare stocks", robots: { index: false } };
   const title = symbols.length === 2 ? `${nameOf(symbols[0])} vs ${nameOf(symbols[1])}: Share Price and Fundamentals` : `${symbols.join(" vs ")}: ${symbols.length} Companies Compared`;
-  return {
+  return preview({
     title,
     description: `${symbols.map((s) => `${nameOf(s)} (${s})`).join(" vs ")}: price, P/E, growth, return on capital, debt, accounts and market cap side by side.`,
     alternates: { canonical: compareHref(...symbols) },
     // Millions of sets are possible. Only the curated pairs are worth a search result.
     robots: { index: POPULAR.has(compareSlug(...symbols)), follow: true },
-  };
+  });
 }
 
 /** One company fetched directly, for when the market-wide snapshot is missing or still being built. */

@@ -3,8 +3,7 @@ import { NextResponse } from "next/server";
 import { getAllIndices } from "@/lib/market";
 import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
-import { buildBriefHtml } from "@/lib/newsletter";
-import { APP_NAME } from "@/lib/constants";
+import { briefSubject, buildBriefHtml, todaysBrief } from "@/lib/newsletter";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -29,12 +28,11 @@ export async function GET(req: Request) {
   ]);
 
   const site = siteUrl();
-  const dateStr = new Date().toLocaleDateString("en-IN", {
-    weekday: "long", day: "numeric", month: "short", year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  const dateStr = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const brief = await todaysBrief();
 
   const html = buildBriefHtml({
+    brief,
     dateStr,
     indices: indices.map((idx) => ({ name: idx.name, price: idx.lastPrice, changePct: idx.changePct })),
     gainers: movers.gainers,
@@ -45,7 +43,7 @@ export async function GET(req: Request) {
 
   const res = await sendEmail({
     to,
-    subject: `Demo · ${APP_NAME} market brief · ${dateStr}`,
+    subject: `Preview: ${briefSubject(brief)}`,
     html,
   });
   if (!res.ok) return NextResponse.json({ ok: false, error: res.error }, { status: 500 });

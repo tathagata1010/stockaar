@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { broughtBy, count } from "@/components/share/count";
 import { CheckCircle2, Loader2, Mail } from "lucide-react";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -19,7 +20,7 @@ export function NewsletterForm() {
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, source: "landing" }),
+        body: JSON.stringify({ email, source: broughtBy() }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
       if (!res.ok) {
@@ -28,6 +29,7 @@ export function NewsletterForm() {
         return;
       }
       setStatus("success");
+      count("subscribed");
       setMessage(
         json.status === "resubscribed"
           ? "Welcome back — you're on the list."
@@ -48,7 +50,7 @@ export function NewsletterForm() {
         </div>
         <div>
           <div className="text-sm font-semibold text-fg">{message}</div>
-          <div className="mt-1 text-xs text-muted">First brief arrives next weekday at 9:00 AM IST.</div>
+          <div className="mt-1 text-xs text-muted">The first one arrives on the next weekday morning.</div>
         </div>
       </div>
     );

@@ -4,14 +4,15 @@ import { Riddle } from "@/components/play/Riddle";
 import { Preparing } from "@/components/scans/Preparing";
 import { indianDay, isRiddleDay } from "@/lib/riddle";
 import { getPool } from "@/lib/riddle-data";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Guess the Company: A Daily Stock Market Game for India",
   description: "One of India's hundred largest companies a day, hidden behind its own figures. Six clues, six guesses, two minutes. Free, no login.",
   alternates: { canonical: "/play" },
-};
+});
 
 export default async function PlayPage(props: { searchParams: Promise<{ d?: string }> }) {
   const { d } = await props.searchParams, day = typeof d === "string" && isRiddleDay(d) ? d : indianDay(), pool = await getPool();

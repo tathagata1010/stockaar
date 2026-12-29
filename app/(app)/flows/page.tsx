@@ -10,14 +10,15 @@ import { getFutures } from "@/lib/futures-days";
 import { betsSay, betsView } from "@/lib/futures-view";
 import { getIndexFile } from "@/lib/market-days";
 import { dateOf, monthOf } from "@/lib/market-view";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "FII and DII Activity Today: Who Is Buying Indian Stocks",
   description: "What foreign and Indian funds bought and sold today, and which way foreign funds and everyone else are betting on the Nifty, day by day over a year. From NSE data. Free, no login.",
   alternates: { canonical: "/flows" },
-};
+});
 
 export default async function FlowsPage() {
   const [file, index] = await Promise.all([getFutures(), getIndexFile()]);

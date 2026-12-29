@@ -27,7 +27,7 @@ export function Engine({ calc, how }: { calc: Calc; how: ReactNode }) {
 
   // An address someone was sent opens their sum.
   useEffect(() => {
-    const open = () => { const q = window.location.hash.slice(1); if (q.includes("=")) setV(fromQuery(calc, new URLSearchParams(q))); };
+    const open = () => { const q = window.location.hash.slice(1) || window.location.search.slice(1); if (q.includes("=")) setV(fromQuery(calc, new URLSearchParams(q))); };
     // The monthly amount someone uses elsewhere is where this one starts.
     const l = readLearnt(), f = calc.fields.find((x) => x.id === "monthly");
     if (l.on && l.monthly && f && "min" in f && l.monthly >= f.min && l.monthly <= f.max) setV((x) => ({ ...x, monthly: String(l.monthly) }));
@@ -39,7 +39,9 @@ export function Engine({ calc, how }: { calc: Calc; how: ReactNode }) {
     if (!touched.current) return;
     const t = setTimeout(() => {
       const q = toQuery(calc, v);
-      history.replaceState(history.state, "", q ? `#${q}` : window.location.pathname);
+      const at = window.location.pathname;
+      // A sum somebody sent keeps its figures where a chat can see them (calculators/[id]/sum).
+      history.replaceState(history.state, "", !q ? at : at.endsWith("/sum") ? `?${q}` : `#${q}`);
       if (!("error" in r)) keepSum({ id: calc.id, q, says: r.says, at: Date.now() });
       const m = Number(v.monthly);
       if (!("error" in r) && m > 0) learn((l) => (l.on && l.monthly !== m ? { ...l, monthly: m } : l));
@@ -74,7 +76,7 @@ export function Engine({ calc, how }: { calc: Calc; how: ReactNode }) {
           <div className="space-y-4">{calc.fields.filter((f) => !f.when || f.when(g)).map((f) => <Entry key={f.id} f={f} value={v[f.id]} set={(x) => change({ ...v, [f.id]: x })} />)}</div>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-hairline pt-4">
             <button type="button" className="btn-ghost" aria-pressed={!!held} title="Keep this answer, change something, and see the difference" onClick={() => setHeld(held ? null : { v, value: main.value, label: main.label })}>{held ? <><PinOff className="h-4 w-4" /> Let go</> : <><Pin className="h-4 w-4" /> Hold and compare</>}</button>
-            <ShareLink title={`${calc.name}: ${now.says}`} />
+            <ShareLink title={now.says} of={changed ? `/calculators/${calc.id}/sum?${toQuery(calc, v)}` : calc.href ?? `/calculators/${calc.id}`} />
             {changed && <button type="button" className="btn-ghost" onClick={() => change(startOf(calc))}><RotateCcw className="h-4 w-4" /> Start again</button>}
           </div>
         </section>

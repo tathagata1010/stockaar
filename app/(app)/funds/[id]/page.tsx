@@ -18,6 +18,7 @@ import { costOf, isIndex, isNew, kindWords, madeBy, median, middle, peersOf, pri
 import { money, rupees } from "@/lib/calc/say";
 import { getIndexFile } from "@/lib/market-days";
 import { cn, formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
@@ -25,11 +26,11 @@ export async function generateMetadata({ params }: Props) {
   const f = (await getFundBook()).byId.get((await params).id);
   if (!f) return {};
   const y5 = f.yd[2], y1 = f.yd[0];
-  return {
+  return preview({
     title: `${f.n}: Returns, Cost and How It Compares`,
     description: `${f.n}${y5 !== null ? ` made ${y5.toFixed(1)}% a year over five years` : y1 !== null ? ` made ${y1.toFixed(1)}% over one year` : ""}. What a real SIP became, its worst fall, direct against regular plan, and others like it.`.slice(0, 165),
     alternates: { canonical: `/funds/${f.id}` },
-  };
+  });
 }
 const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 const month = (d: string) => new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });

@@ -7,14 +7,15 @@ import { Suspense } from "react";
 import { ChevronRight } from "lucide-react";
 import { DotsTeaser } from "@/components/dots/Teaser";
 import { DailyRow } from "@/components/desk/DailyRow";
-import { Welcome } from "@/components/desk/Welcome";
+import { Greeting, Habit } from "@/components/desk/Welcome";
 import { BlindTeaser } from "@/components/you/BlindTeaser";
 import { ForYou } from "@/components/you/Touches";
 import { YourDesk } from "@/components/desk/YourDesk";
 import { StoriesRow } from "@/components/film/StoriesRow";
 import { AskMarket } from "@/components/home/AskMarket";
-import { FieldSection, FieldWaiting } from "@/components/home/FieldSection";
+import { FieldSection, FieldWaiting, TellingSection, TellingWaiting } from "@/components/home/FieldSection";
 import { MarketStrip } from "@/components/home/MarketStrip";
+import { Sky, SkyWaiting } from "@/components/home/Sky";
 import { YourMoney } from "@/components/holdings/YouHold";
 import { ToolTiles } from "@/components/home/ToolTiles";
 import { Footer } from "@/components/Footer";
@@ -46,12 +47,13 @@ export default function HomePage() {
         <section className="grid grid-cols-1 items-center gap-x-14 gap-y-6 pb-10 pt-5 sm:pt-8 lg:grid-cols-[1fr_1.05fr] lg:pt-10">
           <div className="min-w-0">
             <div className="for-new">
-              <h1 className="t-display">Stock research that shows its working</h1>
-              <p className="mt-3 max-w-md leading-relaxed t-mid sm:mt-5 sm:text-lg">Ask about {NSE_SYMBOLS.length} NSE companies and see the rule behind every answer.<span className="max-sm:hidden"> Then see what happened next to stocks like these.</span> Free, with no login.</p>
+              <h1 className="font-semibold sm:text-lg">Ask about {NSE_SYMBOLS.length} Indian stocks</h1>
+              <p className="mt-0.5 text-sm t-mid sm:text-base">Every answer shows its rule. Free, with no login.</p>
             </div>
-            <Welcome />
-            <div className="mt-4 max-w-xl sm:mt-6"><AskMarket /></div>
-            <p className="for-new mt-4 text-sm t-muted max-sm:hidden">A company name works too: <Example s="TCS" />, <Example s="ITC" />, <Example s="HDFCBANK" /></p>
+            <div className="for-known max-w-xl"><Suspense fallback={<SkyWaiting><Greeting /></SkyWaiting>}><Sky><Greeting /></Sky></Suspense></div>
+            <Habit />
+            <div className="mt-4 max-w-xl"><AskMarket /></div>
+            <div className="for-new mt-6 max-w-xl sm:mt-8"><Suspense fallback={<TellingWaiting />}><TellingSection /></Suspense></div>
             <YourMoney className="mt-5 max-w-xl" />
             <DailyRow regulars className="for-known mt-6" />
             <ForYou className="mt-5" />
@@ -108,10 +110,6 @@ export default function HomePage() {
       <Footer />
     </>
   );
-}
-
-function Example({ s }: { s: string }) {
-  return <Link href={`/stock/${s}`} className="text-fg underline underline-offset-4">{s}</Link>;
 }
 
 async function Stories() {

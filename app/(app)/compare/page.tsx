@@ -4,13 +4,14 @@ import { PageFooter } from "@/components/PageFooter";
 import { Faces } from "@/components/ui/Visuals";
 import { POPULAR_COMPARISONS, compareHref } from "@/lib/compare";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = preview({
   title: "Compare NSE Stocks Side by Side",
   description:
     "Compare two to eight NSE stocks on price, P/E, growth, return on capital, debt, accounts and market cap. Free, no login.",
   alternates: { canonical: "/compare" },
-};
+});
 
 export default function ComparePage() {
   return (

@@ -9,14 +9,15 @@ import { ScanCard } from "@/components/scans/ScanCard";
 import { SavedScans } from "@/components/scans/SavedScans";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { SCANS, SCAN_GROUPS } from "@/lib/scans";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Stock Scans: Ready-Made Lists for NSE Stocks",
   description: `${SCANS.length} ready-made scans of NSE stocks: 52-week highs, breakouts, volume surges, fast growers, low-debt companies and warning signs. Every rule is shown.`,
   alternates: { canonical: "/scans" },
-};
+});
 
 export default function ScansPage() {
   return (

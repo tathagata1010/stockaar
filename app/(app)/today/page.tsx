@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { PageFooter } from "@/components/PageFooter";
 import { Deck } from "@/components/today/Deck";
 import { Learnt } from "@/components/today/Learnt";
+import { preview } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = preview({
   title: "Today's Cards: Quick Guesses on Indian Companies, Funds and Money",
   description: "Eight quick cards a day. Guess how many funds beat their index, whose profit grew or what a home loan really costs, and watch a hundred dots show the answer. They learn what you like, on your own device.",
   alternates: { canonical: "/today" },
-};
+});
 
 /** The same page for everyone. Which cards come up, and what is learnt from them, is worked out in the visitor's own browser. */
 export default function TodayPage() {

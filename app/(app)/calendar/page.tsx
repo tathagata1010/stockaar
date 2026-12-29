@@ -10,16 +10,17 @@ import { Delta } from "@/components/ui/StockCells";
 import { cn, formatINR } from "@/lib/utils";
 import { Calendar, Rocket, Clock } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 600;
 
-export const metadata = {
+export const metadata = preview({
   title: "Earnings Calendar: Upcoming Indian Results and IPOs",
   description: "Upcoming earnings, dividends, splits, and corporate actions for NSE and BSE listed companies.",
   alternates: { canonical: "/calendar" },
   keywords: ["earnings calendar India", "results calendar NSE", "dividend dates India"],
-};
+});
 
 type EarningsRow = UniverseRow & { earningsDate: number };
 

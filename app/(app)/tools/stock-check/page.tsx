@@ -10,15 +10,16 @@ import { cn, formatINR, formatPct, formatCompactINR } from "@/lib/utils";
 import { Panel } from "@/components/ui/Panel";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { AppShell } from "@/components/shell/AppShell";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata = preview({
   title: "Stock Check: Fundamentals at a Glance",
   description: "Check any NSE stock's valuation, growth, quality and momentum scores on one page.",
   alternates: { canonical: "/tools/stock-check" },
-};
+});
 
 
 function num(v: unknown): number | null {

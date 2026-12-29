@@ -10,15 +10,16 @@ import { InPageSearch } from "@/components/InPageSearch";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
 import { PageFooter } from "@/components/PageFooter";
 import { MoreItems } from "@/components/ui/More";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
-export const metadata = {
+export const metadata = preview({
   title: "Trending Indian Stocks: Most Talked About on Reddit and in the News",
   description: "The most discussed Indian stocks right now, counted from Reddit posts and news headlines.",
   alternates: { canonical: "/trending" },
-};
+});
 
 function timeAgo(ms: number): string {
   const diff = Date.now() - ms;

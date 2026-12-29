@@ -109,7 +109,7 @@ export function Riddle({ pool, first }: { pool: Known[]; /** The day asked for i
           {over && (
             <>
               <div className="mt-4 flex flex-wrap gap-2">
-                <ShareText text={shareText(numberOf(day), guesses, `${typeof window === "undefined" ? "" : window.location.origin}/play`)} />
+                <ShareText of="/play" text={shareText(numberOf(day), guesses)} />
                 {answer && <Link href={`/watch?s=${encodeURIComponent(answer.s)}`} className="btn-ghost !min-h-11">Watch its story<ArrowRight className="h-4 w-4" /></Link>}
               </div>
               <div className="mt-5 grid grid-cols-3 gap-2 border-t border-hairline pt-4 text-center">

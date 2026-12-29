@@ -1,15 +1,16 @@
 import { PortfolioDoctor } from "@/components/doctor/PortfolioDoctor";
 import { PageFooter } from "@/components/PageFooter";
 import { AppShell } from "@/components/shell/AppShell";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Portfolio Doctor: Find Weak Spots in Your Holdings",
   description:
     "Add a screenshot or file from Zerodha, Groww, Upstox or Angel One and see where your portfolio is concentrated, tilted or weak, in plain words.",
   alternates: { canonical: "/tools/doctor" },
-};
+});
 
 export default function DoctorPage() {
   return (
