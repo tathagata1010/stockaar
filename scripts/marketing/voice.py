@@ -6,8 +6,9 @@ they sound, numbers written out. Writes line-0.wav, line-1.wav ... into dir and 
 [{"seconds", "groups": [[start, end], ..]}], one group a word.
 
 A model like this can drop, add or slur a word. Each line is therefore heard back by a speech
-recogniser and spoken again if it does not match; if it still does not after a few tries the
-script fails, and the video is made without a voice, which is never posted.
+recogniser and spoken again if it does not match, or if he stops in the middle of a phrase. If
+no try has the words right the script fails, and the video is made without a voice, which is
+never posted.
 
 The model's own engine needs a graphics card. This walks through the same model step by step,
 with that engine's sampling rules. Needs MARKETING_VOICE_DIR holding code, maya2 and mimi (see
@@ -40,6 +41,7 @@ from tts.tokens import AEOS_CLASS, N_CODES, N_Q
 NAME = "Siddhant"
 RATE = 24000
 TRIES = 4
+PAUSE = 0.2  # when he talks smoothly the longest is about 0.13
 torch.set_grad_enabled(False)
 began = time.time()
 model, _ = load_model_for_eval(os.path.join(home, "maya2"), dtype=torch.float32, cfg={"model": {"backbone": os.path.join(home, "maya2", "backbone"), "attn": "sdpa"}},
@@ -149,9 +151,25 @@ def place(scores, words, seconds):
     return out
 
 
+def stumble(x, words, text):
+    """The longest silence, in seconds, between two words with no comma or full stop between them."""
+    said = [w for w in text.split() if letters(w)]
+    hop = int(0.01 * RATE)
+    quiet = np.abs(x[:len(x) // hop * hop]).reshape(-1, hop).max(1) < 0.03 * np.abs(x).max()
+    worst = 0
+    for w, a, b in zip(said, words, words[1:]):
+        if w[-1] in ",.?!:;":
+            continue
+        run = 0
+        for q in quiet[int(a[0] * 100):int(b[1] * 100)]:
+            run = run + 1 if q else 0
+            worst = max(worst, run)
+    return worst / 100
+
+
 def speak(i, line):
     want = len(line["text"]) / 14.5
-    best = 0.0
+    best, kept = 0.0, None
     for k in range(TRIES):
         at = time.time()
         x = make(line["text"], 1000 * i + 17 * k + 7)
@@ -160,9 +178,15 @@ def speak(i, line):
         best = max(best, like)
         words = place(scores, line["words"], seconds) if scores.shape[1] > 2 * len("|".join(line["words"])) * 0.6 else None
         long = (words[-1][1] - words[0][0]) / want if words else 0
-        say(f"line {i} try {k}: {like:.2f} alike, {long:.2f} of the usual length, {seconds:.1f} s of speech in {time.time() - at:.0f} s")
-        if words and like >= 0.75 and 0.55 < long < 1.6:
-            return x, words, k + 1, like
+        pause = stumble(x, words, line["text"]) if words else 0
+        say(f"line {i} try {k}: {like:.2f} alike, {long:.2f} of the usual length, stops {pause:.2f} s mid-phrase, {seconds:.1f} s of speech in {time.time() - at:.0f} s")
+        if words and like >= 0.75 and 0.55 < long < 1.6 and (kept is None or pause < kept[0]):
+            kept = (pause, x, words, k + 1, like)
+        # Every word right, and no stop in the middle of a phrase. Otherwise the take that stops least.
+        if kept and kept[0] <= PAUSE:
+            break
+    if kept:
+        return kept[1:]
     raise SystemExit(f"line {i} came out wrong {TRIES} times (best {best:.2f}): {line['text']}")
 
 
