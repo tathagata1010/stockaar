@@ -4,7 +4,7 @@ import { SECTOR_BY_SYMBOL } from "@/lib/nse-symbols";
 import { analyze, type PortfolioAnalysis } from "./portfolio";
 import { diagnose, cacheKeyFor, canonicalKey } from "./diagnose";
 import type { Diagnosis, Holding } from "./schema";
-import { getServiceClient } from "@/lib/supabase/service";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type QuoteLite = { symbol: string; lastPrice: number; changePct: number };
 
@@ -34,9 +34,9 @@ async function fetchQuotesWithBseFallback(holdings: Holding[]): Promise<Record<s
 export type RunDoctorInput = {
   holdings: Holding[];
   source: "screenshot" | "csv" | "manual";
-  userId: string | null;
+  /** Where to keep the result, using that person's own access. Without one, nothing is kept: it could never be shown again. */
+  owner: { supabase: SupabaseClient; userId: string } | null;
   imageHash?: string;
-  persist?: boolean;
 };
 
 export type RunDoctorResult = {
@@ -48,11 +48,11 @@ export type RunDoctorResult = {
 };
 
 // Shared pipeline: quotes (NSE→BSE fallback) → analyze → diagnose (Redis-cached)
-// → optional persist to portfolio_imports + portfolio_diagnostics. Used by both
+// → for a signed-in reader, kept in portfolio_imports + portfolio_diagnostics. Used by both
 // /api/tools/doctor/diagnose (HTTP surface) and the agent's run_portfolio_doctor
 // tool so BSE fallback + cache + persistence stay in one place.
 export async function runDoctorPipeline(input: RunDoctorInput): Promise<RunDoctorResult> {
-  const { holdings, source, userId, imageHash, persist = true } = input;
+  const { holdings, source, owner, imageHash } = input;
 
   const [quoteMap, cached] = await Promise.all([
     fetchQuotesWithBseFallback(holdings),
@@ -67,36 +67,26 @@ export async function runDoctorPipeline(input: RunDoctorInput): Promise<RunDocto
   });
 
   let importId: string | null = null;
-  if (persist) {
-    const admin = getServiceClient();
-    if (admin) {
-      try {
-        const { data: importRow } = await admin
-          .from("portfolio_imports")
-          .insert({
-            user_id: userId,
-            source,
-            holdings,
-            raw_image_hash: imageHash ?? canonicalKey(holdings),
-          })
-          .select("id")
-          .maybeSingle();
-        if (importRow?.id) {
-          importId = importRow.id;
-          await admin.from("portfolio_diagnostics").insert({
-            import_id: importId,
-            health_score: diagnosis.health_score,
-            doctors_note: diagnosis.doctors_note,
-            red_flags: diagnosis.red_flags,
-            quality_issues: diagnosis.quality_issues,
-            rebalance_suggestions: diagnosis.rebalance_suggestions,
-            sector_tilt: diagnosis.sector_tilt ?? null,
-            model,
-          });
-        }
-      } catch (e) {
-        console.warn("[doctor/pipeline] persistence failed:", (e as Error).message);
-      }
+  if (owner) {
+    const { data: row, error } = await owner.supabase
+      .from("portfolio_imports")
+      .insert({ user_id: owner.userId, source, holdings, raw_image_hash: imageHash ?? canonicalKey(holdings) })
+      .select("id")
+      .maybeSingle();
+    if (error) console.warn("[doctor/pipeline] not saved:", error.message);
+    if (row?.id) {
+      importId = row.id;
+      const { error: second } = await owner.supabase.from("portfolio_diagnostics").insert({
+        import_id: importId,
+        health_score: diagnosis.health_score,
+        doctors_note: diagnosis.doctors_note,
+        red_flags: diagnosis.red_flags,
+        quality_issues: diagnosis.quality_issues,
+        rebalance_suggestions: diagnosis.rebalance_suggestions,
+        sector_tilt: diagnosis.sector_tilt ?? null,
+        model,
+      });
+      if (second) console.warn("[doctor/pipeline] result not saved:", second.message);
     }
   }
 

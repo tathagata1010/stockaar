@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { allowed } from "@/lib/auth/limits";
+import { requireUser } from "@/lib/auth/user";
+import { clientIp } from "@/lib/doctor/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +11,11 @@ const TABLES = [
   "portfolio_imports", "portfolio_diagnostics", "agent_threads", "agent_messages", "agent_actions",
 ] as const;
 
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+export async function GET(request: Request) {
+  const me = await requireUser(request);
+  if (me instanceof NextResponse) return me;
+  const { supabase, user } = me;
+  if (!(await allowed("export", { ip: clientIp(request), account: user.id }))) return NextResponse.json({ error: "Too many downloads. Try again in an hour." }, { status: 429 });
 
   const results = await Promise.all(TABLES.map((t) => supabase.from(t).select("*")));
   // Say so when a table could not be read, rather than handing over a silently partial export.

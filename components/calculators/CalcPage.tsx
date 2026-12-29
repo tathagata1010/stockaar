@@ -7,7 +7,7 @@ import { NextSteps, type StepCard } from "@/components/NextSteps";
 import { CALC_GROUPS, CALCS, hrefOf } from "@/lib/calc";
 import type { Calc, GroupId } from "@/lib/calc/types";
 import { featureOf } from "@/lib/journeys";
-import { siteUrl, preview } from "@/lib/seo";
+import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 
 /** Each group's sums are a file of their own, so a loan page does not download the tax tables. */
 const SETS: Record<GroupId, ComponentType<{ id: string; how: ReactNode }>> = {
@@ -22,7 +22,7 @@ export function CalcPage({ calc }: { calc: Calc }) {
   const ld = { "@context": "https://schema.org", "@type": "WebApplication", name: calc.name, description: calc.about, url: siteUrl() + hrefOf(calc), applicationCategory: "FinanceApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: 0, priceCurrency: "INR" } };
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(ld) }} />
       <div className="page-head !mb-4">
         <Link href="/calculators" className="inline-flex min-h-10 items-center gap-1.5 text-sm t-mid hover:text-fg"><ArrowLeft aria-hidden className="h-4 w-4" /> All calculators</Link>
         <h1 className="t-hero">{calc.name}</h1>

@@ -1,3 +1,4 @@
+import { countUse } from "@/lib/auth/limits";
 import { logRatelimitBlock } from "@/lib/telemetry/log";
 
 import { getLimiter, limitFor, type Tier } from "./tiers";
@@ -10,8 +11,7 @@ export type LimitDecision = {
   scope: "hourly" | "burst";
 };
 
-// Two-window check per request. Burst first (tighter, fails faster). On any
-// Redis blip we fail OPEN — better to serve a spike than lock users out.
+// Two-window check per request. Burst first (tighter, fails faster).
 export async function enforceChat(opts: {
   userId: string | null;
   ip: string;
@@ -44,12 +44,8 @@ export async function enforceChat(opts: {
       scope: "hourly",
     };
   } catch {
-    return {
-      ok: true,
-      remaining: limitFor(opts.tier, "hourly"),
-      resetSec: 3600,
-      limit: limitFor(opts.tier, "hourly"),
-      scope: "hourly",
-    };
+    // Each answer costs money, so while Redis is away this server counts for itself.
+    const limit = limitFor(opts.tier, "hourly"), used = await countUse(`chat:${identifier}`, 3600).catch(() => 0);
+    return { ok: used <= limit, remaining: Math.max(0, limit - used), resetSec: 3600, limit, scope: "hourly" };
   }
 }

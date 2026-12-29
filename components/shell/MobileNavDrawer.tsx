@@ -10,7 +10,7 @@ import { useBackCloses } from "@/lib/hooks/useDismiss";
 import { cn } from "@/lib/utils";
 import { MENU, PRIMARY, activeHref, type NavGroup } from "@/components/nav-items";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { signOut } from "@/app/auth/actions";
+import { LogOutForm } from "@/components/auth/LogOutForm";
 import { LOOKS } from "@/components/desk/looks";
 import { FEATURES } from "@/lib/journeys";
 import { favourites, readUsage } from "@/lib/usage";
@@ -68,9 +68,9 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
             <p className="truncate text-sm">{email}</p>
             <div className="mt-3 flex gap-2">
               <Link href="/account" className="btn-ghost flex-1">Account</Link>
-              <form action={signOut} className="flex-1">
-                <button type="submit" className="btn-ghost w-full">Sign out</button>
-              </form>
+              <LogOutForm className="flex-1">
+                <button type="submit" className="btn-ghost w-full">Log out</button>
+              </LogOutForm>
             </div>
           </div>
         ) : (

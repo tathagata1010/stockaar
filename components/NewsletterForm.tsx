@@ -22,7 +22,7 @@ export function NewsletterForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, source: broughtBy() }),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setStatus("error");
         setMessage(json.error || "Something went wrong. Try again.");
@@ -30,11 +30,7 @@ export function NewsletterForm() {
       }
       setStatus("success");
       count("subscribed");
-      setMessage(
-        json.status === "resubscribed"
-          ? "Welcome back — you're on the list."
-          : "You're in. Check your inbox for a quick hello.",
-      );
+      setMessage("You're in. Check your inbox for a quick hello.");
       setEmail("");
     } catch {
       setStatus("error");

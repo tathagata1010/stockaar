@@ -7,6 +7,7 @@ import { getAllArticles } from "@/lib/learn";
 import { CALCS } from "@/lib/calc";
 import { getFundBook } from "@/lib/funds/data";
 import { SCANS } from "@/lib/scans";
+import { getScanData } from "@/lib/scan-data";
 import { THEMES } from "@/lib/themes";
 import { getInvestors, mayBeListed } from "@/lib/investors";
 import { sitemapUrl } from "@/lib/seo";
@@ -79,6 +80,8 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Google re-reads a page when this date moves and stops believing it when nothing changed, so it is the day the figures are from.
+  const at = (await getScanData().catch(() => null))?.snap.asOf, fresh = at ? { lastModified: new Date(at) } : {};
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((r) => ({
     url: sitemapUrl(r.path),
     changeFrequency: r.changeFrequency,
@@ -134,5 +137,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch {}
 
-  return [...staticEntries, ...indexEntries, ...themeEntries, ...sectorEntries, ...scanEntries, ...investorEntries, ...stockEntries, ...compareEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
+  const daily = [...staticEntries.filter((e) => e.changeFrequency === "daily" || e.changeFrequency === "hourly"), ...indexEntries, ...themeEntries, ...sectorEntries, ...scanEntries, ...stockEntries, ...compareEntries].map((e) => ({ ...e, ...fresh }));
+  return [...daily, ...staticEntries.filter((e) => e.changeFrequency !== "daily" && e.changeFrequency !== "hourly"), ...investorEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
 }

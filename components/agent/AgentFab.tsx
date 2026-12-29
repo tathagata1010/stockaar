@@ -17,8 +17,8 @@ function symbolFromPath(pathname: string): string | undefined {
 
 /** Shown to signed-in people, and to everyone in development. */
 export function AgentFab() {
-  const { email } = useSession();
-  if (!email && process.env.NODE_ENV === "production") return null;
+  const { allowed } = useSession();
+  if (!allowed) return null;
   return <AgentFabButton />;
 }
 

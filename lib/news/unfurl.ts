@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/net/public-fetch";
 import { redis } from "@/lib/redis";
 import { YAHOO_UA } from "@/lib/yahoo-auth";
 import { createHash } from "node:crypto";
@@ -114,40 +115,15 @@ function googleFavicon(host: string): string {
 }
 
 async function fetchHead(u: string): Promise<string | null> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(u, {
-      signal: ctrl.signal,
-      redirect: "follow",
-      headers: {
-        "user-agent": YAHOO_UA,
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "en-IN,en;q=0.9",
-      },
+    const res = await publicFetch(u, {
+      timeoutMs: FETCH_TIMEOUT_MS,
+      maxBytes: MAX_HTML_BYTES,
+      headers: { "user-agent": YAHOO_UA, accept: "text/html,application/xhtml+xml", "accept-language": "en-IN,en;q=0.9" },
     });
-    if (!res.ok) return null;
-    const reader = res.body?.getReader();
-    if (!reader) return await res.text();
-    let total = 0;
-    const chunks: Uint8Array[] = [];
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        total += value.byteLength;
-        if (total >= MAX_HTML_BYTES) {
-          try { await reader.cancel(); } catch { /* noop */ }
-          break;
-        }
-      }
-    }
-    return new TextDecoder("utf-8", { fatal: false }).decode(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+    return res.ok ? await res.text() : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(t);
   }
 }
 

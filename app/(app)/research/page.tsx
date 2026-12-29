@@ -1,9 +1,11 @@
 import { Disclaimer } from "@/components/Disclaimer";
 import { AgentPanel } from "@/components/agent/AgentPanel";
+import { pageUser } from "@/lib/auth/user";
 
 export const dynamic = "force-dynamic";
 
-export default function ResearchPage() {
+export default async function ResearchPage() {
+  await pageUser("/research");
   return (
     <div className="space-y-6">
       <div>

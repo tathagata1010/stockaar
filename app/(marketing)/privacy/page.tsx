@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <h1 className="t-hero">
           Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-muted">Last updated: 19 December 2026</p>
+        <p className="mt-3 text-sm text-muted">Last updated: 28 December 2026</p>
       </section>
 
       <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
@@ -36,7 +36,8 @@ export default function PrivacyPage() {
           <p><strong>Account:</strong> your email address and a hashed password, or your Google account identifier, name and email if you sign in with Google.</p>
           <p><strong>What you save:</strong> your watchlist, alerts, the holdings you enter in Portfolio Doctor, and your research-assistant chats.</p>
           <p><strong>Newsletter:</strong> your email address and whether you are subscribed.</p>
-          <p><strong>Technical:</strong> your IP address, used for a short time to limit abuse, and standard server logs.</p>
+          <p><strong>Technical:</strong> your IP address, used for a short time to limit abuse, and standard server logs. To limit guessing we count login attempts for up to an hour under a scrambled form of your email and IP address.</p>
+          <p><strong>Two-step login:</strong> if you turn it on, the key your authenticator app shares with our sign-in service.</p>
           <p><strong>Payments:</strong> paid plans are paused. If they open, Razorpay will handle payment and we will store only subscription IDs and status, never card details or UPI PINs.</p>
         </section>
 
@@ -68,6 +69,10 @@ export default function PrivacyPage() {
             Doctor that includes your holdings and any screenshot you upload, so crop out your name and account number
             first. The research assistant may also send a search query to Serper.
           </p>
+          <p>
+            When you choose a password, we check it against known leaks with Have I Been Pwned. It receives five
+            characters of a scrambled form of the password, which many passwords share, and nothing about you.
+          </p>
           <p>Some of these companies process data outside India.</p>
         </section>
 
@@ -76,7 +81,7 @@ export default function PrivacyPage() {
           <p>
             We keep account data until you delete your account. Deleting it removes your profile, watchlist, alerts,
             portfolio checks, chats and newsletter subscription from our live database. Portfolio checks made without
-            an account are not linked to you. Backups and provider logs expire on those providers&apos; own schedules,
+            an account are not saved; the answer is held for up to six hours, with nothing that says who asked. Backups and provider logs expire on those providers&apos; own schedules,
             and we may keep records that tax law requires.
           </p>
         </section>

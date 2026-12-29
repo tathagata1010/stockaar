@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import { Carry } from "@/components/anim/Carry";
@@ -8,6 +8,7 @@ import { PhoneApp } from "@/components/PhoneApp";
 import { Came } from "@/components/share/Came";
 import { StockPeek } from "@/components/StockPeek";
 import { motionScript } from "@/lib/motion-script";
+import { themeScript } from "@/lib/theme-script";
 import { cardUrl, siteUrl } from "@/lib/seo";
 
 // Plex has tabular figures by default and a matching Devanagari cut for Hindi. The files
@@ -86,31 +87,6 @@ export const metadata: Metadata = {
 /** "cover" is what makes an iPhone tell the page how much room its own bars need. */
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-const noFlashScript = `
-(function() {
-  try {
-    var t = localStorage.getItem('theme');
-    if (t !== 'dark') t = 'light';
-    document.documentElement.setAttribute('data-theme', t);
-    var m = document.createElement('meta');
-    m.name = 'theme-color';
-    m.content = t === 'dark' ? '#101216' : '#f9f8f5';
-    document.head.appendChild(m);
-  } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'light');
-  }
-  try {
-    var u = JSON.parse(localStorage.getItem('stockaar:time:v1') || '{}');
-    for (var k in u) if (u[k].s * Math.pow(0.5, (Date.now() - u[k].at) / 12096e5) >= 60) document.documentElement.setAttribute('data-known', '');
-  } catch (e) {}
-  try {
-    var n = navigator;
-    if (n.standalone === true || matchMedia('(display-mode: standalone)').matches) document.documentElement.setAttribute('data-app', /iphone|ipad|ipod/i.test(n.userAgent) || (/macintosh/i.test(n.userAgent) && n.maxTouchPoints > 1) ? 'ios' : 'other');
-    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__install = e; });
-  } catch (e) {}
-})();
-`.trim();
-
 const organizationJsonLdStr = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -138,7 +114,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-theme="light" className={`${sans.variable} ${ext.variable} ${deva.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: motionScript }} />
         <script
           type="application/ld+json"
@@ -155,7 +131,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <StockPeek />
         <PhoneApp />
         <Came />
-        {process.env.VERCEL && <Analytics />}
+        {process.env.VERCEL && <SiteAnalytics />}
       </body>
     </html>
   );

@@ -10,7 +10,7 @@ import { fetchCorporateActions } from "@/lib/events";
 import { buildScorecard } from "@/lib/scorecard";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { symbolParam } from "@/lib/utils";
-import { siteUrl, preview } from "@/lib/seo";
+import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 import { AddStockDetailButton } from "@/components/AddStockDetailButton";
 import { PriceChartAdvanced, type ChartMarker } from "@/components/PriceChartAdvanced";
 import { ReturnsAgainstNifty } from "@/components/stock/ReturnsAgainstNifty";
@@ -201,7 +201,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }}
       />
       <StickyScrollLayout
         hero={heroShell}

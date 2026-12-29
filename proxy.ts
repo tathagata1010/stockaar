@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { fromThisSite } from "@/lib/auth/same-site";
 import { compareHref, parseCompareSlug } from "@/lib/compare";
-import { updateSession } from "@/lib/supabase/middleware";
+import { guardPage } from "@/lib/supabase/middleware";
 
 /**
  * Once the site has its own domain (NEXT_PUBLIC_SITE_URL), visits to the vercel.app
@@ -14,14 +15,27 @@ function toOwnDomain(request: NextRequest): NextResponse | null {
   const host = request.headers.get("host") ?? "";
   const target = new URL(own);
   if (!host.endsWith(".vercel.app") || target.host === host || request.nextUrl.pathname.startsWith("/api/")) return null;
-  return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, target), 308);
+  // Only the host changes. Building the address from the path would let "//elsewhere.com" replace it.
+  const url = request.nextUrl.clone();
+  url.protocol = target.protocol;
+  url.host = target.host;
+  url.port = target.port;
+  return NextResponse.redirect(url, 308);
 }
 
+/** Called by other servers, which prove themselves with a secret or need no account. Never by a reader's browser. */
+const FOR_SERVERS = ["/api/mcp", "/api/razorpay/webhook", "/api/cron/", "/api/admin/"];
+
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/")) {
+    if (fromThisSite(request) || FOR_SERVERS.some((p) => pathname.startsWith(p))) return NextResponse.next();
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
   const moved = toOwnDomain(request);
   if (moved) return moved;
   // Done here, not in the page: pages stream, so a redirect there would go out with a 200 status.
-  const raw = request.nextUrl.pathname.match(/^\/compare\/([^/]+)$/)?.[1];
+  const raw = pathname.match(/^\/compare\/([^/]+)$/)?.[1];
   const pair = raw ? parseCompareSlug(raw) : null;
   if (raw && pair) {
     const href = compareHref(...pair);
@@ -29,7 +43,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL(href, request.url), 308);
     }
   }
-  return updateSession(request);
+  return guardPage(request);
 }
 
 export const config = {

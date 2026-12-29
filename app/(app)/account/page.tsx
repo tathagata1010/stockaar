@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Bell, ListChecks, Lock, ShieldCheck } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { pageUser } from "@/lib/auth/user";
+import { hasPassword, codeFactor, signedInRecently } from "@/lib/auth/who";
 import { CONTACT_EMAIL, PLANS, type PlanId } from "@/lib/constants";
 import { isRazorpayConfigured } from "@/lib/razorpay";
 import { CancelButton } from "@/components/CancelButton";
@@ -10,6 +11,7 @@ import { UsageMeter } from "@/components/UsageMeter";
 import { ProFeatureGrid, PRO_FEATURES, MissingOutBanner } from "@/components/ProFeatureGrid";
 import { cn } from "@/lib/utils";
 import { DataControls } from "@/components/DataControls";
+import { SecurityCard } from "@/components/account/SecurityCard";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +20,10 @@ export const dynamic = "force-dynamic";
 const PRO_PAUSED = true;
 
 export default async function AccountPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
+  const me = await pageUser("/account");
+  if (!me) redirect("/auth/login?next=/account");
+  const { supabase, user } = me;
+  const owner = { password: hasPassword(user), twoStep: !!codeFactor(user), recent: signedInRecently(me.claims) };
 
   const [{ data: profile }, watchlistRes, alertsRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("user_id", user.id).single(),
@@ -86,7 +89,9 @@ export default async function AccountPage() {
 
       {!isPro && !PRO_PAUSED && <UpgradeFAQ />}
 
-      <DataControls />
+      <SecurityCard email={user.email ?? ""} owner={owner} />
+
+      <DataControls owner={owner} />
 
       <LegalFooter />
       </div>

@@ -32,6 +32,49 @@ await alone.set("k", 7, { ex: 60 });
 assert.equal(await alone.get("k"), 7);
 assert.deepEqual([await alone.incr("d"), await alone.incr("d")], [1, 2]);
 
+// --- a thousand company pages in a row do not fill the server's memory, and a day's limit is not forgotten
+{
+  const { lruHeld, weigh } = await import("../lib/redis");
+  const history = Array.from({ length: 5000 }, (_, i) => ({ t: 1_700_000_000_000 + i, c: i * 1.5, v: i }));
+  assert(weigh(history) > 200_000 && weigh(history) < 1_000_000, `a long price history weighs ${weigh(history)}`);
+  await redis.incr("today:someone");
+  for (let i = 0; i < 1000; i++) await redis.set(`page:${i}`, history, { ex: 3600 });
+  const { bytes, entries } = lruHeld();
+  assert(bytes <= 150_000_000 && entries < 1000, `${entries} entries, ${bytes} bytes`);
+  assert.equal(((await redis.get("page:999")) as unknown[]).length, 5000, "the newest are kept");
+  assert.equal(await redis.incr("today:someone"), 2, "the counter is still there");
+  await redis.del(...Array.from({ length: 1000 }, (_, i) => `page:${i}`));
+  assert(lruHeld().bytes < 100_000, "what is dropped is no longer counted");
+}
+
+// --- lists for the whole market are worked out once per update, never once per visitor. A copy
+// per page view is several megabytes each, which filled a server in December 2026.
+{
+  const until = Date.now() + 3_600_000, held = ((globalThis as { __stockaarSnapshots?: Map<string, unknown> }).__stockaarSnapshots ??= new Map());
+  const put = (key: string, value: unknown) => held.set(key, { until, value });
+  const { unpack } = await import("../lib/snapshot-store");
+  const file = async (name: string) => unpack<never>(((await import(`../lib/snapshots/${name}.json`)) as { default: { gz: string } }).default.gz);
+  put("universe:v6", { ...(await file("universe") as object), builtAt: Date.now() });
+  put("statements:v1", { ...(await file("statements") as object), builtAt: Date.now() });
+  put("outlook-signals:v1", { at: Date.now(), rows: [] });
+  // Something new has come in for each of these, which is when the copies used to be made.
+  for (const key of ["filed-results:v1", "owners:v1", "stakes:v1", "concalls:v1", "doc-notes:v1"]) put(key, {});
+  const lists: Record<string, () => Promise<unknown>> = {
+    filed: (await import("../lib/filed-results")).getFiled, owners: (await import("../lib/owners")).getOwners, stakes: (await import("../lib/stake-changes")).getStakes,
+    calls: (await import("../lib/concalls")).getConcalls, notes: (await import("../lib/doc-notes")).getDocNotes, outlooks: (await import("../lib/outlook")).getOutlooks,
+    statements: (await import("../lib/statements")).getStatements, market: (await import("../lib/universe")).getUniverse, investors: (await import("../lib/investors")).getInvestors,
+  };
+  for (const [name, get] of Object.entries(lists)) {
+    const first = await get();
+    assert(first && Object.keys(first).length > 0, `${name} is empty`);
+    assert.equal(first === (await get()), true, `${name} is worked out again for every visitor`);
+  }
+  const before = await lists.investors();
+  put("owners:v1", {});
+  assert.equal(before === (await lists.investors()), false, "new filings are picked up");
+  console.log("market-wide lists passed");
+}
+
 // --- prices read after the last close stay current until the market opens again
 const { isMarketOpen, marketDay, sinceLastClose } = await import("../lib/constants");
 const ist = (s: string) => Date.parse(`${s}+05:30`);

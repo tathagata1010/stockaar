@@ -13,10 +13,10 @@
 - Co-locate small components; promote to `components/` when reused.
 
 ## Supabase
-- `lib/supabase/server.ts` for server components / route handlers.
-- `lib/supabase/client.ts` for client components.
-- **Never** use service role key in user-facing routes. Only in: `/api/cron/*`, `/api/razorpay/webhook`, admin scripts.
-- Trust RLS — don't add redundant `where user_id = ...` clauses; let RLS enforce.
+- Only the server talks to Supabase (`lib/supabase/server.ts`). The session cookie cannot be read by scripts, so there is no browser client; a page asks `/api/me`, `/api/watchlist` and so on.
+- **Never** use the service role key in user-facing code. Jobs, the Razorpay webhook and admin scripts may. The few other files that need it, and why, are listed in `scripts/check-security.mts`; adding one fails the test until it is listed.
+- RLS decides who reaches a row. Every personal table also has the `second_step` policy, so a login that has not given its two-step code reaches nothing.
+- A new personal table needs policies for each thing people do with it (`to authenticated`, with `(select auth.uid())`), only the grants it uses, the `second_step` policy, a size limit, and its cases in `scripts/check-database-rules.mts`.
 - Always handle the `error` from Supabase calls.
 
 ## Database
@@ -30,7 +30,7 @@
 - Return `Response.json({ data })` on success.
 - Return `Response.json({ error: "..." }, { status })` on failure. Status code carries semantics.
 - Validate input with `zod`.
-- Auth check at top of handler — return 401 if no session.
+- A personal handler starts with `const me = await requireUser(request); if (me instanceof NextResponse) return me;` and uses `me.supabase`. Return `failed()` and `NOT_FOUND()` from `lib/api.ts`, never the database's own message.
 - Plan gating: read `profile.plan`, compare against `PLANS[plan].maxX`.
 
 ## Stock Data
@@ -164,7 +164,20 @@
 - Never log: passwords, full API keys, full tokens.
 - Never put secrets in client-side env vars (only `NEXT_PUBLIC_*` is exposed; double-check what goes there).
 - Razorpay webhook: verify signature BEFORE reading body.
-- Cron endpoints: check `Authorization: Bearer ${CRON_SECRET}`.
+- Cron and admin endpoints: `isJob(req)` from `lib/auth/job-key.ts`, which checks `Authorization: Bearer ${CRON_SECRET}`.
+
+### Logging in
+- **Who is asking is answered in one place**, `lib/auth/who.ts`. Supabase confirms the session on every request. Pages call `pageUser(path)` even though `proxy.ts` checks first; handlers call `requireUser`.
+- The login shortcut for a developer's own computer is `devLogin` in `lib/auth/dev.ts`. It is off in every build. Never write another.
+- Sign-up, reset, resend and changing an email give the same answer, after the same time, whether or not the address has an account. Keep it that way when adding a message.
+- A change that could take an account away (password, email, two-step login, deleting it) goes through `proveOwner` in `lib/auth/prove.ts`.
+- Passwords: at least 10 characters, no rules about symbols, and none found in a known leak (`lib/auth/password.ts`). Keep the minimum the same in Supabase.
+- Limits are in `LIMITS` in `lib/auth/limits.ts`, by network and by account. Without Redis they are counted in memory. Nobody can be locked out for long by someone else: the strict count is for one account from one network, it clears in 15 minutes, and Google and a password reset still work.
+- Where to go after a login passes through `safeNext`. Links in emails are built from `siteUrl()`, never from the request.
+- Anything that changes data is refused when another site asks for it (`fromThisSite`, applied in `proxy.ts` and `requireUser`). A new endpoint that other servers call goes in `FOR_SERVERS` in `proxy.ts`, and needs its own proof.
+- What a page may load is in `lib/csp.js`. Public pages share one policy (`next.config.js`); personal and login pages get a fresh one per visit (`lib/supabase/middleware.ts`), so an inline script there needs the visit's code. A new personal page goes in `PERSONAL` in that file and in the two lists in `next.config.js`.
+- An address chosen by someone else is opened with `publicFetch` (`lib/net/public-fetch.ts`), never `fetch`.
+- To try the login pages without the live project: `npx tsx scripts/fake-supabase.mts`, then start the app with the address and keys it prints. Emails land at `/outbox`.
 
 ## Disclaimers
 - Every page showing stock data renders the footer disclaimer.

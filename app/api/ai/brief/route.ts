@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAIBrief } from "@/lib/ai-brief";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
-import { createClient } from "@/lib/supabase/server";
+import { devLogin } from "@/lib/auth/dev";
+import { requireUser } from "@/lib/auth/user";
 
 // The AI summary for one stock, for signed-in people. The stock page is cached for
 // everyone, so it asks for this from the browser instead of working it out per visit.
@@ -10,11 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  if (process.env.NODE_ENV === "production") {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sign in to read the AI summary" }, { status: 401 });
-  }
+  const me = await requireUser(request);
+  if (me instanceof NextResponse && !devLogin) return me;
   const url = new URL(request.url);
   const symbol = (url.searchParams.get("symbol") ?? "").toUpperCase();
   const exchange = url.searchParams.get("exchange") === "BSE" ? "BSE" : "NSE";

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { pageUser } from "@/lib/auth/user";
 import { getStoredArticleBySlug } from "@/lib/news/stored";
 import { ReaderView, InvalidTargetView, isInvalidTarget } from "@/components/reader/ReaderView";
 
@@ -15,6 +16,7 @@ export default async function ReadPrettyPage({
   params: Promise<{ publisher: string; slug: string }>;
 }) {
   const { publisher, slug } = await params;
+  await pageUser(`/read/${publisher}/${slug}`);
   const domain = decodeURIComponent(publisher);
   const stored = await getStoredArticleBySlug(domain, slug).catch(() => null);
   if (!stored) notFound();

@@ -107,6 +107,8 @@ From the companies' own filings with NSE:
 
 `/watchlist` (15 stocks), `/alerts` (15), `/account`, `/read`, `/research`, AI summaries.
 
+**Accounts** (`app/auth/`, `lib/auth/`): email and password, or Google. An email is confirmed before first use, a forgotten password is reset by a link that works on any device, and confirmation can be sent again. Under "Sign-in and security" on `/account` people can change their password or email, turn on two-step login with an authenticator app, and log out on every device. Changing any of these, or deleting the account, asks for the password again (for Google users, a fresh login).
+
 ## Plans
 
 Everything is free while Pro is being prepared. Planned Pro (₹299 a month, ₹2,999 a year): unlimited watchlist and alerts, higher AI limits. Limits live in `PLANS` in `lib/constants.ts`.

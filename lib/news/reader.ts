@@ -1,3 +1,4 @@
+import { publicFetch, publicUrl } from "@/lib/net/public-fetch";
 import { redis } from "@/lib/redis";
 import { createHash } from "node:crypto";
 
@@ -18,8 +19,6 @@ const NEG_TTL_SEC = 5 * 60;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_HTML_BYTES = 1024 * 1024;
 
-const BLOCKED_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0"]);
-
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
@@ -28,12 +27,10 @@ function urlHash(u: string): string {
 }
 
 async function fetchHtml(u: string): Promise<{ html: string | null; reason?: string }> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(u, {
-      signal: ctrl.signal,
-      redirect: "follow",
+    const res = await publicFetch(u, {
+      timeoutMs: FETCH_TIMEOUT_MS,
+      maxBytes: MAX_HTML_BYTES,
       headers: {
         "user-agent": BROWSER_UA,
         accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -41,44 +38,15 @@ async function fetchHtml(u: string): Promise<{ html: string | null; reason?: str
         "cache-control": "no-cache",
       },
     });
-    if (!res.ok) return { html: null, reason: `http_${res.status}` };
-    const reader = res.body?.getReader();
-    if (!reader) return { html: await res.text() };
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        total += value.byteLength;
-        if (total >= MAX_HTML_BYTES) {
-          try { await reader.cancel(); } catch { /* noop */ }
-          break;
-        }
-      }
-    }
-    return {
-      html: new TextDecoder("utf-8", { fatal: false }).decode(
-        Buffer.concat(chunks.map((c) => Buffer.from(c))),
-      ),
-    };
+    return res.ok ? { html: await res.text() } : { html: null, reason: `http_${res.status}` };
   } catch (err) {
     return { html: null, reason: err instanceof Error ? err.name : "fetch_error" };
-  } finally {
-    clearTimeout(t);
   }
 }
 
 export async function readArticle(url: string): Promise<ReaderArticle | null> {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  if (!/^https?:$/.test(parsed.protocol)) return null;
-  if (BLOCKED_HOSTS.has(parsed.hostname)) return null;
+  const parsed = publicUrl(url);
+  if (!parsed) return null;
 
   const key = `read:v3:${urlHash(url)}`;
   try {

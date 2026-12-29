@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllArticles, getArticle } from "@/lib/learn";
 import { Disclaimer } from "@/components/Disclaimer";
-import { siteUrl, preview } from "@/lib/seo";
+import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
 
 export const revalidate = 3600;
@@ -67,7 +67,7 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
     <main className="mx-auto max-w-3xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdText(articleJsonLd) }}
       />
       <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm t-muted hover:text-fg">
         <ArrowLeft className="h-3.5 w-3.5" />

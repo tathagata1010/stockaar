@@ -1,3 +1,4 @@
+import { publicFetch } from "@/lib/net/public-fetch";
 import { redis } from "@/lib/redis";
 import { extractPdfText } from "@/lib/guidance/pdf";
 
@@ -107,7 +108,7 @@ export async function readUrl(url: string): Promise<UrlDoc> {
   if (cached) return cached;
 
   try {
-    const res = await fetch(url, {
+    const res = await publicFetch(url, {
       headers: {
         // Identify ourselves + look like a normal browser enough that most CDNs
         // don't 403 us. Not attempting to evade any bot-block.
@@ -115,8 +116,8 @@ export async function readUrl(url: string): Promise<UrlDoc> {
           "Mozilla/5.0 (compatible; StocksbrewResearchBot/1.0; +https://stocksbrew.in)",
         Accept: "text/html,application/xhtml+xml",
       },
-      signal: AbortSignal.timeout(6000),
-      redirect: "follow",
+      timeoutMs: 6000,
+      maxBytes: PDF_MAX_BYTES + 1,
     });
     if (!res.ok) {
       return { title: "", url, content: "", note: `HTTP ${res.status}` };
