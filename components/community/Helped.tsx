@@ -22,11 +22,11 @@ function Ask({ title, sort }: { title: string; sort: string }) {
         {said === null ? (
           <div role="group" aria-label="Did this page help?" className="contents">
             <p className="mr-1 text-sm t-mid max-sm:w-full">Did this page help?</p>
-            <button type="button" onClick={() => say("yes")} className="btn-ghost min-h-10">Yes</button>
-            <button type="button" onClick={() => say("no")} className="btn-ghost min-h-10">Not quite</button>
+            <button type="button" onClick={() => say("yes")} className="btn-ghost !min-h-10">Yes</button>
+            <button type="button" onClick={() => say("no")} className="btn-ghost !min-h-10">Not quite</button>
           </div>
         ) : <p role="status" className="tile-in min-w-0 text-sm t-mid">{said === "yes" ? "Good to know. Who else would it help?" : "Thanks for saying so."}</p>}
-        <span className="ml-auto"><Send title={title} className={said === "yes" ? "btn-brand min-h-10" : "btn-ghost min-h-10"} /></span>
+        <span className="ml-auto"><Send title={title} className={said === "yes" ? "btn-brand !min-h-10" : "btn-ghost !min-h-10"} /></span>
       </div>
       {said === "no" && <Tell autoFocus className="tile-in mt-4 max-w-xl" label="What were you looking for?" hint="One line is enough." />}
     </div>

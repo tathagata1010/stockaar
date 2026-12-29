@@ -1,6 +1,7 @@
 // Checks what people can send us and vote on: only our own ideas take votes, messages are tidied,
 // nothing they type can act as code in our inbox, and nobody can flood it.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { DONE, IDEAS, isIdea, ranked, readTold, sortOf } from "../lib/ideas";
 
 let done = 0;
@@ -11,6 +12,14 @@ await check("each idea has its own short id, and none promises a tip", () => {
   for (const i of IDEAS) { assert.match(i.id, /^[a-z-]{3,40}$/); assert.ok(!/\b(buy|sell|target price|multibagger|best stock)\b/i.test(`${i.title} ${i.text}`), i.id); }
   assert.ok(isIdea("hindi") && !isIdea("made-up") && !isIdea(7) && !isIdea("__proto__"));
   for (const d of DONE) assert.ok(d.asked && d.did && d.when);
+});
+await check("every page somebody reads asks whether it helped", () => {
+  // Personal pages, forms, lists of links and legal pages do not ask.
+  const quiet = /^(account|alerts|watchlist|research|read|about|connect|contact|disclaimer|ideas|learn|pricing|privacy|refund-policy|terms)$/;
+  const missing = ["app/(app)", "app/(marketing)"].flatMap((d) => (readdirSync(d, { recursive: true }) as string[]).map((f) => f.replace(/\\/g, "/")).filter((f) => /(^|\/)page\.tsx$/.test(f))
+    .filter((f) => !(quiet.test(f.replace(/\/?page\.tsx$/, "")) || f.startsWith("read/")) && !/<(PageFooter|SendRow|CalcPage)\b/.test(readFileSync(`${d}/${f}`, "utf8"))));
+  assert.deepEqual(missing, []);
+  assert.match(readFileSync("components/PageFooter.tsx", "utf8"), /<SendRow\b/); assert.match(readFileSync("components/calculators/CalcPage.tsx", "utf8"), /<SendRow\b/);
 });
 await check("the most wanted comes first, and a tie keeps its place", () => {
   assert.deepEqual(ranked(IDEAS, {}), IDEAS);
