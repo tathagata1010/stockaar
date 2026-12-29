@@ -39,7 +39,7 @@ export default async function ConcallsPage({ searchParams }: Props) {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Earnings calls</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">Each company&apos;s latest call in three lines, newest first. Open a company to see every line beside the exact words it came from, and what changed since the call before.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Each company&apos;s latest call in three lines, newest first.<span className="max-sm:hidden"> Open a company to see every line beside the exact words it came from, and what changed since the call before.</span></p>
       </div>
       <ConcallFilters
         params={params}

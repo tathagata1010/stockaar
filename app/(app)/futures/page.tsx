@@ -33,7 +33,7 @@ export default async function FuturesPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Futures and options, in plain words</h1>
-        <p className="mt-1.5 text-sm t-mid">Traders in futures must pick a side. Price and open contracts together show whether they are arriving or leaving.</p>
+        <p className="mt-1.5 text-sm t-mid">Traders in futures must pick a side.<span className="max-sm:hidden"> Price and open contracts together show whether they are arriving or leaving.</span><span className="sm:hidden"> See whether they are arriving or leaving.</span></p>
       </div>
       <MarketTabs active="futures" />
       <p className="mb-5 max-w-3xl text-lg leading-relaxed">Over the past week, {up} of {week.rows.length} stocks with futures rose. The largest group is &ldquo;{top.name.toLowerCase()}&rdquo;, with {top.rows.length}: {top.means.split(": ")[1]}.</p>

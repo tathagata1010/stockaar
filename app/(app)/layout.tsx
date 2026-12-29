@@ -4,7 +4,6 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { NavProgress } from "@/components/NavProgress";
 import { PageTransition } from "@/components/anim/PageTransition";
-import { Toaster } from "@/components/Toaster";
 import { AgentFab } from "@/components/agent/AgentFab";
 
 // No session is read here: it would make every page render afresh on every visit. The
@@ -19,7 +18,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <PageTransition>{children}</PageTransition>
       </div>
       <Footer />
-      <Toaster />
       <AgentFab />
       <UseTracker />
     </div>

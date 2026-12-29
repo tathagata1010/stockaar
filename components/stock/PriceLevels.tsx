@@ -59,7 +59,7 @@ export async function IndicesHolding({ symbol }: { symbol: string }) {
   const corner = sector && QUADRANTS.find((q) => q.id === sector.at)!;
   return (
     <Panel title="Indices it belongs to" lead={corner && <>Its sector index, {sector.name}, is {corner.name.toLowerCase()} on the <Link href="/rotation" className="text-fg underline underline-offset-4">rotation map</Link>: {corner.means.toLowerCase()}.</>}>
-      <div className="flex flex-wrap gap-1.5">{homes.map((h) => <Link key={h.slug} href={indexHref(h.slug)} prefetch={false} className="pill">{h.name}</Link>)}</div>
+      <div className="rail">{homes.map((h) => <Link key={h.slug} href={indexHref(h.slug)} prefetch={false} className="pill">{h.name}</Link>)}</div>
     </Panel>
   );
 }

@@ -31,7 +31,7 @@ export function FuturesMap({ spans, names }: { spans: Span[]; names: Record<stri
   const one = picked ? span.rows.find((r) => r.s === picked) : undefined;
   return (
     <div>
-      <div role="group" aria-label="Over how long" className="mb-3 flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Over how long" className="rail mb-3 items-center">
         {spans.map((s, i) => <button key={s.id} type="button" className="pill" aria-pressed={i === at} onClick={() => setAt(i)}>{s.label}</button>)}
       </div>
       <div className="relative overflow-hidden rounded-lg border border-hairline">

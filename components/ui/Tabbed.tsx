@@ -21,7 +21,7 @@ export function Tabbed({ items, label, onward }: { items: TabItem[]; label: stri
   const go = (id: string) => { setActive(id); history.replaceState(history.state, "", `#${id}`); };
   return (
     <>
-      <div ref={top} role="group" aria-label={label} className="mb-4 scroll-mt-4 flex flex-wrap gap-2">
+      <div ref={top} role="group" aria-label={label} className="rail mb-4 scroll-mt-4">
         {items.map((i) => <button key={i.id} type="button" className="pill" aria-pressed={active === i.id} onClick={() => go(i.id)}>{i.label}{i.count !== undefined && <span className="ml-1 opacity-70 tabular-nums">{i.count}</span>}</button>)}
       </div>
       {items.map((i) => <section key={i.id} id={i.id} data-panel={i.id} hidden={active !== i.id} className="scroll-mt-28">{i.content}</section>)}

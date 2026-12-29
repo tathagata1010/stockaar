@@ -30,7 +30,7 @@ export default async function MaterialsPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Raw materials</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">What companies pay for, and what they sell. When one of these prices moves, their costs or income can follow a quarter or two later.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">What companies pay for, and what they sell.<span className="max-sm:hidden"> When one of these prices moves, their costs or income can follow a quarter or two later.</span></p>
       </div>
       {rows.length === 0 ? <p className="mt-8 text-sm t-muted">Prices are not loading right now. Please check back shortly.</p> : (
         <>

@@ -18,7 +18,7 @@ export default async function ShapesPage(props: { searchParams: Promise<{ d?: st
     <main>
       <div className="page-head">
         <h1 className="t-hero">Draw a chart, find the stocks</h1>
-        <p className="mt-1.5 text-sm t-mid">Sketch how you want the price to have moved. We compare your line with every stock and show the closest, and what such charts did next.</p>
+        <p className="mt-1.5 text-sm t-mid">Sketch how you want the price to have moved.<span className="max-sm:hidden"> We compare your line with every stock and show the closest, and what such charts did next.</span></p>
       </div>
       <ShapeFinder start={readShape(d ?? null)} startPeriod={period} />
       <PageFooter page="shapes" />

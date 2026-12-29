@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="mt-8"><GoogleForm next={next} /></div>
       <OrEmail />
       <LoginForm next={next} />
-      <p className="mt-6 text-center text-sm text-muted">New here? <Link href="/auth/signup" className="text-accent">Create an account</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">New here? <Link href="/auth/signup" className="font-medium text-fg underline underline-offset-4">Create an account</Link></p>
     </AuthPage>
   );
 }

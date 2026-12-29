@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { count } from "@/components/share/count";
 import { Send } from "@/components/share/Send";
 import { sortOf } from "@/lib/ideas";
+import { goodMoment } from "@/lib/install";
 import { Tell } from "./Tell";
 
 /** The last line of a page. A yes leads to whoever else it would help; a no asks what was missing, once, in one box. */
@@ -15,7 +16,7 @@ export function Helped({ title }: { title: string }) {
 
 function Ask({ title, sort }: { title: string; sort: string }) {
   const [said, setSaid] = useState<"yes" | "no" | null>(null);
-  const say = (s: "yes" | "no") => { setSaid(s); count(s === "yes" ? "helped" : "missing", { page: sort }); };
+  const say = (s: "yes" | "no") => { setSaid(s); count(s === "yes" ? "helped" : "missing", { page: sort }); if (s === "yes") goodMoment(); };
   return (
     <div className="mt-8 border-t border-hairline pt-4">
       <div className="flex flex-wrap items-center gap-2">

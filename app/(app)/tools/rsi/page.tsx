@@ -28,7 +28,7 @@ export default function RsiPage() {
       <div className="page-head">
         <h1 className="t-hero">RSI scanner</h1>
         <p className="mt-1 text-sm t-mid">
-          RSI measures how one-sided recent price moves have been, from 0 to 100. Below 30 means heavy selling and above 70 means heavy buying. Either can last for weeks.
+          RSI measures how one-sided recent price moves have been, from 0 to 100.<span className="max-sm:hidden"> Below 30 means heavy selling and above 70 means heavy buying. Either can last for weeks.</span>
         </p>
       </div>
       <Suspense fallback={<div className="h-96 rounded-lg shimmer" />}>

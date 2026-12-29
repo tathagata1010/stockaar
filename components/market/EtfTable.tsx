@@ -33,7 +33,7 @@ export function EtfTable({ rows }: { rows: EtfRow[] }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind of fund">
+        <div className="rail" role="group" aria-label="Kind of fund">
           {KINDS.map((k) => (
             <button key={k} type="button" aria-pressed={!find && k === kind} onClick={() => { setKind(k); setTracks(""); setFind(""); }} className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium", !find && k === kind ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:text-fg")}>{k}</button>
           ))}

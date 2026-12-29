@@ -31,7 +31,7 @@ export function Feed({ list, asked }: { list: Billing[]; /** A link named the fi
     screen.addEventListener("change", look);
     return () => screen.removeEventListener("change", look);
   }, [asked, list]);
-  useEffect(() => { const d = box.current; if (!d) return; if (open && wide === false) { if (!d.open) d.showModal(); } else if (d.open) d.close(); }, [open, wide]);
+  useEffect(() => { const d = box.current; if (!d) return; if (open && wide === false) { if (!d.open) { d.showModal(); d.focus(); } } else if (d.open) d.close(); }, [open, wide]);
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -79,7 +79,7 @@ export function Feed({ list, asked }: { list: Billing[]; /** A link named the fi
           })}
         </ol>
       </div>
-      <dialog ref={box} aria-label={over ? "The end of today's stories" : `The story of ${now.name}`} onClose={shut} className="m-0 h-dvh max-h-none w-full max-w-none bg-card p-0 text-fg">
+      <dialog ref={box} tabIndex={-1} aria-label={over ? "The end of today's stories" : `The story of ${now.name}`} onClose={shut} className="m-0 h-dvh max-h-none w-full max-w-none bg-card p-0 text-fg outline-none">
         {open && wide === false && (
           <div className="sheet-in mx-auto flex h-full max-w-xl flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
             {player(true)}

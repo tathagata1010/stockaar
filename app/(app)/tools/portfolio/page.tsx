@@ -16,7 +16,7 @@ export default function PortfolioPage() {
     <AppShell>
       <section className="page-head">
         <h1 className="t-hero">Your portfolio</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">What you hold, how it got there, and what is worth a look. Your broker&rsquo;s file is read on this device and never uploaded.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">What you hold, how it got there, and what is worth a look.<span className="max-sm:hidden"> Your broker&rsquo;s file is read on this device and never uploaded.</span></p>
       </section>
       <Portfolio />
       <PageFooter page="portfolio" />

@@ -26,7 +26,7 @@ export default async function MoodPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Market mood</h1>
-        <p className="mt-1.5 text-sm t-mid">How fearful or greedy the market is, from what prices are doing rather than what people say. 0 is the most fearful, 100 the greediest.</p>
+        <p className="mt-1.5 text-sm t-mid">How fearful or greedy the market is, from what prices are doing<span className="sm:hidden">.</span><span className="max-sm:hidden"> rather than what people say. 0 is the most fearful, 100 the greediest.</span></p>
       </div>
       <MarketTabs active="mood" />
       {!now ? <Preparing what="readings" /> : (

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { InstallCard } from "@/components/InstallCard";
+import { PullDots } from "@/components/PullDots";
+import { Toaster } from "@/components/Toaster";
 
 /** Away for longer than this, the page is fetched again. */
 const AWAY = 10 * 60_000;
@@ -35,6 +37,16 @@ export function PhoneApp() {
     return () => { view.removeEventListener("resize", measure); view.removeEventListener("scroll", measure); };
   }, []);
 
+  // What was chosen in a row that is swiped moves to its middle, so that its neighbours can be seen.
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const one = (e.target as Element | null)?.closest?.<HTMLElement>(".rail > *"), rail = one?.parentElement;
+      if (one && rail && rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: one.offsetLeft - rail.offsetLeft - (rail.clientWidth - one.offsetWidth) / 2, behavior: "smooth" });
+    };
+    document.addEventListener("click", on);
+    return () => document.removeEventListener("click", on);
+  }, []);
+
   // Only answers when there is no internet (public/sw.js). It keeps no copies of pages or prices.
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -42,5 +54,5 @@ export function PhoneApp() {
     if (document.readyState === "complete") start(); else { window.addEventListener("load", start, { once: true }); return () => window.removeEventListener("load", start); }
   }, []);
 
-  return <InstallCard />;
+  return <><InstallCard /><Toaster /><PullDots /></>;
 }

@@ -23,7 +23,7 @@ export function SectionBar({ sections, at, seen, go, shown, actions }: Props & {
       <nav
         aria-label="Sections of this page"
         data-pager={shown || undefined}
-        className={cn("fixed inset-x-0 bottom-14 z-30 flex border-t border-border bg-bg transition-[transform,visibility] duration-200 lg:hidden", shown ? "translate-y-0" : "invisible translate-y-full")}
+        className={cn("pager-bar fixed inset-x-0 bottom-14 z-30 flex border-t border-border bg-bg transition-[transform,visibility] duration-200 lg:hidden", !shown && "invisible translate-y-full")}
         style={{ marginBottom: "var(--safe-b)", paddingInline: "env(safe-area-inset-left) env(safe-area-inset-right)" }}
       >
         <button type="button" className={arrow} disabled={!before} onClick={() => before && go(before.id)} aria-label={before ? `Back to ${before.label}` : "No section before this one"}><ChevronLeft className="h-5 w-5" /></button>

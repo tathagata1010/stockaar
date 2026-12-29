@@ -5,12 +5,16 @@
 
 export type ToastTone = "default" | "success" | "info" | "warn" | "danger";
 
+export type Action = { label: string } & ({ href: string } | { run: () => void });
+
 export type ToastInput = {
   id?: string;
   title: string;
   description?: string;
   tone?: ToastTone;
   durationMs?: number;
+  /** Where to go from here, or a way to take it back, in one or two words. */
+  action?: Action;
 };
 
 export type Toast = Required<Pick<ToastInput, "title">> & {
@@ -18,6 +22,7 @@ export type Toast = Required<Pick<ToastInput, "title">> & {
   description?: string;
   tone: ToastTone;
   durationMs: number;
+  action?: Action;
 };
 
 const EVENT = "sb:toast";
@@ -33,7 +38,8 @@ function emit(t: ToastInput): void {
     title: t.title,
     description: t.description,
     tone: t.tone ?? "default",
-    durationMs: t.durationMs ?? 4000,
+    durationMs: t.durationMs ?? (t.action ? 5000 : 4000),
+    action: t.action,
   };
   window.dispatchEvent(new CustomEvent<Toast>(EVENT, { detail }));
 }

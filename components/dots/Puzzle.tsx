@@ -100,7 +100,7 @@ export function Puzzle({ web, first, onExplore }: { web: Web; first?: string; on
         </section>
       </div>
       {earlier.length > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="rail mt-4 items-center">
           <span className="text-sm t-mid">Play another day</span>
           {earlier.map((d, i) => <button key={d} type="button" className="pill" aria-pressed={d === day} onClick={() => setDay(d)}>{games[d]?.done === "won" && <Check aria-label="Connected" className="h-3.5 w-3.5" />}{i === 0 ? "Today" : dayName(d)}</button>)}
         </div>

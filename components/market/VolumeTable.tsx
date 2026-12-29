@@ -23,7 +23,7 @@ export function VolumeTable({ rows, latest }: { rows: VolumeRow[]; latest: boole
   if (!rows.length) return <p className="card p-5 text-sm t-mid">No stock traded three times its usual amount on this day.</p>;
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Which stocks">
+      <div className="rail mb-3" role="group" aria-label="Which stocks">
         {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => setFilter(f.id)} className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium", f.id === filter ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:text-fg")}>{f.label} <span className="opacity-70">{rows.filter(f.test).length}</span></button>)}
       </div>
       <div className="card overflow-x-auto">

@@ -15,6 +15,7 @@ import { PLANS } from "@/lib/constants";
 import { WatchlistTable } from "@/components/WatchlistTable";
 import { AddStockForm } from "@/components/AddStockForm";
 import { PageFooter } from "@/components/PageFooter";
+import { BringOver } from "@/components/saved/BringOver";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ const loadQuotes = cache(async () => {
 async function WatchlistData() {
   const [{ items }, quotes, data] = await Promise.all([loadCore(), loadQuotes(), getScanData().catch(() => null)]);
   const more = Object.fromEntries(items.flatMap((i) => { const r = data?.results.rows[i.symbol]; return r ? [[i.symbol, { line: r.sp, m1: r.r1m, y1: r.r1y, pe: r.pe }]] : []; }));
-  return <WatchlistTable items={items} quotes={quotes} more={more} />;
+  return <><BringOver have={items.map((i) => i.symbol)} /><WatchlistTable items={items} quotes={quotes} more={more} /></>;
 }
 
 /** The list as a whole: how it did today, who moved it, and which companies are on a warning list. */

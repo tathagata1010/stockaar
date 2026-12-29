@@ -121,7 +121,7 @@ export function Riddle({ pool, first }: { pool: Known[]; /** The day asked for i
         </section>
       </div>
       {earlier.length > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="rail mt-4 items-center">
           <span className="text-sm t-mid">Play another day</span>
           {earlier.map((d, i) => { const p = played[d], ended = p && isOver(p.g); return <button key={d} type="button" className="pill" aria-pressed={d === day} onClick={() => setDay(d)}>{ended && (p.g.some((g) => g.right) ? <Check aria-label="Solved" className="h-3.5 w-3.5" /> : <X aria-label="Not solved" className="h-3.5 w-3.5" />)}{i === 0 ? "Today" : dayName(d)}</button>; })}
         </div>

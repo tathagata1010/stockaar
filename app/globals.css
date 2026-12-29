@@ -404,7 +404,38 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 @media (max-width: 1023px) {
   .above-bar { bottom: calc(5rem + var(--safe-b)); }
   html:has([data-pager]) .above-bar { bottom: calc(7.75rem + var(--safe-b)); }
+  /* Reading on, a page with its own section bar needs only that one. The tabs come back with a small scroll up. */
+  .tabs-bar { transition: transform 220ms var(--ease-out); }
+  .tabs-bar > * { transition: opacity 160ms; }
+  html[data-down]:has([data-pager]) .tabs-bar { transform: translateY(3.5rem); }
+  html[data-down]:has([data-pager]) .tabs-bar > * { opacity: 0; }
+  html[data-down] .pager-bar[data-pager] { transform: translateY(3.5rem); }
+  html[data-down]:has([data-pager]) .above-bar { bottom: calc(4.25rem + var(--safe-b)); }
 }
+/* A row of choices. On a phone it is one line to swipe, up to the edges of the screen, and never a pile. */
+.rail { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+@media (max-width: 639px) {
+  .rail { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 1rem; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { flex-shrink: 0; }
+}
+/* Where a finger goes in the little phone of the install steps, and the arrow to the real button. */
+.tap-here { background: rgb(var(--mark) / 0.28); border: 2px solid rgb(var(--mark)); animation: tap-here 1.3s ease-in-out infinite; }
+@keyframes tap-here { 0%, 100% { transform: scale(0.8); } 50% { transform: scale(1.15); } }
+.here svg { animation: here 900ms ease-in-out infinite alternate; }
+@keyframes here { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+/* Three dots that come out from under the header when a page is pulled down in the installed iPhone app (components/PullDots.tsx). */
+[data-app="ios"] { overscroll-behavior-y: none; }
+.pull-dots { transition: transform 200ms var(--ease-out), opacity 160ms; }
+.pull-dots > i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--mark)); transform: scale(calc(0.4 + 0.6 * var(--pulled, 0))); }
+.pull-dots.is-busy > i { animation: hop 620ms ease-in-out infinite; }
+.pull-dots.is-busy > i:nth-child(2) { animation-delay: 110ms; }
+.pull-dots.is-busy > i:nth-child(3) { animation-delay: 220ms; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-7px); } }
+.star-on { animation: star-on 380ms var(--ease-draw); }
+@keyframes star-on { 0% { transform: scale(0.3) rotate(-40deg); } 60% { transform: scale(1.35) rotate(8deg); } }
+.toast-in { animation: toast-in 320ms var(--ease-draw); }
+@keyframes toast-in { from { transform: translateY(24px) scale(0.96); opacity: 0; } }
 /* An iPhone zooms the whole page into any box whose text is smaller than 16px, and the installed app
    has no way back out. So on touch screens every box people type in is 16px. Do not make one smaller. */
 @media (any-pointer: coarse) {
@@ -414,10 +445,9 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 /* The icon lands on the home screen (components/InstallCard.tsx). */
 .drop-in { animation: drop-in 620ms var(--ease-out) 320ms backwards; }
 @keyframes drop-in { 0% { transform: translateY(-26px) scale(1.25); opacity: 0; } 65% { transform: translateY(3px) scale(0.96); opacity: 1; } }
-/* The installed iPhone app has no back button of its own, so the wordmark gives way to one inside. */
+/* The installed iPhone app has no back button of its own. */
 .app-back { display: none; }
 [data-app="ios"] .app-back { display: flex; }
-[data-app="ios"] .app-back + * { display: none; }
 /* On a phone there is no hover, so what is touched gives a little. */
 @media (pointer: coarse) {
   html { -webkit-tap-highlight-color: transparent; }
@@ -433,7 +463,7 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
   .sky .kite, .sky .sky-stars > span, .sky .sky-clouds svg { animation: none !important; }
   .sky .sky-again { display: none; }
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .star-on, .toast-in, .tap-here, .here svg, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }
@@ -521,6 +551,12 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 .sticky-thead thead { position: sticky; top: 0; z-index: 5; background: rgb(var(--bg-2)); }
 .row-hover:hover { background: rgb(var(--surface-2)); }
 .divider-soft { height: 1px; background: rgb(var(--hairline)); }
+
+/* A thumb is wider than a line of small text. */
+@media (pointer: coarse) {
+  .data-table th > button { min-height: 2.25rem; margin-block: -0.5rem; }
+  input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; }
+}
 
 /* ---------- Motion: feedback only ---------- */
 .animate-ping { animation: none !important; opacity: 0 !important; }

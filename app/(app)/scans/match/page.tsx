@@ -26,7 +26,7 @@ export default async function ScanMatchPage({ searchParams }: Props) {
         <Link href="/scans" className="text-sm t-muted hover:text-fg hover:underline">All scans</Link>
         <h1 className="mt-1 t-hero">Scan Match</h1>
         <p className="mt-1 text-sm t-mid">
-          Stocks that pass many scans at once have several things going on. That makes them worth reading about first. It does not make them good investments.
+          Stocks that pass many scans at once have several things going on.<span className="max-sm:hidden"> That makes them worth reading about first. It does not make them good investments.</span>
         </p>
         <div className="mt-4 max-w-sm"><StockPickerLink symbol={symbol} /></div>
       </div>

@@ -99,7 +99,7 @@ export default async function GuidancePage(props: { searchParams: Promise<{ dir?
         />
       </div>
 
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="rail mb-5">
         <FilterChip href={hrefWithQuery({ dir: undefined, q: query })} active={!direction} label="All" />
         {ALL_DIRECTIONS.map((d) => (
           <FilterChip

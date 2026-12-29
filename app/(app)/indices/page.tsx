@@ -34,7 +34,7 @@ export default async function IndicesPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">All NSE indices</h1>
-        <p className="mt-1.5 text-sm t-mid">{rows.length} indices with their returns and what you pay for their profits. Open one to see the stocks inside. To see them against each other, use the <Link href="/rotation" className="text-fg underline underline-offset-4">rotation map</Link>.</p>
+        <p className="mt-1.5 text-sm t-mid">{rows.length} indices with their returns and what you pay for their profits.<span className="max-sm:hidden"> Open one to see the stocks inside. To see them against each other, use the <Link href="/rotation" className="text-fg underline underline-offset-4">rotation map</Link>.</span></p>
       </div>
       <MarketTabs active="indices" />
       <IndexTable rows={rows} />

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Smartphone, X } from "lucide-react";
+import { Search, Smartphone, X } from "lucide-react";
 import { askToInstall, isInstalled } from "@/components/InstallCard";
 import { useBackCloses } from "@/lib/hooks/useDismiss";
 import { cn } from "@/lib/utils";
 import { MENU, PRIMARY, activeHref, type NavGroup } from "@/components/nav-items";
+import { openSearch } from "@/components/search-open";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogOutForm } from "@/components/auth/LogOutForm";
 import { LOOKS } from "@/components/desk/looks";
@@ -45,23 +46,26 @@ export function MobileNavDrawer({ email, onClose }: { email: string | null; onCl
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Menu" className="sheet-in fixed inset-0 z-[85] overflow-y-auto overscroll-contain bg-bg lg:hidden">
-      <div className="sticky top-0 flex h-14 items-center justify-between border-b border-border bg-bg px-4">
+      <div className="sticky top-0 z-[1] flex h-14 items-center justify-between border-b border-border bg-bg px-4">
         <span className="font-semibold">Menu</span>
         <span className="flex items-center gap-1">
           <ThemeToggle />
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-bg-2">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-md text-muted hover:bg-bg-2">
             <X className="h-5 w-5" />
           </button>
         </span>
       </div>
       <div className="space-y-6 p-4 pb-[calc(2.5rem+var(--safe-b))]">
+        <button type="button" onClick={() => { onClose(); openSearch(); }} className="flex h-12 w-full items-center gap-3 rounded-xl border border-border-strong bg-card px-3.5 text-left t-muted">
+          <Search aria-hidden className="h-4 w-4 shrink-0" />Search stocks, funds…
+        </button>
         {!isInstalled() && (
           <button type="button" onClick={() => { onClose(); askToInstall(); }} className="card-link flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left text-sm">
             <Smartphone aria-hidden className="h-5 w-5 shrink-0 text-mark" /><span><span className="block font-medium">Keep {APP_NAME} on your phone</span><span className="block text-xs t-muted">Opens full screen in one tap</span></span>
           </button>
         )}
         {mine.items.length > 1 && <Group group={mine} active={active} />}
-        <Group group={{ title: "Main", tint: "--brand", items: PRIMARY }} active={active} />
+        <Group group={{ title: "Main", tint: "--brand", items: [...PRIMARY, { href: "/news", label: "News" }] }} active={active} />
         {MENU.map((g) => <Group key={g.title} group={g} active={active} />)}
         {email ? (
           <div className="border-t border-border pt-4">

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChartLine, Columns3, Download, Rows3, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, ChartLine, Columns3, Download, Rows3 } from "lucide-react";
 import { LiveDelta, LivePrice } from "@/components/anim/Live";
 import { MiniBars } from "@/components/charts/MiniBars";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { ChartCards } from "@/components/scans/ChartCards";
+import { FollowStar } from "@/components/saved/FollowStar";
 import { StockLogo } from "@/components/StockLogo";
 import { Delta, Growth } from "@/components/ui/StockCells";
 import { Strength } from "@/components/ui/Strength";
@@ -17,7 +18,6 @@ import type { Sector } from "@/lib/nse-symbols";
 import type { ScanRow } from "@/lib/scans";
 import { OUTLOOKS } from "@/lib/outlook-view";
 import { STAGES } from "@/lib/screen";
-import { toast } from "@/lib/toast";
 import { cn, formatCompactINR } from "@/lib/utils";
 
 export type NumKey = "m" | "c" | "p" | "d" | "r1m" | "r3m" | "r6m" | "r1y" | "pe" | "mc" | "vol" | "rsi" | "roe" | "dy" | "st" | "ry" | "ey" | "deb" | "hi" | "sc" | "fs" | "rc" | "cf" | "fy" | "s3" | "p3" | "mf" | "ig" | "pb" | "dl" | "dk";
@@ -207,11 +207,11 @@ export function ScanTable({
               <button type="button" aria-pressed={charts} aria-label="Charts" onClick={() => look(true)}><ChartLine aria-hidden className="h-4 w-4" /><span className={cn(charts && "max-sm:hidden")}>Charts</span></button>
             </div>
             <details className={cn("group relative", charts && "hidden")}>
-              <summary className="btn-ghost cursor-pointer list-none"><Columns3 className="h-4 w-4" /> Columns</summary>
+              <summary aria-label="Columns" className="btn-ghost cursor-pointer list-none"><Columns3 className="h-4 w-4" /><span className="max-sm:hidden">Columns</span></summary>
               <fieldset className="absolute right-0 z-20 mt-1 grid w-[min(22rem,90vw)] grid-cols-2 gap-x-3 card bg-card p-3 shadow-e4">
                 <legend className="sr-only">Choose columns</legend>
                 {ALL_COLUMNS.map((c) => (
-                  <label key={c} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+                  <label key={c} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
                     <input type="checkbox" checked={shownCols.includes(c)} onChange={() => toggle(c)} />
                     {COLUMNS[c].label}
                   </label>
@@ -219,12 +219,12 @@ export function ScanTable({
               </fieldset>
             </details>
             <button type="button" onClick={download} disabled={!shown.length} aria-label="Download as CSV" className="btn-ghost disabled:opacity-50">
-              <Download className="h-4 w-4" /> <span className={cn(charts && "max-sm:hidden")}>CSV</span>
+              <Download className="h-4 w-4" /><span className="max-sm:hidden">CSV</span>
             </button>
           </div>
         </div>
       )}
-      {charts && shown.length > 0 ? <ChartCards rows={onShow} isNew={isNew} facts={onCards.map((c) => ({ label: COLUMNS[c].label, show: COLUMNS[c].render }))} star={(symbol) => <WatchButton symbol={symbol} />} /> : <div className="overflow-x-auto card">
+      {charts && shown.length > 0 ? <ChartCards rows={onShow} isNew={isNew} facts={onCards.map((c) => ({ label: COLUMNS[c].label, show: COLUMNS[c].render }))} star={(symbol) => <FollowStar symbol={symbol} className="!h-10 !w-9" />} /> : <div className="overflow-x-auto card">
         <table className="data-table">
           <thead>
             <tr>
@@ -254,7 +254,7 @@ export function ScanTable({
               <tr key={r.s} data-k={r.s}>
                 <td className="sticky left-0 z-[1] bg-card">
                   <div className="flex items-center gap-1">
-                    <WatchButton symbol={r.s} />
+                    <FollowStar symbol={r.s} className="-ml-2 !h-10 !w-8 [&>svg]:h-4 [&>svg]:w-4" />
                     <Link prefetch={false} href={`/stock/${r.s}`} className="flex w-40 items-center gap-2.5 hover:underline sm:w-60">
                       <StockLogo symbol={r.s} sector={r.sec as Sector} size="xs" />
                       <span className="min-w-0">
@@ -277,34 +277,5 @@ export function ScanTable({
         </button>
       )}
     </div>
-  );
-}
-
-function WatchButton({ symbol }: { symbol: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "added">("idle");
-  async function add() {
-    if (state !== "idle") return;
-    setState("busy");
-    try {
-      const res = await fetch("/api/watchlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol, exchange: "NSE" }) });
-      if (res.status === 401) {
-        window.location.href = `/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-        return;
-      }
-      if (res.ok || res.status === 409) {
-        setState("added");
-        toast.success(`${symbol} is on your watchlist`);
-        return;
-      }
-      toast.danger("Could not add", (await res.json().catch(() => ({}))).error ?? "Try again");
-    } catch {
-      toast.danger("Could not add", "Check your connection and try again");
-    }
-    setState("idle");
-  }
-  return (
-    <button type="button" onClick={add} disabled={state === "busy"} aria-label={state === "added" ? `${symbol} is on your watchlist` : `Add ${symbol} to your watchlist`} className="rounded p-1 t-muted hover:bg-bg-2 hover:text-fg">
-      <Star className={cn("h-3.5 w-3.5", state === "added" && "fill-mark text-mark")} />
-    </button>
   );
 }

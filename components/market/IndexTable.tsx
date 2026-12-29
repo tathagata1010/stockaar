@@ -24,7 +24,7 @@ export function IndexTable({ rows }: { rows: IndexListRow[] }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind of index">
+        <div className="rail" role="group" aria-label="Kind of index">
           {GROUPS.map((g) => (
             <button key={g.id} type="button" aria-pressed={!find && group === g.id} onClick={() => { setGroup(g.id); setFind(""); }} className={cn("rounded-full border px-3.5 py-1.5 text-sm font-medium", !find && group === g.id ? "border-brand bg-brand text-brand-fg" : "border-border bg-card t-mid hover:text-fg")}>
               {g.label} <span className="opacity-70">{rows.filter((r) => r.g === g.id).length}</span>

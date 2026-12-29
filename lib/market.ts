@@ -15,6 +15,8 @@ export type IndexQuote = {
   fiftyTwoWeekHigh: number;
   fiftyTwoWeekLow: number;
   updatedAt: number;
+  /** When the source last saw it trade. */
+  tradedAt?: number;
 };
 
 export const INDICES = [
@@ -61,6 +63,7 @@ export function readIndexQuote(name: string, yahooSymbol: string, r: Record<stri
     dayHigh: n("regularMarketDayHigh") ?? lastPrice, dayLow: n("regularMarketDayLow") ?? lastPrice,
     fiftyTwoWeekHigh: n("fiftyTwoWeekHigh") ?? lastPrice, fiftyTwoWeekLow: n("fiftyTwoWeekLow") ?? lastPrice,
     updatedAt: now,
+    ...(n("regularMarketTime") && { tradedAt: n("regularMarketTime")! * 1000 }),
   };
 }
 

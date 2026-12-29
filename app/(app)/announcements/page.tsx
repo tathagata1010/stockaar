@@ -18,7 +18,7 @@ export default function AnnouncementsPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Company announcements</h1>
-        <p className="mt-1 text-sm t-mid">What companies told the exchange, sorted by kind. Trading-window notices, newspaper cuttings and other routine filings are left out.</p>
+        <p className="mt-1 text-sm t-mid">What companies told the exchange, sorted by kind.<span className="max-sm:hidden"> Trading-window notices, newspaper cuttings and other routine filings are left out.</span></p>
       </div>
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body /></Suspense>
       <PageFooter page="announcements" />

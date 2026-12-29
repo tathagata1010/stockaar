@@ -26,12 +26,14 @@ export function AnnouncementList({ items, kinds, covered, compact = false }: { i
   return (
     <div>
       {!compact && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="mb-4 space-y-3 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:space-y-0">
+          <div role="group" aria-label="Kind of filing" className="rail">
           <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")} className="pill">All <span className="tabular-nums opacity-70">{items.length}</span></button>
           {kinds.map((k) => {
             const n = items.filter((a) => a.kind === k.id).length;
             return n > 0 && <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className="pill">{k.label} <span className="tabular-nums opacity-70">{n}</span></button>;
           })}
+          </div>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by company or word" aria-label="Filter by company or word" className="h-9 w-full rounded-full border border-border bg-card px-3.5 text-sm outline-none focus:border-brand sm:ml-auto sm:w-60" />
         </div>
       )}

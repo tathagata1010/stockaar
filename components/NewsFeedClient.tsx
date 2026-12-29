@@ -81,7 +81,8 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:space-y-0">
+        <div role="group" aria-label="Kind of news" className="rail">
         {CATEGORIES.map(({ key, label, icon: Icon }) => {
           const active = cat === key;
           return (
@@ -97,7 +98,8 @@ export function NewsFeedClient({ items }: { items: NewsFeedItem[] }) {
             </button>
           );
         })}
-        <div className="relative ml-auto flex-1 min-w-[200px] max-w-md">
+        </div>
+        <div className="relative sm:ml-auto sm:min-w-[200px] sm:max-w-md sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 t-muted" />
           <input
             type="text"
