@@ -15,7 +15,7 @@ type Opts = { ai?: boolean };
 
 /** The day's video, written out for each network. The video itself is made from the plan by film.ts. */
 export function buildShort(today: Today): Bundle {
-  return { ...finish("short", today.plan.date, [shortStory(today.plan, today.voice)], today.notes, today.modelCalls), film: { plan: today.plan, voice: today.voice } };
+  return { ...finish("short", today.plan.date, [shortStory(today.plan)], today.notes, today.modelCalls), film: { plan: today.plan } };
 }
 
 function finish(task: string, date: string, stories: (Story | null)[], notes: string[], modelCalls: number): Bundle {

@@ -79,5 +79,5 @@ export type Bundle = {
   modelCalls: number;
   notes: string[];
   /** What the day's video is made from. */
-  film?: { plan: ShortPlan; voice: string };
+  film?: { plan: ShortPlan };
 };

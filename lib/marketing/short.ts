@@ -1,7 +1,7 @@
 // The daily short video: what it is about, what is said and what is on the screen. Every
 // figure comes from our own data; the news line comes from the day's headlines and is
 // checked against them. Laid out by timeline.ts, drawn by film.ts and stage.js.
-import { BRAND } from "./brand";
+import { BRAND, VOICE } from "./brand";
 import type { MarketingInputs } from "./inputs";
 import type { Step } from "./takes";
 import { problems, shortDay } from "./text";
@@ -144,7 +144,7 @@ export function thin(points: number[], max: number): number[] {
 export const planProblems = (p: ShortPlan): string[] => [p.title, ...p.shots.map((s) => plainSay(s.say))].flatMap((t) => problems(t));
 
 /** The words that go out with the video. */
-export function shortStory(p: ShortPlan, voice: string): Story {
+export function shortStory(p: ShortPlan): Story {
   const day = p.shots[0].show === "title" ? p.shots[0].big : undefined;
   return {
     id: "short", slot: "short", date: p.date, path: p.path, hook: p.title,
@@ -158,6 +158,6 @@ export function shortStory(p: ShortPlan, voice: string): Story {
     },
     alt: `${p.title} ${p.facts.join(" ")}`,
     covers: { short: p.symbol },
-    traits: { hook: p.hook, topic: p.kind, voice },
+    traits: { hook: p.hook, topic: p.kind, voice: VOICE },
   };
 }

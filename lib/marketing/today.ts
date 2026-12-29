@@ -9,9 +9,9 @@ import { companyTopics, liveHeadlines, marketTopic, newsworthy, rankTopics, type
 import { sumUpNews } from "./explain";
 import { confirmedMoves, gatherInputs, recentlySplit, type NiftyChart } from "./gather";
 import { calledName, companyPlan, hooksFor, marketPlan, planProblems, yearOf, type ShortPlan } from "./short";
-import { choose, leanOf, learn, OPTIONS, type Learned, type Sent } from "./results";
+import { choose, leanOf, learn, type Learned, type Sent } from "./results";
 
-export type Today = { plan: ShortPlan; voice: string; notes: string[]; modelCalls: number };
+export type Today = { plan: ShortPlan; notes: string[]; modelCalls: number };
 
 async function yearOfCloses(yahooSymbol: string): Promise<number[]> {
   const res = await yahooFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=1y`, { withAuth: false }).catch(() => null);
@@ -45,7 +45,6 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
   if (opts.only) ranked.splice(0, ranked.length, ...ranked.filter((t) => t.symbol === opts.only));
   log(`${headlines.length} headlines today; most talked about: ${ranked.slice(0, 5).map((t) => `${t.symbol} ${t.score.toFixed(1)}`).join(", ") || "nothing with a real move"}`);
   notes.push(`topics considered: ${ranked.slice(0, 5).map((t) => `${t.symbol} (${t.outlets.length} papers, ${t.dayPct?.toFixed(1)}%)`).join(", ")}`);
-  const voice = choose("voice", OPTIONS.voice, learned, session);
 
   for (const topic of ranked.slice(0, 5)) {
     const about = topic.kind === "market" ? "the Indian stock market" : calledName(topic.symbol, listed.get(topic.symbol)!.name).replace(/,$/, "");
@@ -74,7 +73,7 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
     }
     const bad = planProblems(plan);
     if (bad.length) { skip(bad.join("; ")); continue; }
-    return { plan, voice, notes, modelCalls };
+    return { plan, notes, modelCalls };
   }
   return null;
 }

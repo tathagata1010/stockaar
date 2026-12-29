@@ -275,36 +275,26 @@ export function readVoice(file: string): Float32Array {
   return out;
 }
 
-/** Radio treatment: rumble out, a little more bite, and loud and quiet words brought together. */
+/** Rumble out, every line as loud as the next, and only the highest peaks eased. Nothing more:
+ *  squeezing and sharpening is what makes a voice sound like a machine. */
 export function polish(v: Float32Array): Float32Array {
   const out = new Float32Array(v.length);
   let was = 0;
   let clean = 0;
-  // A bell boost of about 3 dB at 3.4 kHz, where consonants live.
-  const w = (TAU * 3400) / RATE;
-  const a = 10 ** (3 / 40);
-  const alpha = Math.sin(w) / 1.8;
-  const [b0, b1, b2, a0, a1, a2] = [1 + alpha * a, -2 * Math.cos(w), 1 - alpha * a, 1 + alpha / a, -2 * Math.cos(w), 1 - alpha / a];
-  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  let loud = 0;
+  let count = 0;
   for (let i = 0; i < v.length; i++) {
     clean = 0.988 * (clean + v[i] - was);
     was = v[i];
-    const y = (b0 * clean + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
-    [x2, x1, y2, y1] = [x1, clean, y1, y];
-    out[i] = y;
+    out[i] = clean;
+    if (Math.abs(clean) > 0.01) { loud += clean ** 2; count++; }
   }
-  let level = 0;
-  let loud = 0;
-  let count = 0;
-  for (let i = 0; i < out.length; i++) {
-    const now = Math.abs(out[i]);
-    level += (now - level) * (now > level ? 0.004 : 0.0003);
-    const over = level / 0.09;
-    out[i] *= over > 1 ? over ** -0.55 : 1;
-    if (Math.abs(out[i]) > 0.01) { loud += out[i] ** 2; count++; }
-  }
-  const gain = count ? 0.17 / Math.sqrt(loud / count) : 1;
-  return out.map((x) => Math.tanh(x * gain * 1.15) / 1.02);
+  const gain = count ? SPOKEN / Math.sqrt(loud / count) : 1;
+  const knee = 0.6;
+  return out.map((x) => {
+    const y = Math.abs(x * gain);
+    return Math.sign(x) * (y > knee ? knee + (1 - knee) * Math.tanh((y - knee) / (1 - knee)) : y);
+  });
 }
 
 const wavOf = (t: Track): Buffer => {
@@ -318,9 +308,10 @@ const wavOf = (t: Track): Buffer => {
   return b;
 };
 
-/** How loud the music is under a voice, and between lines. */
-const UNDER = 0.23;
-const ALONE = 0.55;
+/** How loud the voice is, and the music under it and between lines. ffmpeg then sets how loud it all is. */
+const SPOKEN = 0.13;
+const UNDER = 0.17;
+const ALONE = 0.42;
 
 /** Voice, music and effects in one stereo WAV. Says whether anybody speaks in it. */
 export function mixDown(o: { seconds: number; voice: { wav: string | null; at: number }[]; music: Score; cues: Cue[]; file: string }): boolean {
@@ -345,7 +336,7 @@ export function mixDown(o: { seconds: number; voice: { wav: string | null; at: n
     const goal = Math.min(1, near / 0.05);
     duck += (goal - duck) * (goal > duck ? 0.0012 : 0.00012);
     const m = ALONE - (ALONE - UNDER) * duck;
-    const mix = (x: number, f: number) => Math.tanh((x * m + f * 0.62 + speech[i]) * 0.95);
+    const mix = (x: number, f: number) => Math.tanh((x * m + f * 0.48 + speech[i]) * 0.95);
     music.l[i] = mix(music.l[i], fx.l[i]);
     music.r[i] = mix(music.r[i], fx.r[i]);
   }

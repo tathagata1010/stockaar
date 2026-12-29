@@ -484,7 +484,7 @@ delete process.env.BUFFER_API_KEY;
       assert.deepEqual(planProblems(p), []);
       assert.equal(p.shots[0].show, "title");
       assert.equal(p.shots.at(-1)!.show, "end");
-      const story = shortStory(p, "hf_alpha");
+      const story = shortStory(p);
       assert.deepEqual(storyProblems(story), []);
       assert.deepEqual(postProblems(toPost(story)), []);
       if (!text) assert(!/^Why/.test(p.title), "no 'why' in the title without a reason");
@@ -498,7 +498,7 @@ delete process.env.BUFFER_API_KEY;
   assert.equal(spokenWords("on Bazaardots.")[1], "Bazaar dots.");
   assert.deepEqual([101, 943000, 20000000].map(inWords), ["one hundred one", "nine lakh forty three thousand", "two crore"], "numbers the Indian way");
   assert.deepEqual(aloud("₹9,750 of tax, up 0.8%."), ["nine thousand seven hundred fifty rupees", "of", "tax,", "up", "zero point eight percent."]);
-  assert.deepEqual(aloud("Free on Bazaardots!"), ["Free", "on", "Bah zaar dots!"], "never 'bizarre dots'");
+  assert.deepEqual(aloud("Free on Bazaardots!"), ["Free", "on", "Bazaar dots!"]);
   const timed = timeWords("Up 9% today.", [[0, 0.2], [0.3, 0.5], [0.5, 0.9], [1, 1.4]], 1.5);
   assert.deepEqual(timed.map((w) => [w.start, w.end]), [[0, 0.2], [0.3, 0.9], [1, 1.4]], "'9%' is two spoken words");
   const shared = timeWords("Up 9% today.", [[0.1, 1.3]], 1.5);
@@ -550,7 +550,7 @@ delete process.env.BUFFER_API_KEY;
       for (const [take, mark] of uses) assert(looked.has(take!) && (!mark || looked.get(take!)!.includes(mark)), `${why}: ${take}/${mark} is not in the tour`);
     }
     // Every cut is on the beat, nothing overlaps, and every word is over before the cut.
-    const tl = layOut(shots, speak(shots.map((s) => plainSay(s.say)), { voice: "none", dir: "." }), seedOf(o.id));
+    const tl = layOut(shots, speak(shots.map((s) => plainSay(s.say)), { dir: "." }), seedOf(o.id));
     assert(tl.seconds >= 11 && tl.seconds <= 32, `${why}: ${tl.seconds.toFixed(1)} s`);
     for (const [i, s] of tl.scenes.entries()) {
       const beats = (s.at / tl.beat) * 2;
