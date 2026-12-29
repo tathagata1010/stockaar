@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { limited } from "@/lib/supabase/limited";
 import { allowed, TOO_MANY } from "./limits";
 import { codeFactor, hasPassword, signedInRecently, type Me } from "./who";
 
@@ -19,7 +20,7 @@ export async function proveOwner(me: Me, proof: Proof, ip: string): Promise<Prov
   if (!me.user.email || !proof.password) return { ok: false, error: "Enter your current password." };
   if (!(await allowed("prove", { ip, account: me.user.id }))) return { ok: false, error: TOO_MANY };
 
-  const fresh = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const fresh = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false }, global: limited });
   const { error } = await fresh.auth.signInWithPassword({ email: me.user.email, password: proof.password });
   if (error) return { ok: false, error: error.status === 429 ? TOO_MANY : "That is not your current password." };
   const factor = codeFactor(me.user);

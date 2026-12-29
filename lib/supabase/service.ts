@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { limited } from "./limited";
 
 let cached: SupabaseClient | null | undefined;
 
@@ -12,6 +13,6 @@ export function getServiceClient(): SupabaseClient | null {
     cached = null;
     return null;
   }
-  cached = createClient(url, key, { auth: { persistSession: false } });
+  cached = createClient(url, key, { auth: { persistSession: false }, global: limited });
   return cached;
 }

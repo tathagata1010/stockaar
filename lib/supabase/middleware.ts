@@ -7,6 +7,7 @@ import { contentPolicy } from "@/lib/csp";
 import { motionScript } from "@/lib/motion-script";
 import { themeScript } from "@/lib/theme-script";
 import { SESSION_COOKIE, outgoing, sessionCookies, type CookieToSet } from "./cookies";
+import { limited } from "./limited";
 
 // Personal pages: signed-out visitors go to the login. Everything else is public and the same for
 // everyone, so it does no session work at all. /read is personal because it shows other
@@ -55,6 +56,7 @@ export async function guardPage(request: NextRequest): Promise<NextResponse> {
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookieOptions: SESSION_COOKIE,
+    global: limited,
     cookies: {
       getAll: () => sessionCookies(request.cookies.getAll()),
       setAll: (toSet: CookieToSet[]) => {
