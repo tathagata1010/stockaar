@@ -392,10 +392,10 @@ export const OFFERINGS: Offering[] = [
     ],
     film: () => [
       { say: "What if *a hundred dots* could tell you about a company?", show: "title", sign: "?" },
-      { say: "Pick one, and *press play*.", show: "phone", take: "list", from: { y: 430, zoom: 1.02 }, moves: [{ at: 0.2, to: { mark: "play", zoom: 1.25 } }], tap: { mark: "play", at: 0.55 }, then: { take: "one", view: { y: 300, zoom: 1 } } },
-      { say: "Its *biggest day*. What it *earns*. What it *owes*.", show: "phone", take: "two", from: { y: 300, zoom: 1 }, moves: [{ at: 0.5, to: { y: 420, zoom: 1.04 } }] },
+      { say: "Pick one, and *press play*.", show: "phone", take: "list", from: { y: 430, zoom: 1.02 }, moves: [{ at: 0.2, to: { mark: "play", zoom: 1.25 } }], tap: { mark: "play", at: 0.55 }, then: { take: "one", view: { y: 0, zoom: 1 } } },
+      { say: "You see *what stands out*, drawn in *moving dots*.", show: "phone", take: "two", from: { y: 0, zoom: 1 }, moves: [{ at: 0.55, to: { y: 420, zoom: 1.04 } }] },
       { say: "*Twelve* a day, each in under a minute.", show: "count", value: 12, under: "companies, picked by fixed rules", of: 12, reveal: true },
-      { say: "Watch it quietly, or let it *read to you*.", show: "phone", take: "list", from: { mark: "voice", zoom: 1.2 }, tap: { mark: "voice", at: 0.5 }, then: { take: "three", view: { y: 300, zoom: 1 } } },
+      { say: "Watch it quietly, or let it *read to you*.", show: "phone", take: "list", from: { mark: "voice", zoom: 1.2 }, tap: { mark: "voice", at: 0.5 }, then: { take: "three", view: { y: 0, zoom: 1 } } },
       { say: "Meet a company *before your chai cools*. Free!", show: "end", path: "/watch" },
     ],
   },
