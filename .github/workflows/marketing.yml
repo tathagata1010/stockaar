@@ -152,7 +152,8 @@ jobs:
           clean "$voice/python/bin/pip" install -q transformers==5.6.2 tokenizers==0.22.1 safetensors==0.6.2 huggingface_hub==1.9.2 numpy==2.3.4 pyyaml==6.0.3
           clean git clone -q https://github.com/MayaResearch/maya2-native "$voice/code"
           clean git -C "$voice/code" checkout -q c6b376868e268551d065c4206193e96257bef4a1
-          clean "$voice/python/bin/python" - "$voice" <<'PY'
+          # A download that hangs is given up after four minutes and picked up where it stopped.
+          for try in 1 2 3; do clean timeout 240 "$voice/python/bin/python" - "$voice" <<'PY' && break
           import sys
           import torchaudio
           from huggingface_hub import snapshot_download as get
@@ -161,6 +162,7 @@ jobs:
           get("kyutai/mimi", revision="89091b3e466eb6a9d11e537bf26b144f194978f7", local_dir=sys.argv[1] + "/mimi", allow_patterns=["config.json", "model.safetensors", "preprocessor_config.json"])
           torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H.get_model()  # hears every line back
           PY
+          done
           cd "$voice"
           printf '%s  %s\n' \
             a6f3488abb925ec758a3e6908ffa105f4b2db93662e1471be6819111196c7f8c maya2/model-00001-of-00002.safetensors \
