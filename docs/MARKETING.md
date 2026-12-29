@@ -1,4 +1,4 @@
-# Getting Stockaar known on a small budget
+# Getting Bazaardots known on a small budget
 
 Do the checklist in [LAUNCH.md](LAUNCH.md) first. Promotion before that sends people to a slow site.
 
@@ -6,7 +6,7 @@ Most daily posting now runs on its own. Set it up once with [Automatic posts: on
 
 ## The one idea to repeat
 
-**Stock research that shows its working.** Other sites give you a list. Stockaar gives you the list, the exact rule behind it, and what usually happened next, even when the answer is "nothing special".
+**Stock research that shows its working.** Other sites give you a list. Bazaardots gives you the list, the exact rule behind it, and what usually happened next, even when the answer is "nothing special".
 
 Every post should show one real, checkable thing from the site. That is cheaper than advertising, and harder to copy.
 
@@ -71,7 +71,7 @@ You cannot simply switch these on:
 - **Google Ads** requires financial services advertisers in India to be verified, through G2 and then Google. It asks for the regulator's authorisation, or proof that you are exempt. [Google's rules](https://support.google.com/adspolicy/answer/12390640?hl=en), [who needs it](https://support.google.com/adspolicy/answer/12390454?hl=en)
 - **Meta** (Facebook, Instagram) asks advertisers of securities and investments aimed at India for SEBI details. Unregistered advertisers must verify their identity or business. General financial education may be exempt. [Meta's announcement](https://developers.facebook.com/blog/post/2025/06/26/verification-and-transparency-requirements-for-advertisers-targeting-users-in-india-with-securities-and-investments-ads/)
 
-Stockaar is not registered with SEBI, so ask your lawyer which category applies before you pay for anything. Do not assume the calculators are exempt.
+Bazaardots is not registered with SEBI, so ask your lawyer which category applies before you pay for anything. Do not assume the calculators are exempt.
 
 Once approved, test search ads only, at a small daily cap, on exact phrases:
 
@@ -96,7 +96,7 @@ A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public 
 | When | What | Links to |
 | --- | --- | --- |
 | Weekdays from 07:30, until 15:00 | Wrap of the last session, and one company explained ("in focus") | `/map`, `/stock/...` |
-| Every day from 12:00 | One free feature of the site, with a voiced film of about 20 seconds showing it on the live site (YouTube Shorts, Instagram Reels, Telegram). Eleven features take turns | the feature's page |
+| Every day from 12:00 | One free feature of the site, with a voiced film of about 20 seconds showing it on the live site (YouTube Shorts, Instagram Reels, Telegram). Seventeen features take turns | the feature's page |
 | Weekdays from 16:30, only if the market traded | The busiest scans with their one-year record; new earnings calls (who raised or cut their own outlook, questions not answered); and the companies most discussed on Indian investing forums and in headlines that day, as counts only | `/scans`, `/concalls`, `/trending` |
 | Saturday from 09:30 | The week in numbers | `/week` |
 | Sunday from 10:30 | What is new on the site, from the week's commits. Skipped in a quiet week | `/` |
@@ -155,7 +155,7 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
 
 X charges for every post through its own API (US$0.015, or US$0.20 with a link), and LinkedIn lets an app post as a company page only after approving it, which it does for registered businesses. Buffer already has access to both, and its free plan includes an API key.
 
-1. Create the X account, and the Stockaar page on LinkedIn (LinkedIn will not let a new profile create a page until it has some connections; anyone you trust with an established profile can create it and make you an admin).
+1. Create the X account, and the Bazaardots page on LinkedIn (LinkedIn will not let a new profile create a page until it has some connections; anyone you trust with an established profile can create it and make you an admin).
 2. Create a free Buffer account and connect the X account and the LinkedIn **page** to it. The free plan takes three accounts. Posts never go to a personal LinkedIn profile, even if one is connected.
 3. In Buffer: Settings, API, create a key with the permissions `account:read`, `posts:read`, `posts:write`, `assets:read` and `assets:write`. Put it in `.env.local` as `BUFFER_API_KEY=`. A key works for everything in the Buffer account, so treat it like a password.
 4. Check it without publishing: `node node_modules/tsx/dist/cli.mjs scripts/marketing/buffer-check.mts` lists the accounts and says where posts would go. Add `--draft` to save today's feature post as a draft in Buffer.
@@ -196,14 +196,14 @@ powershell -ExecutionPolicy Bypass -File scripts\marketing\add-github-secrets.ps
 | `MARKETING_MEDIA_BASE_URL` | Variable | `https://<user>.github.io/<repo>/media`, once GitHub Pages is on |
 | `LINKEDIN_ACCESS_TOKEN` | Secret | Only without Buffer; renew every 60 days |
 | `LINKEDIN_AUTHOR_URN` | Variable | Only without Buffer: `urn:li:person:<id>` |
-| `NEXT_PUBLIC_SITE_URL` | Variable | Your own domain once you have one. Defaults to `https://stockaar.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | Variable | The site's address. Defaults to `https://bazaardots.app` |
 | `MARKETING_POST` | Variable | `on`, after step 3 |
 
 A channel without its keys is skipped and named in the run's summary. The same names in `.env.local` let you test from your computer. A token that has expired shows up as a failed channel in the summary, and GitHub emails you.
 
 ### Profile pictures and banners
 
-`node node_modules/tsx/dist/cli.mjs scripts/marketing/banners.mts` draws them into `marketing/brand/`: `profile-picture.png` (the क, for every network), `x-header.png`, `linkedin-cover.png` (profile), `linkedin-page-cover.png` (company page), `youtube-banner.png` and `facebook-cover.png`. The text sits inside each network's safe area, so nothing is cropped on phones. Upload them by hand when you create each account.
+`node node_modules/tsx/dist/cli.mjs scripts/marketing/banners.mts` draws them into `marketing/brand/`: `profile-picture.png` (for every network), `x-header.png`, `linkedin-cover.png` (profile), `linkedin-page-cover.png` (company page), `youtube-banner.png` and `facebook-cover.png`. The text sits inside each network's safe area, so nothing is cropped on phones. Upload them by hand when you create each account.
 
 Bio to use everywhere (fits X's 160 characters): "Free research on NSE stocks: scans with their track records, earnings calls in three lines, search in English or Hindi. Information only, not advice." 
 
@@ -278,7 +278,7 @@ Check the numbers on the page on the day you post, and use the date shown there.
 
 > Show HN: An MCP server for Indian stock scans that reports when a scan does not work
 >
-> It exposes 33 rule-based scans over about 750 NSE stocks. Each price scan is replayed over the past year, so the assistant can say whether it beat a random stock. Read-only, no key. I would like feedback on the method. <link>
+> It exposes 65 rule-based scans over about 750 NSE stocks. Each price scan is replayed over the past year, so the assistant can say whether it beat a random stock. Read-only, no key. I would like feedback on the method. <link>
 
 **To a small creator**
 

@@ -18,7 +18,7 @@ const BLEND: Record<string, string> = { hf_alpha: "hf_alpha*0.5+af_heart*0.5", h
 const SAMPLE = "Every company has a story, and most of it is hidden in long reports. I like to look at sales first, then at profit, and then I ask what the managers said on their last call. It takes a minute, and it is quite fun once you begin.";
 
 const SAY: [RegExp, string][] = [
-  [/\bStockaar\b/g, "Stock aar"], [/\bBazaardots\b/g, "Bazaar dots"],
+  [/\bBazaardots\b/g, "Bazaar dots"],
   [/\bNSE\b/g, "N S E"], [/\bBSE\b/g, "B S E"], [/\bSEBI\b/g, "Sebby"], [/\bRBI\b/g, "R B I"], [/\bIPO\b/g, "I P O"], [/\bUPI\b/g, "U P I"], [/\bIT\b/g, "I T"], [/\bFMCG\b/g, "F M C G"], [/\bPSU\b/g, "P S U"],
   [/&/g, " and "],
 ];

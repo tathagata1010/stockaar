@@ -1,6 +1,6 @@
 // Draws the profile header and cover pictures for every network into marketing/brand/.
 //   node node_modules/tsx/dist/cli.mjs scripts/marketing/banners.mts
-// The profile picture is public/icon-512.png (the क on marigold).
+// The profile picture is public/icon-512.png (the site's own icon).
 import fs from "node:fs";
 import path from "node:path";
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { APP_NAME, APP_TAGLINE } from "./constants";
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://stockaar.vercel.app").replace(/\/+$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://bazaardots.app").replace(/\/+$/, "");
 }
 
 /** Facts for search engines, safe inside a page: a "<" in the data cannot end the script early. */

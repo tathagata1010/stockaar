@@ -2,6 +2,8 @@
 // The film is a script (what is said, and what is on screen while it is said) played on
 // pictures of the live site, taken by takes.ts just before. Figures that are spoken are read
 // off the page at that moment, so what is said is what is shown.
+import { CALCS } from "@/lib/calc";
+import { SCANS } from "@/lib/scans";
 import { BRAND } from "./brand";
 import { campaignFor } from "./links";
 import type { Step } from "./takes";
@@ -116,11 +118,38 @@ export const OFFERINGS: Offering[] = [
     ],
   },
   {
+    id: "free-pictures", name: "Free market pictures to share", path: "/pictures",
+    headline: "Run a market group or a channel? Today's market in ready-made pictures, free to post.",
+    hook: "Free stock market pictures for your WhatsApp group",
+    points: [
+      "One-year highs, the week in numbers, market mood and results, drawn from the latest prices.",
+      "Send one to a chat, or take the tall one made for your status.",
+      "On your own website, the picture keeps itself up to date.",
+    ],
+    cta: "Take today's pictures:",
+    tags: ["StockMarketIndia", "WhatsAppStatus", "Nifty"],
+    tour: [
+      { do: "goto", path: "/pictures" },
+      { do: "take", as: "page", marks: { one: { css: "main ul > li:nth-child(1)" }, two: { css: "main ul > li:nth-child(3)" }, three: { css: "main ul > li:nth-child(4)" }, share: { button: "Share" } } },
+      { do: "click", role: "button", name: "Share", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "sheet", screen: true, marks: { status: { button: "For your status" }, send: { button: "Send on WhatsApp" } } },
+      { do: "click", role: "button", name: "For your status", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "status", screen: true },
+    ],
+    film: () => [
+      { say: "Your market group deserves better than *blurry screenshots!*", show: "wall", items: ["Forwarded many times", "Blurry chart", "Which date is this?", "Good morning, all", "Cropped table", "Is this today's?", "IMG_2026.jpg", "Screenshot of a screenshot", "Who made this?", "Last week's numbers", "Pinch to zoom", "Read more..."], into: "One clean picture." },
+      { say: "Here are *today's*, drawn from the *latest prices*.", show: "cards", take: "page", marks: ["one", "two"], reveal: true },
+      { say: "Tap share, and send it on *WhatsApp*.", show: "phone", take: "page", from: { mark: "share", zoom: 1.25 }, tap: { mark: "share", at: 0.35 }, then: { take: "sheet", view: { y: 430, zoom: 1.02 } } },
+      { say: "There is a *tall one* for your status, too.", show: "phone", take: "sheet", from: { mark: "status", zoom: 1.15 }, tap: { mark: "status", at: 0.4 }, then: { take: "status", view: { y: 430, zoom: 1.02 } } },
+      { say: "Free, dated, and *ready to post*. Take one!", show: "end", path: "/pictures" },
+    ],
+  },
+  {
     id: "scan-record", name: "Scans with a track record", path: "/scans/fresh-52-week-highs",
     headline: "Every price scan shows how its stocks did over the next month, against a stock picked at random.",
     hook: "Does this stock scan beat a random pick? See its record",
     points: [
-      "46 ready-made scans, each with its exact rule written out.",
+      `${SCANS.length} ready-made scans, each with its exact rule written out.`,
       "Price scans are replayed on a year of prices, including the ones that did no better than chance.",
       "See which stocks are new on each list this week.",
     ],
@@ -141,6 +170,31 @@ export const OFFERINGS: Offering[] = [
     ],
   },
   {
+    id: "todays-cards", name: "Today's cards", path: "/today",
+    headline: "Eight quick guesses about Indian companies, funds and money. A hundred dots show you the answer.",
+    hook: "How well do you know money? Guess, then see the dots",
+    points: [
+      "What does a home loan really cost? How many funds beat their index? Guess first, then see.",
+      "The cards learn what you like as you go, and what they learn stays on your device.",
+      "Eight a day. Free, and no login needed.",
+    ],
+    cta: "Play today's cards:",
+    tags: ["PersonalFinance", "Quiz", "Investing"],
+    tour: [
+      { do: "goto", path: "/today" }, { do: "wait", ms: 1500 },
+      { do: "take", as: "ask", marks: { card: { text: /\?$/, card: true }, answer: { css: "main button.btn-brand" } } },
+      { do: "click", role: "button", name: /Show me$|^Yes$|^Higher$|^More$/, maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "told", marks: { card: { text: /^(?:You said|Very close|Right|Not quite|Spot on|Close)/, card: true }, learnt: { text: /^What it has learnt$/, card: true } } },
+    ],
+    film: () => [
+      { say: "Think you *know money?* Try this one!", show: "phone", take: "ask", from: { mark: "card", zoom: 1.25 }, moves: [{ at: 0.45, to: { mark: "card", zoom: 1.08 } }] },
+      { say: "Make a guess. Then *the dots* show you the answer.", show: "phone", take: "ask", from: { mark: "card", zoom: 1.08 }, tap: { mark: "answer", at: 0.45 }, then: { take: "told", view: { mark: "card", zoom: 1.08 } } },
+      { say: "*Eight cards* a day, on companies, funds and money.", show: "count", value: 8, under: "quick guesses a day", of: 8, reveal: true },
+      { say: "They learn what *you* like, and keep it on *your phone*.", show: "cards", take: "told", marks: ["learnt"] },
+      { say: "How many will *you* get right? Free to play!", show: "end", path: "/today" },
+    ],
+  },
+  {
     id: "concalls", name: "Earnings calls in three lines", path: "/concalls",
     headline: "Every company's latest earnings call in three lines, and each line opens to the exact words behind it.",
     hook: "Every earnings call in three lines, free",
@@ -153,7 +207,7 @@ export const OFFERINGS: Offering[] = [
     tags: ["EarningsCall", "Results", "NSE"],
     tour: [
       { do: "goto", path: "/concalls" },
-      { do: "take", as: "calls", marks: { call: { text: /Results: (?:excellent|strong|average|weak|poor)/, card: true }, tone: { text: /^Management tone$/, card: true }, n: { text: /of [\d,]+ calls read/ } }, facts: { n: /([\d,]+) of [\d,]+ calls read/ } },
+      { do: "take", as: "calls", marks: { call: { text: /Results: (?:excellent|strong|average|weak|poor)/, card: true }, n: { text: /of [\d,]+ calls read/ } }, facts: { n: /([\d,]+) of [\d,]+ calls read/ } },
     ],
     film: (f) => [
       { say: "An earnings call can run for an hour. Here it is in *three lines!*", show: "wall", items: ["Good morning, everyone", "Safe harbour", "EBITDA margin", "Order book", "Next question, please", "Capex plans", "Year on year", "Working capital", "Guidance", "Thank you, sir", "Raw material costs", "Volume growth", "Line is on hold", "Basis points"], into: "Three lines." },
@@ -161,6 +215,31 @@ export const OFFERINGS: Offering[] = [
       { say: "Open a line to read the *exact words* behind it.", show: "phone", take: "calls", from: { mark: "call", zoom: 1.12 }, moves: [{ at: 0.45, to: { y: 1700, zoom: 1.05 } }] },
       ...(number(f.n) > 0 ? [{ say: `*${f.n} calls*, already read for you.`, show: "count", value: number(f.n), under: "company calls, read and summed up", ...(number(f.n) <= 1000 ? { of: number(f.n) } : {}) } as Shot] : []),
       { say: "Catch up on a company in *one minute*. Free!", show: "end", path: "/concalls" },
+    ],
+  },
+  {
+    id: "connect-dots", name: "Connect the dots", path: "/dots",
+    headline: "Two companies that look like strangers. Can you find what ties them together?",
+    hook: "Can you connect these two Indian companies?",
+    points: [
+      "Links come from shared owners, business groups, themes and lines of work.",
+      "Owners are read from the shareholding companies file with the exchange.",
+      "A new pair every day, or start from any company and look around.",
+    ],
+    cta: "Try today's pair:",
+    tags: ["StockMarketIndia", "Puzzle", "NSE"],
+    tour: [
+      { do: "goto", path: "/dots" }, { do: "wait", ms: 2000 },
+      { do: "take", as: "pair", marks: { web: { text: /Tap a circle to see who is in it/, card: true }, around: { button: "Look around" } }, facts: { from: /around Connect (.+?) to .+? No\. \d/, to: /around Connect .+? to (.+?) No\. \d/, best: /The fewest is (\d+) links?/ } },
+      { do: "click", role: "button", name: "Look around", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "around", marks: { web: { text: /Tap a circle to see who is in it/, card: true } } },
+    ],
+    film: (f) => [
+      { say: f.from && f.to ? `What ties *${f.from}* to *${f.to}?*` : "What ties two companies *together?*", show: "title", sign: "?" },
+      { say: "The same owner? The same group? *Follow the dots!*", show: "phone", take: "pair", from: { y: 300, zoom: 1.02 }, moves: [{ at: 0.4, to: { mark: "web", zoom: 1.1 } }] },
+      ...(number(f.best) > 1 ? [{ say: `It can be done in *${f.best} links*. Can you?`, show: "count", value: number(f.best), under: "links, if you find the shortest way", ...(number(f.best) <= 12 ? { of: number(f.best) } : {}), reveal: true } as Shot] : []),
+      { say: "Or start from any company, and *look around*.", show: "phone", take: "pair", from: { mark: "around", zoom: 1.2 }, tap: { mark: "around", at: 0.4 }, then: { take: "around", view: { mark: "web", zoom: 1.05 } } },
+      { say: "A new pair *every day*. Free to play!", show: "end", path: "/dots" },
     ],
   },
   {
@@ -188,6 +267,34 @@ export const OFFERINGS: Offering[] = [
     ],
   },
   {
+    id: "mutual-funds", name: "Mutual funds against their index", path: "/funds",
+    headline: "Is your mutual fund beating its own index? Look up every open fund in India, free.",
+    hook: "Is your mutual fund beating its own index?",
+    points: [
+      "Returns, yearly charges and size for every open fund, from the fund industry's own figures.",
+      "See how direct plans and regular plans of the same funds did against their index. Funds that closed on the way are not counted.",
+      "Mutual fund investments are subject to market risks, read all scheme related documents carefully.",
+    ],
+    cta: "Look up your fund:",
+    tags: ["MutualFunds", "SIP", "PersonalFinance"],
+    tour: [
+      { do: "goto", path: "/funds" }, { do: "wait", ms: 1500 },
+      { do: "take", as: "all", marks: { chart: { text: /open funds\. In/, card: true }, beat: { button: "Against their index" } }, facts: { all: /India has ([\d,]+) open funds/ } },
+      { do: "click", role: "button", name: "Against their index", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "index", marks: { chart: { text: /beat their own index/, card: true } }, facts: { n: /Of ([\d,]+) share funds/, direct: /share funds, (\d+)% beat their own index over five years/, regular: /In the regular plan, (\d+)% did/ } },
+      { do: "click", role: "button", name: "What they charge", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "cost", marks: { chart: { text: /charges [\d.]+% a year/, card: true } } },
+    ],
+    film: (f) => [
+      { say: "Did your mutual fund beat its *own index?*", show: "title", sign: "?" },
+      ...(number(f.direct) > 0 && number(f.regular) > 0 ? [{ say: `Over five years, *${f.direct}%* of direct plans did. Regular plans? *${f.regular}%*.`, show: "versus", title: "Share funds that beat their index over five years", a: { name: "Direct plan", value: number(f.direct) }, b: { name: "Regular plan", value: number(f.regular) }, unit: "%", reveal: true } as Shot] : []),
+      { say: "Red fell behind. Green went ahead. *A dot for every fund.*", show: "phone", take: "index", from: { mark: "chart", zoom: 1.02 }, moves: [{ at: 0.35, to: { y: 600, zoom: 1.12 } }] },
+      { say: "And see what they *charge* you, every single year.", show: "phone", take: "cost", from: { mark: "chart", zoom: 1.02 }, moves: [{ at: 0.4, to: { mark: "chart", zoom: 1.14 } }] },
+      ...(number(f.all) > 0 ? [{ say: `*${f.all} funds*, all in one place.`, show: "cards", take: "all", marks: ["chart"] } as Shot] : []),
+      { say: "The past is no promise. But *look yours up*. Free!", show: "end", path: "/funds" },
+    ],
+  },
+  {
     id: "stock-page", name: "One company on one page", path: "/stock/TCS",
     headline: "A company's price, results, health score, latest call and how it compares with its sector, on one page.",
     hook: "Everything about one company on one page",
@@ -209,6 +316,31 @@ export const OFFERINGS: Offering[] = [
       { say: "What did *management* say? Does it owe *too much?*", show: "cards", take: "tcs", marks: ["said", "owes"] },
       { say: "Every answer shows the *numbers* behind it.", show: "phone", take: "tcs", from: { mark: "growing", zoom: 1.1 }, moves: [{ at: 0.4, to: { y: 1500, zoom: 1.02 } }] },
       { say: "Pick a company, and *see for yourself*. Free!", show: "end", path: "/" },
+    ],
+  },
+  {
+    id: "calculators", name: "Calculators that answer with a picture", path: "/calculators",
+    headline: "Borrow ₹50 lakh for a home, and how much do you pay back? Every answer comes as a picture.",
+    hook: "What a ₹50 lakh home loan really costs you",
+    points: [
+      `${CALCS.length} money questions: home loan, income tax, SIP, PPF, retirement and more.`,
+      "Each answer is a picture and one plain sentence, not a table of figures.",
+      "What you type stays on your device. Free, and no login needed.",
+    ],
+    cta: "Try your own numbers:",
+    tags: ["HomeLoan", "PersonalFinance", "EMI"],
+    tour: [
+      { do: "goto", path: "/calculators" }, { do: "wait", ms: 1500 },
+      { do: "click", role: "button", name: "A ₹50 lakh home loan", maybe: true }, { do: "wait", ms: 2500 },
+      { do: "take", as: "loan", marks: { picture: { text: /you pay back ₹/, card: true }, list: { text: /^SIP calculator/ } }, facts: { back: /at 8\.5% you pay back ₹([\d.]+) crore/, half: /(More than half of it is interest)/ } },
+    ],
+    film: (f) => [
+      { say: "Borrow ₹50 lakh for a home. What do you *pay back?*", show: "count", value: 5000000, before: "₹", under: "home loan, 20 years at 8.5%", look: "ink" },
+      ...(number(f.back) > 0 ? [{ say: `*₹${f.back} crore*.${f.half ? " More than half of it is *interest!*" : ""}`, show: "count", value: number(f.back), digits: 2, before: "₹", after: " crore", under: "paid back over 20 years, at 8.5%", reveal: true } as Shot] : []),
+      { say: "Every answer comes as a *picture* you can read at a glance.", show: "phone", take: "loan", from: { mark: "picture", zoom: 1.02 }, moves: [{ at: 0.35, to: { y: 540, zoom: 1.14 } }] },
+      { say: `Tax, SIP, retirement. *${CALCS.length} calculators*, one place.`, show: "tags", items: ["Home loan", "Income tax", "SIP", "PPF", "Retirement"] },
+      { say: "And what you type *stays on your phone*.", show: "phone", take: "loan", from: { mark: "list", zoom: 1.12 }, moves: [{ at: 0.4, to: { y: 1500, zoom: 1.05 } }] },
+      { say: "Now try *your own numbers*. Free!", show: "end", path: "/calculators" },
     ],
   },
   {
@@ -237,6 +369,34 @@ export const OFFERINGS: Offering[] = [
       ...(number(f.tax) > 0 ? [{ say: `There it is. *₹${f.tax}* of tax.`, show: "count", value: number(f.tax), before: "₹", under: "estimated tax in this example", reveal: true } as Shot] : []),
       { say: "With *every step* shown, and the exemption taken off.", show: "cards", take: "answer", marks: ["result"] },
       { say: "Work out yours in *ten seconds*. Free!", show: "end", path: "/tools/capital-gains-tax-calculator" },
+    ],
+  },
+  {
+    id: "company-stories", name: "Company stories", path: "/watch",
+    headline: "Twelve Indian companies, each told by a hundred moving dots in under a minute.",
+    hook: "Twelve company stories, told by a hundred dots",
+    points: [
+      "What stands out about each one: its biggest day, its results, what it owes, what management said.",
+      "Watch silently, or have it read aloud.",
+      "Picked by fixed rules from the day's moves and lists, not by anyone's opinion.",
+    ],
+    cta: "Watch today's twelve:",
+    tags: ["StockMarketIndia", "NSE", "Investing"],
+    tour: [
+      { do: "goto", path: "/watch" }, { do: "wait", ms: 1500 },
+      { do: "take", as: "list", marks: { play: { button: "Play silently" }, voice: { button: "Play with voice" }, first: { css: "main ol li:nth-child(1)" } } },
+      { do: "click", role: "button", name: "Play silently", maybe: true }, { do: "wait", ms: 3200 },
+      { do: "take", as: "one", screen: true }, { do: "wait", ms: 5000 },
+      { do: "take", as: "two", screen: true }, { do: "wait", ms: 5000 },
+      { do: "take", as: "three", screen: true },
+    ],
+    film: () => [
+      { say: "What if *a hundred dots* could tell you about a company?", show: "title", sign: "?" },
+      { say: "Pick one, and *press play*.", show: "phone", take: "list", from: { y: 430, zoom: 1.02 }, moves: [{ at: 0.2, to: { mark: "play", zoom: 1.25 } }], tap: { mark: "play", at: 0.55 }, then: { take: "one", view: { y: 300, zoom: 1 } } },
+      { say: "Its *biggest day*. What it *earns*. What it *owes*.", show: "phone", take: "two", from: { y: 300, zoom: 1 }, moves: [{ at: 0.5, to: { y: 420, zoom: 1.04 } }] },
+      { say: "*Twelve* a day, each in under a minute.", show: "count", value: 12, under: "companies, picked by fixed rules", of: 12, reveal: true },
+      { say: "Watch it quietly, or let it *read to you*.", show: "phone", take: "list", from: { mark: "voice", zoom: 1.2 }, tap: { mark: "voice", at: 0.5 }, then: { take: "three", view: { y: 300, zoom: 1 } } },
+      { say: "Meet a company *before your chai cools*. Free!", show: "end", path: "/watch" },
     ],
   },
   {

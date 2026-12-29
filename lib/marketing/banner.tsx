@@ -1,7 +1,9 @@
 import { ImageResponse } from "next/og";
+import { siteUrl } from "@/lib/seo";
+import { FAMILY, letters, Name, PAPER } from "./art";
 
 // Header and cover pictures for each network's profile page, in the site's flat
-// style: white page, ink text, marigold only in the wordmark's क.
+// style: paper, ink text, marigold only in the dot of the name.
 export const BANNERS = {
   "x-header": { width: 1500, height: 500, safe: { width: 1500, height: 360 } },
   "linkedin-cover": { width: 1584, height: 396, safe: { width: 1300, height: 300 } },
@@ -14,7 +16,6 @@ export type BannerKind = keyof typeof BANNERS;
 const INK = "#182642";
 const MUTED = "#5e6674";
 const RULE = "#e2e5ea";
-const MARK = "#e08c00";
 
 export function Banner({ kind }: { kind: BannerKind }) {
   const { width, height, safe } = BANNERS[kind];
@@ -22,16 +23,16 @@ export function Banner({ kind }: { kind: BannerKind }) {
   const scale = Math.min(safe.width / 1300, safe.height / 300);
   const s = (n: number) => Math.round(n * scale);
   return (
-    <div style={{ width, height, display: "flex", alignItems: "center", justifyContent: "center", background: "#ffffff" }}>
+    <div style={{ width, height, display: "flex", alignItems: "center", justifyContent: "center", background: PAPER, fontFamily: FAMILY }}>
       <div style={{ width: safe.width, height: safe.height, display: "flex", alignItems: "center", justifyContent: "center", gap: s(48) }}>
         <div style={{ display: "flex", flexDirection: "column", width: s(700) }}>
-          <div style={{ display: "flex", fontSize: s(92), fontWeight: 700, color: INK, letterSpacing: -2 }}>stoc<span style={{ color: MARK }}>क</span>aar</div>
+          <Name size={s(96)} color={INK} />
           <div style={{ display: "flex", fontSize: s(34), color: INK, marginTop: s(6) }}>Stock research that shows its working</div>
-          <div style={{ display: "flex", fontSize: s(22), color: MUTED, marginTop: s(12) }}>stockaar.vercel.app · Free · NSE stocks</div>
+          <div style={{ display: "flex", fontSize: s(22), color: MUTED, marginTop: s(12) }}>{new URL(siteUrl()).host} · Free · Stocks and mutual funds</div>
           <div style={{ display: "flex", fontSize: s(20), color: MUTED, marginTop: s(4) }}>Information only, not investment advice</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", width: s(440), borderLeft: `${Math.max(2, s(3))}px solid ${RULE}`, paddingLeft: s(32) }}>
-          {["Scans with their track records", "Earnings calls in three lines", "Search in English or Hindi"].map((t) => (
+          {["Scans with their track records", "Mutual funds against their index", "Search in English or Hindi"].map((t) => (
             <div key={t} style={{ display: "flex", fontSize: s(27), color: INK, padding: `${s(7)}px 0` }}>{t}</div>
           ))}
         </div>
@@ -42,5 +43,5 @@ export function Banner({ kind }: { kind: BannerKind }) {
 
 export async function renderBanner(kind: BannerKind): Promise<Buffer> {
   const { width, height } = BANNERS[kind];
-  return Buffer.from(await new ImageResponse(<Banner kind={kind} />, { width, height }).arrayBuffer());
+  return Buffer.from(await new ImageResponse(<Banner kind={kind} />, { width, height, fonts: await letters() }).arrayBuffer());
 }

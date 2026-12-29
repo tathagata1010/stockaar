@@ -44,7 +44,7 @@ export async function publishPost(post: Post, media: PostMedia, memory: Memory, 
       channel === "telegram" ? await postTelegram(post, image, video)
       : channel === "discord" ? await postDiscord(post, image)
       : channel === "bluesky" ? await postBluesky(post, image)
-      : channel === "mastodon" ? await postMastodon(post, image, `stockaar-${key}`, video)
+      : channel === "mastodon" ? await postMastodon(post, image, `bazaardots-${key}`, video)
       : (channel === "x" || channel === "linkedin") && usesBuffer() ? await postViaBuffer(channel, post, image, { video })
       : channel === "linkedin" ? await postLinkedIn(post, image)
       : channel === "instagram" ? await postInstagram(post, { videoUrl: video?.mime === "video/mp4" ? media.publicVideoUrl : null, cover: video?.cover, imageUrl: media.publicImageUrl })

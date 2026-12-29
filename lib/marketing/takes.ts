@@ -14,12 +14,13 @@ export type Step =
   | { do: "goto"; path: string }
   /** Types into the field with this label, keeping a picture of the field after every few letters. */
   | { do: "type"; as: string; label: string; text: string }
-  | { do: "click"; role: "button" | "link"; name: string }
+  /** `maybe`: carries on without the click when the button is not there, for pages whose content changes daily. */
+  | { do: "click"; role: "button" | "link"; name: string | RegExp; maybe?: boolean }
   | { do: "wait"; ms: number }
   /** Waits until the address contains this, for steps that move to another page. */
   | { do: "waitUrl"; contains: string }
   /** Takes the picture. `facts` reads figures off the page, so what is said is what is shown. */
-  | { do: "take"; as: string; marks?: Record<string, Mark>; facts?: Record<string, RegExp> };
+  | { do: "take"; as: string; /** Only what is on the screen, for things that open over the page. */ screen?: boolean; marks?: Record<string, Mark>; facts?: Record<string, RegExp> };
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Take = { image: string; height: number; marks: Record<string, Box>; typing: Record<string, { box: Box; frames: string[] }> };
@@ -118,7 +119,10 @@ export async function photograph(steps: Step[], opts: { baseUrl: string; browser
         await page.waitForURL((u) => u.toString().includes(step.contains), { timeout: 45_000 });
         await page.waitForTimeout(800);
         await settle(page);
-      } else if (step.do === "click") await page.getByRole(step.role, { name: step.name }).first().click({ timeout: 15_000 });
+      } else if (step.do === "click") {
+        const click = page.getByRole(step.role, { name: step.name }).first().click({ timeout: step.maybe ? 6000 : 15_000 });
+        await (step.maybe ? click.catch(() => { out.missing.push(`the button ${step.name}`); }) : click);
+      }
       else if (step.do === "type") {
         const field = page.getByLabel(step.label).first();
         await field.scrollIntoViewIfNeeded();
@@ -141,8 +145,8 @@ export async function photograph(steps: Step[], opts: { baseUrl: string; browser
         await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
         await hideFloating(page);
         await page.waitForTimeout(500);
-        const height = Math.min(TALLEST, await page.evaluate(() => document.documentElement.scrollHeight));
-        const image = jpeg(await page.screenshot({ type: "jpeg", quality: 84, fullPage: true, clip: { x: 0, y: 0, width: PHONE.width, height } }));
+        const height = step.screen ? PHONE.height : Math.min(TALLEST, await page.evaluate(() => document.documentElement.scrollHeight));
+        const image = jpeg(await page.screenshot({ type: "jpeg", quality: 84, fullPage: !step.screen, clip: { x: 0, y: 0, width: PHONE.width, height } }));
         last = { image, height, marks: {}, typing: {} };
         for (const [name, m] of Object.entries(step.marks ?? {})) {
           const box = await page.evaluate(find, asked(m));

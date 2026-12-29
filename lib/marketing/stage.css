@@ -12,7 +12,6 @@ body { width: 1080px; height: 1920px; overflow: hidden; background: #182642; fon
 
 .head { position: absolute; left: 72px; top: 128px; right: 72px; z-index: 5; }
 .brand { font-size: 50px; font-weight: 700; letter-spacing: -1px; line-height: 1; white-space: nowrap; }
-.brand .ka { font-style: normal; color: #e08c00; }
 .dot { display: inline-block; width: .54em; height: .54em; margin: 0 .05em; border-radius: 50%; background: #e08c00; }
 .ink .dot, .blue .dot { background: #ffb224; }
 .sun .dot { background: #182642; }
