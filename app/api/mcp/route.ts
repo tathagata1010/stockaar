@@ -92,7 +92,7 @@ async function call(name: string, args: Record<string, unknown>): Promise<unknow
   throw new ToolError(`Unknown tool: ${name}`);
 }
 
-const message = z.object({ jsonrpc: z.literal("2.0"), id: z.union([z.string(), z.number()]).optional(), method: z.string(), params: z.record(z.unknown()).optional() });
+const message = z.object({ jsonrpc: z.literal("2.0"), id: z.union([z.string(), z.number()]).optional(), method: z.string(), params: z.record(z.string(), z.unknown()).optional() });
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: CORS });
 const fail = (id: unknown, code: number, text: string, status = 200) => json({ jsonrpc: "2.0", id: id ?? null, error: { code, message: text } }, status);
 

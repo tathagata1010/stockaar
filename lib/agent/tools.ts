@@ -41,7 +41,15 @@ const SymbolField = z
   .max(20)
   .transform((s) => s.trim().toUpperCase());
 
-const ExchangeField = z.enum(["NSE", "BSE"]).default("NSE");
+/**
+ * A field the model may leave out, and the value used when it does. `.optional()` has to come last:
+ * with `.default()` alone LangChain describes the field to the model as required, and Groq refuses
+ * the whole turn when it is missing. The value is always filled in, so the type says so.
+ */
+const usually = <T extends z.ZodType>(field: T, value: z.core.util.NoUndefined<z.output<T>>) =>
+  field.default(value).optional() as unknown as z.ZodDefault<T>;
+
+const ExchangeField = usually(z.enum(["NSE", "BSE"]), "NSE");
 
 const getQuoteTool = tool(
   async ({ symbol, exchange }): Promise<Quote | { error: string }> => {
@@ -139,8 +147,8 @@ const getNewsTool = tool(
     schema: z.object({
       symbol: SymbolField,
       exchange: ExchangeField,
-      limit: z.number().int().min(1).max(20).default(10),
-      materialOnly: z.boolean().default(true),
+      limit: usually(z.number().int().min(1).max(20), 10),
+      materialOnly: usually(z.boolean(), true),
     }),
   },
 );
@@ -182,7 +190,7 @@ const getGuidanceTool = tool(
       "Management guidance snippets extracted from recent BSE/NSE filings for a symbol. Real filings, not press coverage.",
     schema: z.object({
       symbol: SymbolField,
-      quarters: z.number().int().min(1).max(8).default(4),
+      quarters: usually(z.number().int().min(1).max(8), 4),
     }),
   },
 );
@@ -228,7 +236,7 @@ const searchSymbolsTool = tool(
 );
 TOOL_META.search_symbols = { risk: "read" };
 
-const HistoryRangeSchema = z.enum(["1mo", "3mo", "6mo", "1y", "5y"]).default("1y");
+const HistoryRangeSchema = usually(z.enum(["1mo", "3mo", "6mo", "1y", "5y"]), "1y");
 
 function pctReturn(a: number, b: number): number | null {
   if (!Number.isFinite(a) || !Number.isFinite(b) || a === 0) return null;
@@ -468,9 +476,7 @@ const getBusinessAndAccountsTool = tool(
 );
 TOOL_META.get_business_and_accounts = { risk: "read" };
 
-const SearchSourceSchema = z
-  .enum(["general", "news", "x", "valuepickr", "concall", "presentation"])
-  .default("general");
+const SearchSourceSchema = usually(z.enum(["general", "news", "x", "valuepickr", "concall", "presentation"]), "general");
 
 const webSearchTool = tool(
   async ({ query, source }) => {
