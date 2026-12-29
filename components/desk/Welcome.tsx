@@ -5,43 +5,26 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { LOOKS } from "@/components/desk/looks";
 import { useDesk } from "@/components/desk/useDesk";
-import { marketDay } from "@/lib/constants";
+import { useLearntOnce } from "@/components/learner/store";
 import { FEATURES, type FeatureId } from "@/lib/journeys";
+import { habitsOf, momentOf } from "@/lib/learner";
 import { favourites, readUsage } from "@/lib/usage";
 
-const span = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
-
-/** The top of the home page for someone who has been here before. globals.css hides it from everyone else. */
-export function Welcome() {
-  const desk = useDesk(true), [now, setNow] = useState<number | null>(null);
+/** Good morning, afternoon or evening, on India's clock. */
+export function Greeting() {
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
-  const day = now === null ? null : marketDay(now), hour = now === null ? 9 : (now / 3_600_000 + 5.5) % 24;
-  const says = now === null ? "Welcome back" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const status = !day ? "" : day.open ? `The market closes in ${span(day.minutes)}.` : day.minutes < 90 ? `The market opens in ${span(day.minutes)}.` : `The market opens ${day.opens}.`;
-  return (
-    <div className="for-known flex items-end justify-between gap-4 max-w-xl">
-      <div className="min-w-0">
-        <p role="heading" aria-level={1} className="t-display max-sm:!text-[1.75rem]">{says}</p>
-        <p className="mt-1.5 min-h-[2.75rem] text-sm t-mid sm:text-[15px]">{status} {desk?.market?.says}</p>
-      </div>
-      <SkyArc at={day?.open ? day.at : null} early={!!day && !day.open && hour < 9.25 && hour > 5 && day.minutes < 300} />
-    </div>
-  );
+  const hour = now === null ? 9 : (now / 3_600_000 + 5.5) % 24;
+  return <p role="heading" aria-level={1}>{now === null ? "Welcome back" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}</p>;
 }
 
-/** The trading day as an arc: the sun rises at 9:15 and sets at 3:30. Outside those hours the moon is up. */
-function SkyArc({ at, early }: { at: number | null; early: boolean }) {
-  const on = at !== null || early, p = at ?? 0, a = Math.PI * (1 - p), x = 80 + 66 * Math.cos(a), y = 64 - 52 * Math.sin(a);
-  return (
-    <svg aria-hidden viewBox="0 0 160 82" className="w-[116px] shrink-0 sm:w-[150px]">
-      <path d="M14 64A66 52 0 0 1 146 64" fill="none" strokeWidth={2} strokeDasharray="1.5 6" strokeLinecap="round" className="stroke-border-strong" />
-      {at !== null && <path d="M14 64A66 52 0 0 1 146 64" fill="none" strokeWidth={2.5} strokeLinecap="round" pathLength={1} strokeDasharray={`${p} 1`} className="arc-in stroke-mark" />}
-      <line x1={4} x2={156} y1={64} y2={64} strokeWidth={1.5} strokeLinecap="round" className="stroke-border-strong" />
-      {on ? <circle cx={x} cy={y} r={9} strokeWidth={4} className="fill-mark stroke-bg" /> : <path d="M88 24a13 13 0 1 1-13-17 10.500 10.500 0 0 0 13 17Z" className="fill-text-muted" />}
-      <text x={14} y={78} textAnchor="middle" fontSize={10} className="fill-text-muted">9:15</text>
-      <text x={146} y={78} textAnchor="middle" fontSize={10} className="fill-text-muted">3:30</text>
-    </svg>
-  );
+/** What they usually open at this time of day, with what it says now. Left out when it is the tool shown below anyway. */
+export function Habit() {
+  const desk = useDesk(true), learnt = useLearntOnce(), [now, setNow] = useState<number | null>(null), [most, setMost] = useState<FeatureId | null>(null);
+  useEffect(() => { setNow(Date.now()); setMost(favourites(readUsage())[0] ?? null); }, []);
+  const id = learnt?.on && now !== null ? habitsOf(learnt, now, ["you", "today", "stock"]).find((h) => h.moment === momentOf(now))?.id : undefined;
+  if (!id || id === most || !desk?.[id]) return null;
+  return <p className="for-known mt-3 max-w-xl px-1 text-sm t-mid"><Link href={FEATURES.find((f) => f.id === id)!.href} className="font-medium text-fg underline underline-offset-4">{LOOKS[id].name}</Link>: {desk[id]!.says}</p>;
 }
 
 /** The tool someone uses most, one tap away, with what it says today. */

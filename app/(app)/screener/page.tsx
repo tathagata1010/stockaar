@@ -15,14 +15,15 @@ import { FILTERS, FILTER_BY_NAME, isActive, screen, type ScreenParams } from "@/
 import { nextFor } from "@/lib/screen-next";
 import { getTechnicals } from "@/lib/technical-universe";
 import { getUniverse } from "@/lib/universe";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Stock Screener: Type What You Want in English or Hindi",
   description: `Describe the NSE stocks you want in plain English or Hindi, or set ${FILTERS.length} filters on strength, value, quality, growth and debt. Free, no login.`,
   alternates: { canonical: "/screener" },
-};
+});
 
 type Props = { searchParams: Promise<ScreenParams> };
 

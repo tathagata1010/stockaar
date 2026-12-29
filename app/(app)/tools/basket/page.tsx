@@ -8,14 +8,15 @@ import { getIndexFile, getStockDays } from "@/lib/market-days";
 import { dateOf } from "@/lib/market-view";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { getScanData } from "@/lib/scan-data";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Build Your Own Stock Basket and Test It Against the Nifty 50",
   description: "Put equal money in up to ten Indian companies and watch a year play out beside the Nifty 50. Share the basket with a link. Free, no login.",
   alternates: { canonical: "/tools/basket" },
-};
+});
 
 export default async function BasketPage(props: { searchParams: Promise<{ s?: string }> }) {
   const { s } = await props.searchParams, [stocks, index, scans] = await Promise.all([getStockDays(), getIndexFile(), getScanData()]);

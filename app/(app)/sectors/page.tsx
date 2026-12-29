@@ -10,16 +10,17 @@ import type { UniverseRow } from "@/lib/universe";
 import { cn, formatCompactINR, formatPct } from "@/lib/utils";
 import { ArrowUpRight, ArrowDownRight, Layers, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata = preview({
   title: "NSE Sectors: Which Industries Are Moving",
   description: "How each NSE sector moved today, with its best and worst stock: IT, banks, pharma, auto, FMCG, energy and more.",
   alternates: { canonical: "/sectors" },
   keywords: ["NSE sector performance", "Indian market sectors", "sector heatmap India"],
-};
+});
 
 export default function SectorsPage() {
   return (

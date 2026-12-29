@@ -13,16 +13,17 @@ import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/c
 import { LazyMount } from "@/components/LazyMount";
 import { formatCompactINR } from "@/lib/utils";
 import { Zap, ArrowUp, ArrowDown, TrendingUp, TrendingDown, Calendar, Layers } from "lucide-react";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata = preview({
   title: "Unusual Activity in NSE Stocks: Volume Spikes and Sharp Moves",
   description: "Unusual moves on NSE and BSE today: volume spikes, gap-ups, gap-downs, 52-week highs and lows. Refreshed through the day.",
   alternates: { canonical: "/anomalies" },
   keywords: ["volume spike stocks", "52 week high NSE", "stock anomalies India", "unusual stock activity"],
-};
+});
 
 type AnomalyKind = "gap-up" | "gap-down" | "new-high" | "new-low" | "earnings-soon";
 type AnomalyRow = UniverseRow & { kinds: AnomalyKind[] };

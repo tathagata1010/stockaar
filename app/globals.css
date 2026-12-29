@@ -169,6 +169,8 @@ textarea:focus-visible, select:focus-visible, summary:focus-visible {
 html:has([data-way]), html:has(dialog[open]) { overscroll-behavior-x: none; }
 /* The home page greets someone who has settled in differently. app/layout.tsx sets data-known before the first paint. */
 [data-known] .for-new, :root:not([data-known]) .for-known { display: none !important; }
+/* The desk and the row of circles already are their tools. */
+[data-known] .tools-home { display: none; }
 
 /* ---------- Charts draw themselves ----------
    One small set for every chart, so the same thing always moves the same way and shows how to read it:
@@ -220,6 +222,139 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 /* The same beat at the tip of a price line. */
 .tip-beat { transform-box: fill-box; transform-origin: center; opacity: 0; animation: beat 900ms var(--ease-out); }
 
+/* ---------- The sky ----------
+   The market's day at the top of the dashboard (components/home/SkyScene.tsx). It has no box and no colour of its own:
+   the page is its paper, so it reads as part of it by day, at night and in both themes. What sways or twinkles does so
+   in gusts and only while it is in sight, and only by transform and opacity. */
+.sky { --l: 1.125rem; --r: 1.125rem; --high: 124px; --land: 62px; container-type: inline-size; }
+.sky-view { position: relative; height: 288px; }
+.sky-stars, .sky-clouds, .sky-stars > span { position: absolute; inset: 0; pointer-events: none; }
+.sky-stars, .sky-clouds { opacity: 0; transition: opacity 700ms; }
+.sky[data-tone="night"] .sky-stars, .sky[data-tone]:not([data-tone="night"]) .sky-clouds { opacity: 1; }
+.sky-stars i { position: absolute; border-radius: 99px; background: rgb(var(--text-muted) / 0.55); }
+.sky-clouds svg { position: absolute; width: 84px; overflow: visible; fill: rgb(var(--card)); stroke: rgb(var(--border-strong)); stroke-width: 1.2; }
+/* One cloud where there is little room, clear of the words. */
+.sky-clouds svg:nth-child(1) { display: none; left: 56%; top: 34px; }
+.sky-clouds svg:nth-child(2) { left: 61%; top: 132px; width: 50px; }
+.sky-way { position: absolute; left: var(--l); right: var(--r); top: var(--high); bottom: var(--land); clip-path: inset(-3rem -3rem 0); }
+.sky-way > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sky-way > svg path { fill: none; stroke: rgb(var(--border-strong)); stroke-width: 2; stroke-dasharray: 0.5 7; stroke-linecap: round; }
+.sky-sun, .sky-moon { position: absolute; left: 0; bottom: 0; width: 38px; height: 38px; margin: 0 0 -19px -19px; opacity: 0; }
+.sky-sun { border-radius: 99px; background: rgb(var(--mark)); }
+.sky-sun > .beat { position: absolute; inset: 0; width: auto; height: auto; background: rgb(var(--mark)); }
+/* On paper the lit part is drawn in ink, as a printed almanac does. On a dark page it shines. */
+.sky-moon .dark { fill: rgb(var(--border-strong)); }
+.sky-moon path { fill: rgb(var(--text-muted)); }
+.sky-moon .marks { fill: rgb(var(--bg)); opacity: 0.22; }
+[data-theme="dark"] .sky-moon path { fill: rgb(238 232 216); }
+[data-theme="dark"] .sky-moon .marks { opacity: 0.16; }
+/* The line that says what happened is the largest thing here. Beside it is room for the highest kite. */
+.sky-words { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.625rem; pointer-events: none; }
+.sky-hi { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; }
+.sky-date { display: none; font-weight: 400; color: rgb(var(--text-mid)); }
+.sky-say { grid-column: 1 / -1; width: 67%; margin-top: 0.25rem; font-size: clamp(1rem, 5.6cqw, 1.25rem); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.sky-clock { display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.8125rem; line-height: 1.375rem; white-space: nowrap; }
+.sky-clock .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sky-clock small { margin-left: 1px; font-size: 0.75rem; color: rgb(var(--text-mid)); }
+
+/* A kite is held by its string at the foot, so it swings from there. Its height is its move: --t, a half for none. */
+.sky-air { position: absolute; z-index: 2; inset: 0 0 var(--land); display: flex; align-items: flex-end; justify-content: space-around; pointer-events: none; clip-path: inset(-1rem -1rem 0); }
+.kite { --lo: 0.52; --hi: 1; position: relative; display: flex; flex-direction: column; align-items: center; width: 6rem; height: calc((var(--lo) + (var(--hi) - var(--lo)) * var(--t)) * 100%); transform-origin: 50% 100%; transition: height 900ms var(--ease-draw), left 900ms var(--ease-draw); animation: kite-up 1500ms var(--ease-draw) calc(250ms + var(--i) * 130ms) backwards; }
+.kite[data-spot="1"], .kite[data-spot="2"] { display: none; }
+.kite[data-spot="0"] { --lo: 0.4; --hi: 0.5; }
+.kite[data-spot="3"] { --lo: 0.4; --hi: 0.52; }
+.kite[data-spot="4"] { --lo: 0.5; --hi: 0.89; }
+.kite > button { display: flex; flex-direction: column; align-items: center; max-width: 100%; pointer-events: auto; transition: scale 200ms var(--ease-out); }
+.kite > button:hover { scale: 1.08; }
+.kite > button[aria-pressed="true"] .kite-body path:first-child { stroke: rgb(var(--mark)); stroke-width: 2.5; }
+.kite > button[aria-pressed="true"] .kite-name { font-weight: 600; }
+.kite-name { display: block; max-width: 100%; padding-bottom: 3px; text-align: center; font-size: 0.75rem; line-height: 0.9375rem; font-weight: 500; text-shadow: 0 0 3px rgb(var(--bg)), 0 0 3px rgb(var(--bg)), 0 0 3px rgb(var(--bg)); /* paper around the words, so the dotted path never runs through them */ }
+.kite-move { font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--way)); }
+.sky [data-way="up"] { --way: var(--accent); }
+.sky [data-way="down"] { --way: var(--danger); }
+.kite-body { position: relative; display: block; width: 36px; height: 48px; }
+.kite-body > svg { width: 36px; height: 48px; overflow: visible; fill: rgb(var(--way)); }
+.kite-body .spar { fill: none; stroke: rgb(var(--bg)); stroke-opacity: 0.55; stroke-width: 1.2; }
+.kite-body > [data-logo] { position: absolute; left: 8px; top: 9px; }
+.kite-line { flex: 1; min-height: 0; width: 10px; }
+.kite-line path { fill: none; stroke: rgb(var(--text-muted)); stroke-width: 1; stroke-opacity: 0.6; }
+@keyframes kite-up { from { translate: 0 110%; } }
+
+/* The ground: a line at yesterday's close, and the day above or below it. */
+.sky-land { position: absolute; z-index: 3; inset: auto 0 0; height: var(--land); border-top: 1.5px solid rgb(var(--border-strong)); }
+.sky-day { position: absolute; left: var(--l); right: var(--r); bottom: 0; height: 98px; }
+.sky-hills { position: absolute; inset: 0; opacity: 0; }
+.sky[data-ready] .sky-hills { opacity: 1; }
+.sky-hills > svg { width: 100%; height: 100%; overflow: visible; }
+.sky-hills .fill { fill: rgb(var(--way) / 0.11); transition: fill 300ms; }
+.sky-hills .edge { fill: none; stroke: rgb(var(--way)); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; transition: stroke 300ms; }
+.sky-tip { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 99px; border: 2px solid rgb(var(--bg)); background: rgb(var(--fg)); opacity: 0; }
+.sky-tip.is-live { opacity: 1; }
+.sky-tip > .beat { position: absolute; inset: 0; width: auto; height: auto; background: rgb(var(--fg)); }
+.sky-hours { position: absolute; inset: auto calc(var(--r) + 0.5rem) 0.5rem calc(var(--l) + 0.5rem); display: flex; justify-content: space-between; font-size: 0.75rem; line-height: 1.125rem; color: rgb(var(--text-mid)); }
+.sky-level { position: absolute; left: var(--l); right: var(--r); bottom: 0.4375rem; text-align: center; font-size: 0.875rem; line-height: 1.25rem; white-space: nowrap; pointer-events: none; }
+.sky-told { display: none; justify-content: center; gap: 0.625rem; font-variant-numeric: tabular-nums; }
+.sky-told b { font-weight: 600; }
+.sky[data-told] .sky-level { display: none; }
+.sky[data-told] .sky-told { display: flex; }
+.sky-hand { position: absolute; left: var(--l); right: var(--r); bottom: 0; height: 104px; z-index: 4; cursor: ew-resize; touch-action: pan-y; border-radius: 8px; outline-offset: -2px; }
+.sky-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; min-height: 7rem; padding-top: 0.625rem; }
+.sky-whys { display: grid; flex: 1; min-width: 0; }
+.sky-why { grid-area: 1 / 1; visibility: hidden; }
+.sky-why[data-on] { visibility: visible; animation: face-in 320ms var(--ease-out); }
+.sky-note { flex-basis: 100%; }
+.sky .sky-again { min-height: 2.75rem; min-width: 2.75rem; border-radius: 99px; flex-shrink: 0; }
+
+/* Wide enough for the words to stand beside the day, not above it. */
+@container (min-width: 520px) {
+  .sky-view { --high: 104px; height: 272px; }
+  .sky-say { width: 72%; font-size: clamp(1.25rem, 3.3cqw, 1.5rem); }
+  .kite[data-spot="4"] { --hi: 1; }
+}
+@container (min-width: 860px) {
+  .sky-view { --l: 24rem; --high: 34px; height: 272px; }
+  .sky-land { left: 22.875rem; }
+  .sky-day, .sky-level, .sky-hand { left: 1.125rem; }
+  .sky-hours { left: 1.625rem; }
+  .sky-words { display: flex; flex-direction: column; width: 21rem; }
+  .sky-date { display: block; }
+  .sky-say { order: 1; width: 100%; margin-top: 0.625rem; font-size: 1.75rem; line-height: 1.215; letter-spacing: -0.02em; }
+  .sky-clock { order: 2; margin-top: 0.75rem; gap: 0.4rem; font-size: 0.9375rem; line-height: 1.75rem; }
+  .sky-clock .n { font-size: 1.25rem; }
+  .sky-air { left: 23rem; }
+  .sky-clouds svg:nth-child(1) { display: block; }
+  .sky-clouds svg:nth-child(2) { left: 45%; top: 60px; width: 64px; }
+  .kite[data-spot] { display: flex; --lo: 0.42; --hi: 1; }
+  .sky-foot { flex-wrap: nowrap; min-height: 4.25rem; }
+  .sky-note { flex: 0 0 auto; max-width: 17rem; text-align: right; }
+  .sky-note > span { display: block; }
+  .sky-again { order: 1; }
+}
+/* A gust. It ends by itself; two names, so that the next one starts afresh. */
+.sky[data-gust="0"] .kite { animation: kite-up 1500ms var(--ease-draw) calc(250ms + var(--i) * 130ms) backwards, kite-a calc(5600ms + var(--i) * 500ms) calc(1200ms + var(--i) * 260ms) 5; }
+.sky[data-gust="1"] .kite { animation: kite-up 1500ms var(--ease-draw) calc(250ms + var(--i) * 130ms) backwards, kite-b calc(5600ms + var(--i) * 500ms) calc(1200ms + var(--i) * 260ms) 5; }
+.sky[data-gust="0"] .sky-stars > span { animation: star-a 2800ms ease-in-out 12 alternate; }
+.sky[data-gust="1"] .sky-stars > span { animation: star-b 2800ms ease-in-out 12 alternate; }
+.sky[data-gust="0"] .sky-clouds svg { animation: cloud-a 17s ease-in-out 2 alternate; }
+.sky[data-gust="1"] .sky-clouds svg { animation: cloud-b 17s ease-in-out 2 alternate; }
+.sky .sky-stars > span:nth-child(2) { animation-delay: 900ms; }
+.sky .sky-stars > span:nth-child(3) { animation-delay: 1700ms; }
+.sky[data-away] * { animation-play-state: paused !important; }
+@keyframes kite-a { 0% { rotate: 0deg; animation-timing-function: ease-out; } 25% { rotate: 2.6deg; animation-timing-function: ease-in-out; } 75% { rotate: -2.4deg; animation-timing-function: ease-in; } }
+@keyframes kite-b { 0% { rotate: 0deg; animation-timing-function: ease-out; } 25% { rotate: 2.6deg; animation-timing-function: ease-in-out; } 75% { rotate: -2.4deg; animation-timing-function: ease-in; } }
+@keyframes star-a { to { opacity: 0.3; } }
+@keyframes star-b { to { opacity: 0.3; } }
+@keyframes cloud-a { to { translate: 34px 0; } }
+@keyframes cloud-b { to { translate: 34px 0; } }
+
+/* The answer in large words on the first screen (components/home/Telling.tsx). What is surprising about it arrives once the dots have. */
+.tells { display: grid; }
+.tell { grid-area: 1 / 1; visibility: hidden; }
+.tell[data-on] { visibility: visible; }
+.tell-say { font-size: clamp(1.625rem, 3.2vw, 2.625rem); line-height: 1.14; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
+.tell-find { display: block; color: rgb(var(--text-mid)); }
+.tell-find.is-new { animation: face-in 480ms var(--ease-out) 950ms backwards; }
+
 .caret { animation: caret 1s steps(2) 6; }
 @keyframes caret { 50% { opacity: 0; } }
 .fill-up { transform-origin: left; animation: fill-up linear both; }
@@ -238,6 +373,15 @@ svg .bar-in, svg .col-in, svg .dot-in, svg .tile-in { transform-box: fill-box; }
 .burst { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .burst > i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 99px; background: rgb(var(--c)); animation: burst 760ms var(--ease-out) var(--late, 0ms) both; }
 @keyframes burst { from { transform: rotate(var(--a)) translateX(10px) scale(0.4); opacity: 0; } 25% { opacity: 1; } 60% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--far)) scale(0.3); opacity: 0; } }
+/* Today's cards: the next one comes up from the pile, and a finished one leaves to the side it was sent (components/today/Deck.tsx). */
+.deal-in { animation: deal-in 300ms var(--ease-out); will-change: transform; }
+@keyframes deal-in { from { transform: translateY(10px) scale(0.965); } }
+.gone-left, .gone-right { pointer-events: none; opacity: 0; transition: transform 230ms ease-in, opacity 230ms ease-in !important; }
+.gone-left { transform: translateX(-115%) rotate(-9deg) !important; }
+.gone-right { transform: translateX(115%) rotate(9deg) !important; }
+.pull-more, .pull-next { pointer-events: none; }
+.pull-more { opacity: clamp(0, var(--pull, 0), 1); }
+.pull-next { opacity: clamp(0, calc(var(--pull, 0) * -1), 1); }
 .chain-stop { animation: tile-pop 420ms var(--ease-draw) backwards; }
 .web-face { animation: face-in 320ms var(--ease-out); }
 span.sway { animation: sway 700ms ease-in-out 6 alternate; }
@@ -284,8 +428,10 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
   .pill:active, .btn-brand:active, .btn-ghost:active, .btn-outline:active, .seg > button:active { transform: scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) { 
+  .sky .kite, .sky .sky-stars > span, .sky .sky-clouds svg { animation: none !important; }
+  .sky .sky-again { display: none; }
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .deal-in, .drop-in, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }
@@ -347,6 +493,10 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
 .slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: rgb(var(--mark)); border: 3px solid rgb(var(--card)); box-shadow: 0 0 0 1px rgb(var(--border-strong)); }
 
 /* One choice of a few. The chosen one is raised to a card. */
+/* A slider sits beneath these, so the tiny arrows are only in the way. */
+.no-spin { appearance: textfield; }
+.no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
 .seg { display: inline-flex; gap: 0.125rem; padding: 0.1875rem; border-radius: var(--r-md); background: rgb(var(--bg-2)); }
 .seg > button {
   display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; padding: 0.125rem 0.625rem;

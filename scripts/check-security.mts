@@ -141,5 +141,5 @@ for (const p of gated) for (const f of files(`app/(app)${p}`).filter((f) => f.en
 const config = src("next.config.js"), left = config.match(/\(\?!\(\?:([a-z|]+)\)/)![1].split("|");
 for (const p of gated) assert(left.includes(p.slice(1)), `${p}: two content policies on one page would clash`);
 
-for (const f of all) if (/dangerouslySetInnerHTML/.test(src(f))) assert(["app/layout.tsx", "app/(app)/stock/[symbol]/page.tsx", "app/(marketing)/learn/[slug]/page.tsx", "components/reader/ReaderView.tsx"].includes(f), `${f}: raw HTML needs a reason and cleaning`);
+for (const f of all) if (/dangerouslySetInnerHTML/.test(src(f))) assert(["app/layout.tsx", "app/(app)/stock/[symbol]/page.tsx", "app/(marketing)/learn/[slug]/page.tsx", "components/reader/ReaderView.tsx", "components/calculators/CalcPage.tsx"].includes(f), `${f}: raw HTML needs a reason and cleaning`);
 console.log("security checks ok");

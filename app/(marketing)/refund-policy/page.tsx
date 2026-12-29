@@ -1,13 +1,14 @@
 import { RefreshCcw } from "lucide-react";
 import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 86400;
 
-export const metadata = {
+export const metadata = preview({
   title: "Refund Policy",
   description: `How cancellations and refunds work on ${APP_NAME}.`,
   alternates: { canonical: "/refund-policy" },
-};
+});
 
 
 export default function RefundPolicyPage() {

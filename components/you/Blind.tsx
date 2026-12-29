@@ -99,7 +99,7 @@ function Result({ f, you, played }: { f: Facts; you: You; played: You["blind"] }
       </ul>
       {ever && <p className="mt-4 text-sm t-mid">Over all {ever.of} so far: {ever.text}</p>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <ShareText label="Ask a friend" text={`I chose between companies without seeing their names. ${said.text} What would you pick? ${typeof window === "undefined" ? "" : window.location.origin}/you`} />
+        <ShareText label="Ask a friend" of="/you" text={`I chose between companies without seeing their names. ${said.text} What would you pick?`} />
         <span className="text-sm t-muted">Five new pairs tomorrow.</span>
       </div>
     </div>

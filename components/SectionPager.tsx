@@ -70,16 +70,16 @@ export function SectionBar({ sections, at, seen, go, shown, actions }: Props & {
 }
 
 /** The end of a section: what follows it, and on a wider screen every other section, so nobody goes back up to choose. */
-export function SectionEnd({ sections, at, seen, go }: Props) {
+export function SectionEnd({ sections, at, seen, go, usual }: Props & { /** The section this person reads most, offered first from the overview. */ usual?: string }) {
   // After the last one, the first that has not been opened yet.
-  const next = sections[at + 1] ?? sections.find((s, i) => i !== at && !seen.has(s.id));
+  const theirs = at === 0 && usual && !seen.has(usual) ? sections.find((s) => s.id === usual) : undefined, next = theirs ?? sections[at + 1] ?? sections.find((s, i) => i !== at && !seen.has(s.id));
   return (
     <nav aria-label="Where to go from here" className={cn("card mt-6 overflow-hidden lg:grid lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]", !next && "hidden lg:!block")}>
       {next && (
         <button type="button" onClick={() => go(next.id)} style={tint(next)} className="group flex w-full items-center gap-3 p-4 text-left active:bg-bg-2 [@media(hover:hover)]:hover:bg-bg-2">
           {next.icon && <span aria-hidden className="icon-tile">{next.icon}</span>}
           <span className="min-w-0 flex-1">
-            <span className="block text-xs t-muted">{sections[at + 1] ? "Next" : "Not opened yet"}</span>
+            <span className="block text-xs t-muted">{theirs ? "You read this most" : sections[at + 1] ? "Next" : "Not opened yet"}</span>
             <span className="block font-medium">{next.label}</span>
             {next.hint && <span className="block text-sm t-mid">{next.hint}</span>}
           </span>

@@ -5,10 +5,11 @@ import "./globals.css";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import { Carry } from "@/components/anim/Carry";
 import { PhoneApp } from "@/components/PhoneApp";
+import { Came } from "@/components/share/Came";
 import { StockPeek } from "@/components/StockPeek";
 import { motionScript } from "@/lib/motion-script";
 import { themeScript } from "@/lib/theme-script";
-import { siteUrl } from "@/lib/seo";
+import { cardUrl, siteUrl } from "@/lib/seo";
 
 // Plex has tabular figures by default and a matching Devanagari cut for Hindi. The files
 // are kept here because a build that asks Google for them fails whenever Google changes its addresses.
@@ -59,11 +60,13 @@ export const metadata: Metadata = {
     siteName: APP_NAME,
     title: `${APP_NAME}: ${APP_TAGLINE}`,
     description: DESCRIPTION,
+    images: [{ url: cardUrl("/"), width: 1200, height: 630, alt: `${APP_NAME}: ${APP_TAGLINE}` }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${APP_NAME}: ${APP_TAGLINE}`,
     description: DESCRIPTION,
+    images: [cardUrl("/")],
   },
   robots: {
     index: true,
@@ -127,6 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Carry />
         <StockPeek />
         <PhoneApp />
+        <Came />
         {process.env.VERCEL && <SiteAnalytics />}
       </body>
     </html>

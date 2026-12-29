@@ -16,6 +16,7 @@ import { PRICE_RULES } from "@/lib/price-rules";
 import { DELIVERY_RULES } from "@/lib/volume-view";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { SCANS, findScan, type Scan, type ScanGroup } from "@/lib/scans";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +25,11 @@ type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const scan = findScan((await params).id);
   if (!scan) return { title: "Scan not found", robots: { index: false } };
-  return {
+  return preview({
     title: `${scan.name}: NSE Stock Scan`,
     description: `${scan.finds} Rule: ${scan.rule}`,
     alternates: { canonical: `/scans/${scan.id}` },
-  };
+  });
 }
 
 const DELIVERY = ["sp", "dk", "dl", "vol", "p", "d", "r1m", "r3m", "mc"] as const;

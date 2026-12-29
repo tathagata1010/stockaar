@@ -15,6 +15,7 @@ import { Ideas } from "@/components/you/Ideas";
 import { Like } from "@/components/you/Like";
 import { Look } from "@/components/you/Look";
 import { SinceYouLooked } from "@/components/you/Since";
+import { forgetLearnt } from "@/components/learner/store";
 import { change, forgetYou } from "@/components/you/store";
 import { useTaste, type Taste } from "@/components/you/useTaste";
 import { asSeeds } from "@/lib/dots";
@@ -95,7 +96,7 @@ function Known({ me, f }: { me: Taste; f: Facts }) {
       </div>
       <Ideas f={f} you={you} taste={taste} className="mt-8" />
       <p className="mt-6 text-xs leading-relaxed t-muted">
-        All of this is worked out on this device, from what you opened here. None of it is sent to us. <button type="button" className="underline underline-offset-2 hover:text-fg" onClick={() => { if (window.confirm("Clear what this page has learnt, and the tools you used? Your portfolio and watchlist stay.")) { forgetYou(); forgetUsage(); } }}>Clear it and start again</button>
+        All of this is worked out on this device, from what you opened here. None of it is sent to us. <button type="button" className="underline underline-offset-2 hover:text-fg" onClick={() => { if (window.confirm("Clear what this page has learnt, and the tools you used? Your portfolio and watchlist stay.")) { forgetYou(); forgetUsage(); forgetLearnt(); } }}>Clear it and start again</button>
       </p>
     </>
   );

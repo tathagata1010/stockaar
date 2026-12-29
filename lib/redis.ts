@@ -30,6 +30,10 @@ const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 // -----------------------------------------------------------------------------
 
 const LRU_MAX = 5000;
+// Counting entries alone let 700 company pages read in a row (a search engine does that) fill 2 GB and stop the server.
+const LRU_MAX_BYTES = 150_000_000;
+// Request counters and other scraps are not worth dropping to make room, and dropping a counter would lift a daily limit.
+const SCRAP_BYTES = 200;
 const LRU_STALE_GRACE_MS = 5 * 60_000; // serve stale-on-fail up to 5 min past TTL
 // Default read-cache TTL when the underlying Upstash TTL is unknown at set time.
 // Values in Upstash typically live for minutes/hours (quotes ≥60s, movers 5m,
@@ -39,11 +43,26 @@ const LRU_STALE_GRACE_MS = 5 * 60_000; // serve stale-on-fail up to 5 min past T
 // actual Upstash TTLs.
 const LRU_READ_CACHE_SEC = 300;
 
-type LruEntry = { value: unknown; expiresAt: number };
+type LruEntry = { value: unknown; expiresAt: number; bytes: number };
 // On globalThis because Next can load this module once per route bundle; separate
 // maps would make every page rebuild the same data.
-const shared = globalThis as typeof globalThis & { __stockaarLru?: Map<string, LruEntry> };
+const shared = globalThis as typeof globalThis & { __stockaarLru?: Map<string, LruEntry>; __stockaarLruSize?: { bytes: number } };
 const lru = (shared.__stockaarLru ??= new Map<string, LruEntry>());
+const held = (shared.__stockaarLruSize ??= { bytes: 0 });
+
+/** Roughly what a value takes in memory, from a few samples of each list, so a long price history costs microseconds to weigh. */
+export function weigh(v: unknown, depth = 0): number {
+  if (typeof v === "string") return 24 + v.length;
+  if (typeof v !== "object" || v === null) return 8;
+  const items = Array.isArray(v) ? v : Object.values(v), n = items.length;
+  if (!n || depth > 7) return 32;
+  const step = Math.max(1, Math.floor(n / 16));
+  let sum = 0, seen = 0;
+  for (let i = 0; i < n; i += step) { sum += weigh(items[i], depth + 1); seen++; }
+  return Math.round(32 + (sum / seen + (Array.isArray(v) ? 0 : 16)) * n);
+}
+/** For tests: what the memory holds now. */
+export const lruHeld = () => ({ entries: lru.size, bytes: held.bytes });
 
 function lruGet(key: string, allowStale = false): { hit: boolean; value: unknown; stale: boolean } {
   const entry = lru.get(key);
@@ -58,7 +77,7 @@ function lruGet(key: string, allowStale = false): { hit: boolean; value: unknown
   if (allowStale && now - entry.expiresAt <= LRU_STALE_GRACE_MS) {
     return { hit: true, value: entry.value, stale: true };
   }
-  lru.delete(key);
+  lruDel(key);
   return { hit: false, value: null, stale: false };
 }
 
@@ -73,15 +92,25 @@ function lruSet(key: string, value: unknown, ttlSec: number) {
     const drop = Math.max(1, Math.floor(LRU_MAX * 0.05));
     let i = 0;
     for (const k of lru.keys()) {
-      lru.delete(k);
+      lruDel(k);
       if (++i >= drop) break;
     }
   }
-  lru.set(key, { value, expiresAt: Date.now() + ttlSec * 1000 });
+  lruDel(key);
+  const bytes = weigh(value);
+  lru.set(key, { value, expiresAt: Date.now() + ttlSec * 1000, bytes });
+  held.bytes += bytes;
+  // The least recently used go first, down to a tenth below the limit so this does not run on every write.
+  if (held.bytes > LRU_MAX_BYTES) for (const [k, e] of lru) {
+    if (k === key || e.bytes < SCRAP_BYTES) continue;
+    lruDel(k);
+    if (held.bytes <= LRU_MAX_BYTES * 0.9) break;
+  }
 }
 
 function lruDel(key: string) {
-  lru.delete(key);
+  const was = lru.get(key);
+  if (was) { held.bytes -= was.bytes; lru.delete(key); }
 }
 
 // -----------------------------------------------------------------------------

@@ -14,11 +14,12 @@ import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
 import { LiveGuidancePing } from "@/components/guidance/LiveGuidancePing";
 import { FileText, TrendingUp, TrendingDown, Minus, Shuffle, ExternalLink, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 120;
 
-export const metadata = {
+export const metadata = preview({
   title: "Management Guidance Tracker: What Indian Companies Expect",
   description:
     "What Indian companies told investors to expect, quoted word for word from their call transcripts and presentations. See whose management is upbeat and whose is cautious.",
@@ -30,7 +31,7 @@ export const metadata = {
     "BSE earnings call transcript",
     "stock guidance India",
   ],
-};
+});
 
 type Direction = "up" | "down" | "flat" | "mixed";
 const ALL_DIRECTIONS: Direction[] = ["up", "down", "flat", "mixed"];

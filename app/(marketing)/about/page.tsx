@@ -6,14 +6,15 @@ import { getConcalls } from "@/lib/concalls";
 import { APP_NAME, PLANS } from "@/lib/constants";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { SCANS } from "@/lib/scans";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata = {
+export const metadata = preview({
   title: { absolute: `About ${APP_NAME}` },
   description: `${APP_NAME} is a research tool for people who invest their own money in Indian stocks. Plain words, fixed rules, and a source for every figure.`,
   alternates: { canonical: "/about" },
-};
+});
 
 const POINTS = [
   { icon: BookOpen, tint: "var(--t-sky)", title: "What it is for", text: "Answering what you would ask before buying a share: what the company earns, what it owes, what management promised, who owns it, and what today's price already assumes." },

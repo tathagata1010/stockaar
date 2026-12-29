@@ -1,14 +1,14 @@
 import { FileText, History, ListChecks, Search, type LucideIcon } from "lucide-react";
 import { CopyText } from "@/components/CopyText";
 import { Panel } from "@/components/ui/Panel";
-import { siteUrl } from "@/lib/seo";
+import { siteUrl, preview } from "@/lib/seo";
 import { APP_NAME } from "@/lib/constants";
 
-export const metadata = {
+export const metadata = preview({
   title: `Use ${APP_NAME} Inside Claude and ChatGPT (Free MCP Server)`,
   description: `Connect the NSE stock scans, checks and screener of ${APP_NAME} to Claude, ChatGPT and other AI assistants with one address. Free, read-only, no account.`,
   alternates: { canonical: "/connect" },
-};
+});
 
 const ASK = [
   `Which scans does ITC pass on ${APP_NAME}, and what are the rules?`,

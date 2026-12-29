@@ -3,20 +3,16 @@ import { Check } from "lucide-react";
 import { APP_NAME, PLANS } from "@/lib/constants";
 import { SCANS } from "@/lib/scans";
 import { FILTERS } from "@/lib/screen";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata = {
+export const metadata = preview({
   title: "Pricing: Free Now, Pro Later",
   description: `Everything on ${APP_NAME} is free today, and market pages need no login. A Pro plan at ₹299 a month is planned for people who need more alerts and a longer watchlist.`,
   alternates: { canonical: "/pricing" },
-  openGraph: {
-    title: `${APP_NAME} pricing`,
-    description: "Everything is free today. Pro is planned at ₹299 a month.",
-    url: "/pricing",
-  },
   keywords: ["stock screener India price", "best stock app India", "NSE app subscription", "Indian stock app pricing"],
-};
+});
 
 const FREE_FEATURES = [
   `${SCANS.length} scans, with rules and track records`,

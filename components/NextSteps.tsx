@@ -9,12 +9,16 @@ import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowRight, BookOpen, Check, Eye, Scale, Search, type LucideIcon } from "lucide-react";
 import { LOOKS } from "@/components/desk/looks";
 import { useDesk } from "@/components/desk/useDesk";
+import { learn, readLearnt } from "@/components/learner/store";
+import { MENU } from "@/components/nav-items";
 import { StockLogo } from "@/components/StockLogo";
 import { readRecent, type Recent } from "@/components/stock/SinceLastVisit";
 import { Faces } from "@/components/ui/Visuals";
 import { readYou } from "@/components/you/store";
 import type { DeskRow } from "@/lib/desk";
 import { DEEPER, FEATURES, NEXT, PATH, stageOf, type FeatureId, type PageId, type StageId } from "@/lib/journeys";
+import { COUNTS, note, type Learnt } from "@/lib/learner";
+import { stepsFor } from "@/lib/steps";
 import { deeperSoFar, favourites, opened, readUsage, triedSoFar, wentDeeper } from "@/lib/usage";
 import { nextStop } from "@/lib/you-made";
 import { cn } from "@/lib/utils";
@@ -24,6 +28,10 @@ export type StepCard = { tool: FeatureId; why: string; title?: string; href?: st
 
 const STAGE: Record<StageId, LucideIcon> = { market: Activity, find: Search, read: BookOpen, weigh: Scale, keep: Eye };
 const hrefOf = (id: FeatureId) => FEATURES.find((f) => f.id === id)!.href;
+/** What a tool is for, as the menu says it. */
+const aboutOf = (id: FeatureId) => MENU.flatMap((g) => g.items).find((i) => i.href === hrefOf(id))?.desc ?? "A tool you use often";
+/** Tools that can stand in for one that is always passed over: not those that need a login or a company. */
+const SPARE = FEATURES.map((f) => f.id).filter((id) => !["stock", "watchlist", "alerts", "you", "today"].includes(id));
 
 /** The tools that take one company with them. */
 const TAKE: { label: string; at: string; href: (s: string) => string }[] = [
@@ -39,23 +47,34 @@ const TAKE: { label: string; at: string; href: (s: string) => string }[] = [
 export function NextSteps({ page, company, cards, title = "Where to go next", className }: { page: PageId; /** The company this page is about. */ company?: Recent | null; /** Cards made for this page, in place of the usual three. */ cards?: StepCard[]; title?: string; className?: string }) {
   const path = usePathname() ?? "/", box = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
-  const [me, setMe] = useState<{ tried: FeatureId[]; deeper: string[]; settled: boolean; round: FeatureId | null } | null>(null);
+  const [me, setMe] = useState<{ tried: FeatureId[]; deeper: string[]; settled: boolean; round: FeatureId | null; learnt: Learnt; at: number } | null>(null);
   const desk = useDesk(false, near && !cards), tool = FEATURES.find((f) => f.id === page)?.id;
 
-  useEffect(() => { setMe({ tried: opened(path), deeper: deeperSoFar(), settled: !!tool && favourites(readUsage()).includes(tool), round: nextStop(readYou().path, tool, Date.now()) }); }, [path, tool]);
+  useEffect(() => { setMe({ tried: opened(path), deeper: deeperSoFar(), settled: !!tool && favourites(readUsage()).includes(tool), round: nextStop(readYou().path, tool, Date.now()), learnt: readLearnt(), at: Date.now() }); }, [path, tool]);
   useEffect(() => {
     const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); obs.disconnect(); } }, { rootMargin: "500px" });
     if (box.current) obs.observe(box.current);
     return () => obs.disconnect();
   }, []);
 
-  const usual: StepCard[] = NEXT[page].map((s) => ({ tool: s.to, why: s.why })), round = me?.round;
-  // Someone with a round of their own is handed its next stop first.
-  const steps: StepCard[] = cards ?? (round ? [{ tool: round, why: usual.find((s) => s.tool === round)?.why ?? "You usually open this one too, and have not yet today", mark: "Next on your round" }, ...usual.filter((s) => s.tool !== round)].slice(0, usual.length) : usual);
+  // The usual three, giving way to where this person really goes (lib/steps.ts).
+  const steps: StepCard[] = cards ?? stepsFor(NEXT[page], { here: tool, round: me?.round, learnt: me?.learnt ?? null, now: me?.at ?? 0, all: SPARE, why: aboutOf }).map((s) => ({ tool: s.to, why: s.why, mark: s.mark }));
+  // Cards that were in view and left alone count a little against themselves, so one nobody takes makes way in time.
+  const list = useRef<HTMLUListElement>(null), names = steps.map((s) => s.tool).join();
+  useEffect(() => {
+    let since = 0, seen = 0, took = "";
+    const el = list.current, look = new IntersectionObserver(([e]) => { if (e.isIntersecting) since = Date.now(); else if (since) { seen += Date.now() - since; since = 0; } }, { threshold: 0.6 });
+    const click = (e: Event) => { took = (e.target as Element).closest<HTMLElement>("[data-tool]")?.dataset.tool ?? took; };
+    if (el) { look.observe(el); el.addEventListener("click", click); }
+    return () => {
+      look.disconnect(); el?.removeEventListener("click", click);
+      if (seen + (since ? Date.now() - since : 0) > 1500) learn((l) => names.split(",").filter((t) => t && t !== took).reduce((all, t) => note(all, t as FeatureId, COUNTS.passedBy, Date.now()), l));
+    };
+  }, [names]);
   return (
     <nav ref={box} aria-label={title} className={cn("mt-8", className)}>
       <h2 className="t-h2">{title}</h2>
-      <ul className={cn("swipe mt-3 grid gap-3 sm:grid-cols-3", steps.length > 3 && "sm:grid-cols-2 lg:grid-cols-3")}>
+      <ul ref={list} className={cn("swipe mt-3 grid gap-3 sm:grid-cols-3", steps.length > 3 && "sm:grid-cols-2 lg:grid-cols-3")}>
         {steps.map((s, i) => <Card key={s.tool + i} step={s} i={i} live={cards ? null : desk?.[s.tool]} fresh={!!me && !me.tried.includes(s.tool)} />)}
       </ul>
       {me?.settled && tool && (
@@ -72,7 +91,7 @@ export function NextSteps({ page, company, cards, title = "Where to go next", cl
 function Card({ step, i, live, fresh }: { step: StepCard; i: number; live?: { says: string; rows: DeskRow[] } | null; fresh: boolean }) {
   const look = LOOKS[step.tool], says = step.says ?? live?.says, art = step.art ?? (live && <Glimpse rows={live.rows} />);
   return (
-    <li className="tile-in" style={{ ["--i" as string]: i * 1.5 }}>
+    <li data-tool={step.tool} className="tile-in" style={{ ["--i" as string]: i * 1.5 }}>
       <Link href={step.href ?? hrefOf(step.tool)} style={{ ["--tint" as string]: `var(${look.tint})` }} className="card group flex h-full flex-col p-4">
         <span className="flex items-center gap-3">
           <span aria-hidden className="icon-tile"><look.icon className="h-5 w-5" /></span>

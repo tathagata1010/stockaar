@@ -39,6 +39,8 @@ const nextConfig = {
       { source: "/api/stocks/search", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }] },
       { source: "/api/stocks/:symbol/history", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       { source: "/api/stocks/:symbol/corporate-actions", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
+      { source: "/api/today", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=1800, stale-while-revalidate=21600" }] },
+      { source: "/api/funds/:path*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       { source: "/api/indices/:slug*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=60, stale-while-revalidate=300" }] },
     ];
   },

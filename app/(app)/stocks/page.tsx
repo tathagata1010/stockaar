@@ -3,12 +3,13 @@ import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
 import { Tabbed } from "@/components/ui/Tabbed";
 import { NSE_SYMBOLS, type SymbolEntry } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = preview({
   title: "All NSE Stocks A to Z",
   description: `Browse ${NSE_SYMBOLS.length} NSE-listed companies from A to Z and open any share price, chart and fundamentals page.`,
   alternates: { canonical: "/stocks" },
-};
+});
 
 const GROUPS = (() => {
   const map = new Map<string, SymbolEntry[]>();

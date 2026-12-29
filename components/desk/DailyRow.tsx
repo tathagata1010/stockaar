@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Sparkles, X, type LucideIcon } from "lucide-react";
 import { DeskRows } from "@/components/desk/DeskRows";
 import { LOOKS } from "@/components/desk/looks";
 import { lastDesk, today, useDesk } from "@/components/desk/useDesk";
+import { useLearntOnce } from "@/components/learner/store";
 import type { DeskCard } from "@/lib/desk";
 import { sinceLast } from "@/lib/desk-since";
 import { useSwipe } from "@/lib/hooks/useSwipe";
 import { FEATURES, type FeatureId } from "@/lib/journeys";
+import { ordered } from "@/lib/learner";
 import { cn } from "@/lib/utils";
 
 const SEEN = "stockaar:daily:v1";
@@ -20,6 +22,9 @@ const ORDER: { id: FeatureId; name: string }[] = [
 const NEW: DeskCard = {
   says: "What we added lately.",
   rows: [
+    { label: "Today's cards", note: "Eight quick guesses that learn what you like", href: "/today" },
+    { label: "Every mutual fund", note: "What a SIP in it really made, and what it charges", href: "/funds" },
+    { label: "Calculators for every money question", note: "SIP, EMI, income tax, PPF, retirement and more", href: "/calculators" },
     { label: "Made for you", note: "What the companies you open share, and others like them", href: "/you" },
     { label: "Your portfolio", note: "Your real return against the Nifty, from your broker's file", href: "/tools/portfolio" },
     { label: "Famous investors' rules", note: "Buffett, Graham, Lynch and O'Neil, on today's figures", href: "/scans#g-Investors" },
@@ -27,7 +32,6 @@ const NEW: DeskCard = {
     { label: "Guess the company", note: "One a day, hidden behind its own figures", href: "/play" },
     { label: "Who is buying", note: "Foreign funds against everyone else, over a year", href: "/flows" },
     { label: "2026 in one minute", note: "A hundred dots tell the market's year", href: "/2026" },
-    { label: "Every company in under a minute", note: "A hundred dots tell its year. Tap the ring on any stock page", href: "/watch" },
   ],
 };
 
@@ -38,14 +42,16 @@ export function DailyRow({ regulars = false, className }: { /** Beside the pictu
   const desk = useDesk(regulars);
   const [seen, setSeen] = useState<string[]>([]);
   const [at, setAt] = useState<number | null>(null);
-  const box = useRef<HTMLDialogElement>(null);
+  const box = useRef<HTMLDialogElement>(null), learnt = useLearntOnce();
+  // Those this person reads at this time of day come first.
+  const order = useMemo(() => { const ids = learnt ? ordered(ORDER.map((o) => o.id), learnt, Date.now(), "row") : ORDER.map((o) => o.id); return ids.map((id) => ORDER.find((o) => o.id === id)!); }, [learnt]);
 
   useEffect(() => {
     try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "null"); if (s?.day === today() && Array.isArray(s.ids)) setSeen(s.ids); } catch { /* nothing kept */ }
   }, []);
 
   const stories: Story[] = desk ? [
-    ...ORDER.filter((o) => desk[o.id]?.rows.length).map((o) => ({ ...o, icon: LOOKS[o.id].icon, tint: LOOKS[o.id].tint, href: FEATURES.find((f) => f.id === o.id)!.href, open: LOOKS[o.id].name.toLowerCase(), card: { ...desk[o.id]!, rows: sinceLast(o.id, desk[o.id]!.rows, lastDesk()) } })),
+    ...order.filter((o) => desk[o.id]?.rows.length).map((o) => ({ ...o, icon: LOOKS[o.id].icon, tint: LOOKS[o.id].tint, href: FEATURES.find((f) => f.id === o.id)!.href, open: LOOKS[o.id].name.toLowerCase(), card: { ...desk[o.id]!, rows: sinceLast(o.id, desk[o.id]!.rows, lastDesk()) } })),
     { id: "new", name: "What's new", icon: Sparkles, tint: "--t-plum", card: NEW },
   ] : [];
 
@@ -65,7 +71,7 @@ export function DailyRow({ regulars = false, className }: { /** Beside the pictu
   if (desk === null) return null;
   return (
     <section aria-label="Today in short" className={className}>
-      <ul className={cn("-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0", regulars && "lg:grid lg:max-w-lg lg:grid-cols-5 lg:gap-y-4 lg:[&>li]:justify-self-center")}>
+      <ul className={cn("-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0", regulars && "lg:grid lg:max-w-xl lg:grid-cols-7 lg:gap-x-0 lg:gap-y-4 lg:[&>li]:justify-self-center")}>
         {desk === undefined ? Array.from({ length: 10 }, (_, i) => <li key={i} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5"><span className="h-[60px] w-[60px] rounded-full shimmer" /><span className="h-4 w-12 rounded shimmer" /></li>)
           : stories.map((s, i) => (
             <li key={s.id} className="shrink-0">

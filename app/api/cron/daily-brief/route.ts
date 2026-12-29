@@ -5,7 +5,7 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getAllIndices } from "@/lib/market";
 import { getTopMovers } from "@/lib/movers";
 import { sendEmail } from "@/lib/email";
-import { buildBriefHtml } from "@/lib/newsletter";
+import { briefSubject, buildBriefHtml, todaysBrief } from "@/lib/newsletter";
 import { isJob } from "@/lib/auth/job-key";
 
 export const dynamic = "force-dynamic";
@@ -49,10 +49,8 @@ export async function GET(req: Request) {
   }
 
   const site = siteUrl();
-  const dateStr = new Date().toLocaleDateString("en-IN", {
-    weekday: "long", day: "numeric", month: "short", year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  const dateStr = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const brief = await todaysBrief();
 
   let sent = 0;
   let failed = 0;
@@ -64,6 +62,7 @@ export async function GET(req: Request) {
     await Promise.all(
       batch.map(async (r) => {
         const html = buildBriefHtml({
+          brief,
           dateStr,
           indices: indices.map((idx) => ({ name: idx.name, price: idx.lastPrice, changePct: idx.changePct })),
           gainers: movers.gainers,
@@ -73,7 +72,7 @@ export async function GET(req: Request) {
         });
         const res = await sendEmail({
           to: r.email,
-          subject: `Market brief · ${dateStr}`,
+          subject: briefSubject(brief),
           html,
         });
         if (res.ok) {

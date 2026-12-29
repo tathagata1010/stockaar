@@ -69,16 +69,15 @@ export async function POST(req: Request) {
   const unsubUrl = `${site}/api/newsletter/unsubscribe?t=${token}`;
   sendEmail({
     to: email,
-    subject: "You're in — the daily brief lands tomorrow at 9 AM IST",
-    html: `<!doctype html><html><body style="font-family:Inter,system-ui,sans-serif;background:#f6f8fc;margin:0;padding:24px;color:#0e1525">
-  <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:28px">
-    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase">${APP_NAME} · daily brief</div>
-    <h1 style="margin:8px 0 16px;font-size:24px">Welcome aboard 👋</h1>
-    <p style="margin:0 0 14px;line-height:1.55;color:#3a4357">Every weekday at <b>9:00 AM IST</b> you'll get a 3-minute read on what moved overnight, why it moved, and what to watch today. Zero CFA jargon.</p>
-    <p style="margin:0 0 22px;line-height:1.55;color:#3a4357">No spam. One email a day. Unsubscribe in one click whenever.</p>
-    <a href="${site}/dashboard" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">Open dashboard</a>
-    <p style="margin-top:24px;font-size:11px;color:#5a6478;line-height:1.5">For informational purposes only. Not investment advice.<br/>
-    Don't want these? <a href="${unsubUrl}" style="color:#5a6478">Unsubscribe</a>.</p>
+    subject: "You are on the list",
+    html: `<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:#f9f8f5;color:#12161e;font-family:'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,sans-serif">
+  <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e3dc;padding:24px">
+    <div style="font-size:19px;font-weight:600">bazaard<span style="color:#e08c00">&#9679;</span>ts</div>
+    <p style="margin:16px 0 0;font-size:17px;line-height:1.5">Each weekday morning you will get one thing worth knowing about the Indian market, with a picture, in under a minute.</p>
+    <p style="margin:12px 0 18px;font-size:15px;line-height:1.5;color:#4c5464">Until then, here is today's.</p>
+    <a href="${site}/dashboard?via=newsletter" style="display:inline-block;background:#1a2742;color:#fff;text-decoration:none;padding:11px 18px;border-radius:8px;font-size:15px;font-weight:600">See the market today</a>
+    <p style="margin:24px 0 0;font-size:12px;color:#4c5464;line-height:1.6">For informational purposes only. Not investment advice.<br>
+    One email each weekday. <a href="${unsubUrl}" style="color:#4c5464">Unsubscribe in one click</a>.</p>
   </div>
 </body></html>`,
   }).catch(() => {});

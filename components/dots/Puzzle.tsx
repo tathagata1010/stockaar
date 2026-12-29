@@ -79,7 +79,7 @@ export function Puzzle({ web, first, onExplore }: { web: Web; first?: string; on
             <>
               <h2 className="t-h3">{done === "won" ? (path.length <= pair.best && !now.hints ? "A perfect one" : "Well connected") : "Another one comes tomorrow"}</h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                <ShareText text={dotsShare(web, no, pair, now, `${typeof window === "undefined" ? "" : window.location.origin}/dots`)} />
+                <ShareText of="/dots" text={dotsShare(web, no, pair, now)} />
                 {done === "won" && path.length > pair.best && <button type="button" aria-pressed={best} onClick={() => setBest((b) => !b)} className="btn-ghost !min-h-11">{best ? "Show my way" : "Show the shortest"}</button>}
                 <button type="button" onClick={() => onExplore(web.s[pair.to])} className="btn-ghost !min-h-11">Look around from {B}<ArrowRight className="h-4 w-4" /></button>
               </div>

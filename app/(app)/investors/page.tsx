@@ -9,13 +9,14 @@ import { Faces } from "@/components/ui/Visuals";
 import { biggestMoves, getInvestors, mayBeListed, promoterMoves, type Investor, type PromoterMove, type StakeMove } from "@/lib/investors";
 import { findOwners, KIND_WORDS } from "@/lib/owners";
 import { formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = preview({
   title: "Big Investors: Who Owns Which NSE Stocks",
   description: "Search any large shareholder by name and see every NSE company where they hold 1% or more, what it is worth, and what they bought or sold last quarter. Free, from official filings.",
   alternates: { canonical: "/investors" },
-};
+});
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

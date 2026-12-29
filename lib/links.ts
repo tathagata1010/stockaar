@@ -126,11 +126,11 @@ export function dotsRun(all: Games, today: string): number {
   }
 }
 /** The lines someone sends to a friend. The two ends are the question, so nothing is given away. */
-export function dotsShare(web: Web, no: number, pair: Pair, g: Game, url: string): string {
+export function dotsShare(web: Web, no: number, pair: Pair, g: Game): string {
   const ends = `${plain(web.n[pair.from])} to ${plain(web.n[pair.to])}`;
   const line = g.done === "won" ? `🟠${"⚪".repeat(Math.max(0, g.path.length - 1))}🟠` : "🟠⚪⚪❔";
   const did = g.done === "won" ? `${g.path.length} ${g.path.length === 1 ? "link" : "links"}${g.path.length <= pair.best ? ", the fewest possible" : `, best is ${pair.best}`}${g.hints ? `, ${g.hints} ${g.hints === 1 ? "hint" : "hints"}` : ""}` : "not this time";
-  return `Connect the dots, no. ${no}\n${ends}: ${did}\n${line}\n${url}`;
+  return `Connect the dots, no. ${no}\n${ends}: ${did}\n${line}`;
 }
 
 /* ---------- Where everything stands ---------- */

@@ -11,12 +11,23 @@ import { StockTable } from "@/components/StockTable";
 import { PageFooter } from "@/components/PageFooter";
 import { Delta } from "@/components/ui/StockCells";
 import { formatCompactINR } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
 export async function generateStaticParams() {
   return ALL_SECTORS.map((s) => ({ sector: s }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ sector: string }> }) {
+  const sector = decodeURIComponent((await params).sector) as Sector, n = NSE_SYMBOLS.filter((s) => s.sector === sector).length;
+  if (!ALL_SECTORS.includes(sector)) return { title: "Sector not found", robots: { index: false } };
+  return preview({
+    title: `${sector === "Other" ? "Other" : sector} Stocks on NSE: All ${n} Compared`,
+    description: `Every ${sector} company we follow on NSE, with price, returns, P/E, growth and strength side by side, and how the sector did in the latest session. Free, no login.`,
+    alternates: { canonical: `/sectors/${encodeURIComponent(sector)}` },
+  });
 }
 
 export default async function SectorDetailPage(

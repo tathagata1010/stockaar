@@ -42,7 +42,7 @@ export function useFitting(symbols: string[]): Set<string> {
 /** On the home page: three companies like theirs. Until those are known, the tool they use most. */
 export function ForYou({ className }: { className?: string }) {
   const me = useTaste(), f = me?.f, list = useMemo(() => (me && f ? matchesOf(f, me.leans, me.taste, knownTo(me.you, me.held)).slice(0, 3) : []), [me, f]);
-  if (me && (me.count < NEEDED || f === null)) return <MyTool className={className} />;
+  if (me && (me.count < NEEDED || f === null)) return <MyTool className={cn("max-sm:hidden", className)} />;
   if (!me || !f || !list.length) return <div className={cn("for-known h-[122px] max-w-xl rounded-lg shimmer", className)} />;
   const mine = Math.min(40, Math.max(6, Math.round(me.count * 1.4)));
   return (

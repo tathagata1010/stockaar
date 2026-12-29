@@ -9,14 +9,15 @@ import { bandOf, MARKET, MOOD_BANDS } from "@/lib/index-days";
 import { getIndexFile } from "@/lib/market-days";
 import { dateOf, monthOf, moodView } from "@/lib/market-view";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Market Mood Today: Fear and Greed Index for Indian Stocks",
   description: "Is the Indian stock market fearful or greedy today? Five measures from NSE data, each shown and explained, with what the Nifty 500 did after every past reading. Free, no login.",
   alternates: { canonical: "/mood" },
-};
+});
 
 export default async function MoodPage() {
   const file = await getIndexFile();
