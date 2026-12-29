@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { Disclaimer } from "@/components/Disclaimer";
 import { NextSteps, type StepCard } from "@/components/NextSteps";
+import { SendRow } from "@/components/share/SendRow";
 import { CALC_GROUPS, CALCS, hrefOf } from "@/lib/calc";
 import type { Calc, GroupId } from "@/lib/calc/types";
 import { featureOf } from "@/lib/journeys";
@@ -29,7 +30,8 @@ export function CalcPage({ calc }: { calc: Calc }) {
         <p className="mt-1 t-mid">{calc.asks}</p>
       </div>
       <Set id={calc.id} how={<div className="card divide-y divide-hairline px-4 sm:px-5">{calc.how.map((h) => <section key={h.q} className="max-w-3xl py-4"><h2 className="t-h3">{h.q}</h2><p className="mt-1 text-sm leading-relaxed t-mid">{h.a}</p></section>)}{calc.read && <p className="py-3 text-sm"><Link href={calc.read.href} className="inline-flex min-h-10 items-center font-medium underline underline-offset-4">{calc.read.label}</Link></p>}</div>} />
-      <Disclaimer className="mt-6" />
+      <SendRow title={`${calc.name}: ${calc.asks}`} />
+      <Disclaimer className="mt-4" />
       <NextSteps page="calculator" cards={cards} className="mt-6" />
       <nav aria-label={`More in ${group.name}`} className="mt-4">
         <p className="text-sm font-medium">More in {group.name.toLowerCase()}</p>

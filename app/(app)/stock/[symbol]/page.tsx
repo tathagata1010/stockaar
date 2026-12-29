@@ -57,6 +57,7 @@ import { AnnouncementList } from "@/components/AnnouncementList";
 import { KINDS, getAnnouncements } from "@/lib/announcements";
 import { HeroMetrics } from "@/components/stock/HeroMetrics";
 import { ShareButton } from "@/components/stock/ShareButton";
+import { SendRow } from "@/components/share/SendRow";
 import { QuickActions } from "@/components/stock/QuickActions";
 import { YouHold } from "@/components/holdings/YouHold";
 import { Warned } from "@/components/stock/Warned";
@@ -325,7 +326,8 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         </StickySection>
       </StickyScrollLayout>
 
-      <div className="mt-8">
+      <SendRow title={`${meta.name} (${symbol}): price, results and owners in plain words.`} />
+      <div className="mt-4">
         <Disclaimer variant="bold" />
       </div>
       <Suspense fallback={<NextSteps page="stock" title={`Where else ${meta.name.length > 22 ? symbol : meta.name} turns up`} company={{ symbol, name: meta.name }} />}>

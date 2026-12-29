@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllArticles, getArticle } from "@/lib/learn";
 import { Disclaimer } from "@/components/Disclaimer";
+import { SendRow } from "@/components/share/SendRow";
 import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
 
@@ -91,7 +92,8 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
         dangerouslySetInnerHTML={{ __html: article.html }}
       />
 
-      <Disclaimer className="mt-8" />
+      <SendRow title={article.title} />
+      <Disclaimer className="mt-4" />
 
       {/* Inline scoped typography for the rendered markdown */}
       <style>{`
