@@ -91,6 +91,17 @@ async function settle(page: Page) {
   await page.waitForTimeout(600);
 }
 
+/** Company logos can arrive after the page: without them the picture shows two letters in their place. Waits for those on the screen, up to 12 seconds. */
+async function picturesIn(page: Page): Promise<number> {
+  let late = 0;
+  for (let i = 0; i < 30; i++) {
+    late = await page.evaluate((tallest) => [...document.images].filter((x) => { const r = x.getBoundingClientRect(); return !x.complete && r.width > 2 && r.left < innerWidth && r.right > 0 && r.top + scrollY < tallest; }).length, TALLEST);
+    if (!late) break;
+    await page.waitForTimeout(400);
+  }
+  return late;
+}
+
 /** The bar at the bottom of the screen would land in the middle of a tall picture. */
 const hideFloating = (page: Page) => page.evaluate(() => {
   for (const el of document.querySelectorAll<HTMLElement>("body *")) {
@@ -144,6 +155,8 @@ export async function photograph(steps: Step[], opts: { baseUrl: string; browser
       } else {
         await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
         await hideFloating(page);
+        const late = await picturesIn(page);
+        if (late) out.missing.push(`${step.as}: ${late} pictures that did not load in time`);
         await page.waitForTimeout(500);
         const height = step.screen ? PHONE.height : Math.min(TALLEST, await page.evaluate(() => document.documentElement.scrollHeight));
         const image = jpeg(await page.screenshot({ type: "jpeg", quality: 84, fullPage: !step.screen, clip: { x: 0, y: 0, width: PHONE.width, height } }));

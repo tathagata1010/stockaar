@@ -137,7 +137,7 @@ export const OFFERINGS: Offering[] = [
       { do: "take", as: "status", screen: true },
     ],
     film: () => [
-      { say: "Your market group deserves better than *blurry screenshots!*", show: "wall", items: ["Forwarded many times", "Blurry chart", "Which date is this?", "Good morning, all", "Cropped table", "Is this today's?", "IMG_2026.jpg", "Screenshot of a screenshot", "Who made this?", "Last week's numbers", "Pinch to zoom", "Read more..."], into: "One clean picture." },
+      { say: "Your market group deserves better than *blurry screenshots!*", show: "wall", items: ["Forwarded many times", "Blurry chart", "Which date is this?", "Good morning, all", "Cropped table", "Is this today's?", "IMG_2026.jpg", "Screenshot again", "Who made this?", "Last week's numbers", "Pinch to zoom", "Read more..."], into: "One clean picture." },
       { say: "Here are *today's*, drawn from the *latest prices*.", show: "cards", take: "page", marks: ["one", "two"], reveal: true },
       { say: "Tap share, and send it on *WhatsApp*.", show: "phone", take: "page", from: { mark: "share", zoom: 1.25 }, tap: { mark: "share", at: 0.35 }, then: { take: "sheet", view: { y: 430, zoom: 1.02 } } },
       { say: "There is a *tall one* for your status, too.", show: "phone", take: "sheet", from: { mark: "status", zoom: 1.15 }, tap: { mark: "status", at: 0.4 }, then: { take: "status", view: { y: 430, zoom: 1.02 } } },
@@ -392,10 +392,10 @@ export const OFFERINGS: Offering[] = [
     ],
     film: () => [
       { say: "What if *a hundred dots* could tell you about a company?", show: "title", sign: "?" },
-      { say: "Pick one, and *press play*.", show: "phone", take: "list", from: { y: 430, zoom: 1.02 }, moves: [{ at: 0.2, to: { mark: "play", zoom: 1.25 } }], tap: { mark: "play", at: 0.55 }, then: { take: "one", view: { y: 300, zoom: 1 } } },
-      { say: "Its *biggest day*. What it *earns*. What it *owes*.", show: "phone", take: "two", from: { y: 300, zoom: 1 }, moves: [{ at: 0.5, to: { y: 420, zoom: 1.04 } }] },
+      { say: "Pick one, and *press play*.", show: "phone", take: "list", from: { y: 430, zoom: 1.02 }, moves: [{ at: 0.2, to: { mark: "play", zoom: 1.25 } }], tap: { mark: "play", at: 0.55 }, then: { take: "one", view: { y: 0, zoom: 1 } } },
+      { say: "You see *what stands out*, drawn in *moving dots*.", show: "phone", take: "two", from: { y: 0, zoom: 1 }, moves: [{ at: 0.55, to: { y: 420, zoom: 1.04 } }] },
       { say: "*Twelve* a day, each in under a minute.", show: "count", value: 12, under: "companies, picked by fixed rules", of: 12, reveal: true },
-      { say: "Watch it quietly, or let it *read to you*.", show: "phone", take: "list", from: { mark: "voice", zoom: 1.2 }, tap: { mark: "voice", at: 0.5 }, then: { take: "three", view: { y: 300, zoom: 1 } } },
+      { say: "Watch it quietly, or let it *read to you*.", show: "phone", take: "list", from: { mark: "voice", zoom: 1.2 }, tap: { mark: "voice", at: 0.5 }, then: { take: "three", view: { y: 0, zoom: 1 } } },
       { say: "Meet a company *before your chai cools*. Free!", show: "end", path: "/watch" },
     ],
   },
