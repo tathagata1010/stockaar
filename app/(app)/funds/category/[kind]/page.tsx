@@ -36,7 +36,7 @@ export default async function KindPage({ params }: Props) {
         <StatTile value={k.ahead.of ? `${k.ahead.ahead} of ${k.ahead.of}` : "–"} label="Beat their index" note="Over five years, direct plan" />
       </div>
       <Finder fixed={{ kind: id, group: "" }} first={first.length ? first : undefined} />
-      <nav aria-label="Other kinds" className="mt-6"><p className="text-sm font-medium">Others like these</p><div className="mt-2 flex flex-wrap gap-2">{near.map((x) => <Link key={x.id} href={`/funds/category/${x.id}`} prefetch={false} className="pill">{x.name}</Link>)}</div></nav>
+      <nav aria-label="Other kinds" className="mt-6"><p className="text-sm font-medium">Others like these</p><div className="rail mt-2">{near.map((x) => <Link key={x.id} href={`/funds/category/${x.id}`} prefetch={false} className="pill">{x.name}</Link>)}</div></nav>
       <FundNote day={book.day} costsOn={book.costsOn} />
       <PageFooter page="fund-list" />
     </main>

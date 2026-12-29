@@ -33,7 +33,7 @@ export default async function LearnIndexPage() {
           Investing, explained simply
         </h1>
         <p className="mt-1 max-w-2xl text-sm t-mid">
-          Plain-English guides for Indian retail investors. From opening your first demat account to reading a balance sheet.
+          Plain-English guides for Indian retail investors.<span className="max-sm:hidden"> From opening your first demat account to reading a balance sheet.</span>
         </p>
       </section>
 

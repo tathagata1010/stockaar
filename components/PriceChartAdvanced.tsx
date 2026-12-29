@@ -179,7 +179,7 @@ export function PriceChartAdvanced({
             </p>
           )}
         </div>
-        <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="max-w-full max-sm:w-full">
           <div role="group" aria-label="Period" className="seg max-sm:w-full max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center max-sm:[&>button]:!px-0">
             {RANGES.map((r) => <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>)}
           </div>
@@ -286,14 +286,16 @@ export function PriceChartAdvanced({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="mt-3 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+        <div role="group" aria-label="Lines on the chart" className="rail">
         <ToggleChip label="20-day average" active={toggles.ma20} onClick={() => setToggles((t) => ({ ...t, ma20: !t.ma20 }))} color={colors.brand2} />
         <ToggleChip label="50-day average" active={toggles.ma50} onClick={() => setToggles((t) => ({ ...t, ma50: !t.ma50 }))} color={colors.brand} />
         <ToggleChip label="200-day average" active={toggles.ma200 && !ma200Disabled} disabled={ma200Disabled} onClick={() => setToggles((t) => ({ ...t, ma200: !t.ma200 }))} color={colors.warning} />
         <ToggleChip label="Volume" active={toggles.volume && hasVolume} disabled={!hasVolume} onClick={() => setToggles((t) => ({ ...t, volume: !t.volume }))} />
         <ToggleChip label="RSI" active={toggles.rsi} onClick={() => setToggles((t) => ({ ...t, rsi: !t.rsi }))} />
+        </div>
         {inRangeMarkers.length > 0 && (
-          <span className="ml-auto flex gap-3 text-xs t-muted">
+          <span className="flex gap-3 text-xs t-muted max-sm:mt-2.5 sm:ml-auto">
             {(Object.keys(MARK) as ChartMarker["kind"][]).filter((k) => inRangeMarkers.some((m) => m.kind === k)).map((k) => <span key={k} className="flex items-center gap-1"><span aria-hidden className="flex h-4 w-4 items-center justify-center rounded-full border border-border-strong text-[9px] font-semibold text-fg">{MARK[k].letter}</span>{MARK[k].name}</span>)}
           </span>
         )}
@@ -351,7 +353,7 @@ function Badge({ cx, cy, marker }: { cx: number; cy: number; marker: ChartMarker
 function ToggleChip({ label, active, onClick, color, disabled }: { label: string; active: boolean; onClick: () => void; color?: string; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
-      className={cn("flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium", active ? "border-border-strong bg-card text-fg" : "border-transparent t-muted hover:text-fg", disabled && "cursor-not-allowed opacity-40")}>
+      className={cn("flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-medium sm:min-h-7", active ? "border-border-strong bg-card text-fg" : "border-transparent t-muted hover:text-fg", disabled && "cursor-not-allowed opacity-40")}>
       {color && <span aria-hidden className={cn("h-0.5 w-3 rounded", !active && "opacity-40")} style={{ background: color }} />}
       {label}
     </button>

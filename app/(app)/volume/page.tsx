@@ -38,7 +38,7 @@ export default async function VolumePage(props: { searchParams: Promise<{ day?: 
     <main>
       <div className="page-head">
         <h1 className="t-hero">Volume and delivery</h1>
-        <p className="mt-1.5 text-sm t-mid">When far more money than usual moves through a stock, somebody knows or wants something. Delivery shows how much of it was bought to keep, not to sell again by the evening.</p>
+        <p className="mt-1.5 text-sm t-mid">When far more money than usual moves through a stock, somebody knows or wants something.<span className="max-sm:hidden"> Delivery shows how much of it was bought to keep, not to sell again by the evening.</span></p>
       </div>
       <MarketTabs active="volume" />
       <section aria-labelledby="strip" className="card p-4 sm:p-5">

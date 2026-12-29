@@ -33,7 +33,7 @@ export default async function ValuationPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Is the market expensive?</h1>
-        <p className="mt-1.5 text-sm t-mid">P/E is what you pay for each rupee of yearly profit. On its own it says little, so here each index is set against its own past.</p>
+        <p className="mt-1.5 text-sm t-mid">P/E is what you pay for each rupee of yearly profit.<span className="max-sm:hidden"> On its own it says little, so here each index is set against its own past.</span></p>
       </div>
       <MarketTabs active="valuation" />
       {nifty && (

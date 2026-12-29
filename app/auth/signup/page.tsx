@@ -19,7 +19,7 @@ export default function SignupPage() {
       </div>
       <OrEmail />
       <SignupForm />
-      <p className="mt-6 text-center text-sm text-muted">Already have an account? <Link href="/auth/login" className="text-accent">Log in</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">Already have an account? <Link href="/auth/login" className="font-medium text-fg underline underline-offset-4">Log in</Link></p>
     </AuthPage>
   );
 }

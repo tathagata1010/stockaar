@@ -143,7 +143,7 @@ export function ReturnsTool({ initial }: { initial: string[] }) {
                     <span aria-hidden className="h-0.5 w-4" style={{ background: COLORS[all.indexOf(s)] }} />
                     <span className="font-medium">{s}</span>
                     {s !== NIFTY && (
-                      <button type="button" aria-label={`Remove ${s}`} onClick={() => setSymbols((p) => p.filter((x) => x !== s))} className="rounded p-1 t-muted hover:bg-bg-2 hover:text-fg">
+                      <button type="button" aria-label={`Remove ${s}`} onClick={() => setSymbols((p) => p.filter((x) => x !== s))} className="-my-2 rounded p-2.5 t-muted hover:bg-bg-2 hover:text-fg">
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}

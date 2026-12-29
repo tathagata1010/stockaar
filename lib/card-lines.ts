@@ -17,6 +17,7 @@ export const LINES: Record<string, [says: string, why: string]> = {
   "/futures": ["What are futures traders betting on?", "Which stocks draw new buyers, and which new sellers."],
   "/warnings": ["Which shares is the exchange watching?", "The lists, and what each one means for a buyer."],
   "/world": ["Which share markets are open right now?", "Thirteen of them, on India's clock."],
+  "/saved": ["Follow a company with one tap", "No account. The list stays on your own phone."],
   "/you": ["Which company would you pick without its name?", "Choose on the figures alone, and see who it was."],
   "/dots": ["What connects these two companies?", "A new pair to link every day."],
   "/play": ["Can you name the company?", "One riddle a day, from real figures."],

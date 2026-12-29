@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
 
-const EXAMPLES = ["Defence stocks where management expects strong growth", "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", "sasti railway stocks jinka profit badh raha hai", "Buffett-style quality"];
+const EXAMPLES = ["Buffett-style quality", "कम कर्ज़ वाली छोटी कंपनियाँ", "sasti railway stocks", "Defence stocks with an upbeat management"];
 
 type Answer = { params: Record<string, string>; rules: string[]; missing: string[]; stock?: string; scan?: { id: string } };
 
@@ -87,11 +87,9 @@ export function AskScan({ examples = true }: { examples?: boolean }) {
         )}
       </div>
       {examples && !answer && !error && (
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm t-muted">
-          {EXAMPLES.map((e) => (
-            <button key={e} type="button" onClick={() => ask(e)} disabled={busy} className="text-left underline-offset-4 hover:text-fg hover:underline">{e}</button>
-          ))}
-        </p>
+        <div role="group" aria-label="Examples" className="rail mt-2.5">
+          {EXAMPLES.map((e) => <button key={e} type="button" onClick={() => ask(e)} disabled={busy} className="pill">{e}</button>)}
+        </div>
       )}
     </div>
   );

@@ -361,7 +361,7 @@ function HeroActions({ symbol, exchange }: { symbol: string; exchange: "NSE" | "
       <AddStockDetailButton symbol={symbol} exchange={exchange} />
       <Link
         href={`/alerts?symbol=${symbol}`}
-        className="btn-ghost"
+        className="btn-ghost max-[380px]:!px-1.5"
       >
         <Bell className="h-3.5 w-3.5" /> Set price alert
       </Link>

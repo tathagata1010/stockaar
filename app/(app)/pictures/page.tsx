@@ -24,7 +24,7 @@ export default async function PicturesPage() {
     <main>
       <div className="page-head !mb-4">
         <h1 className="t-hero">Today&rsquo;s pictures</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">Made fresh from the latest prices. Post them in your group, your status, your channel or on your own site. Free, and no login.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Made fresh from the latest prices.<span className="max-sm:hidden"> Post them in your group, your status, your channel or on your own site.</span> Free, and no login.</p>
       </div>
       <div className="mb-4 max-w-md"><AnyStock /></div>
       <ul className="grid gap-4 sm:grid-cols-2">

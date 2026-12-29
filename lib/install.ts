@@ -23,19 +23,38 @@ export function isDue(s: Shown, now: number, phone: boolean): boolean {
   return s.times === 0 || now - s.last > GAPS[Math.min(s.times, GAPS.length) - 1] * DAY - 5 * 3_600_000;
 }
 /** How long to let someone read first, in milliseconds. */
-export const readFirst = (pagesThisVisit: number) => (pagesThisVisit >= 2 ? 6_000 : 20_000);
+export const readFirst = (pagesThisVisit: number) => (pagesThisVisit >= 2 ? 5_000 : 14_000);
+/** After something somebody was glad of, such as following a company. The offer may come then without the wait. */
+export const GOOD = "stockaar:good";
+/** Long enough for the note about it to be read and gone. */
+export const AFTER_GOOD = 5_600;
+export const goodMoment = (list = false) => window.dispatchEvent(new CustomEvent(GOOD, { detail: list }));
 /** Places where nothing should come between a person and what they are doing. */
 export const isBusyPlace = (path: string) => /^\/(auth|admin|account|read|research|onboarding|watch|play|dots|\d{4})(\/|$)/.test(path);
 
+/** Which bar is on the screen, since each keeps its Share sign elsewhere. An iPhone on iOS 26 still says 18 as its system, so Safari's own number is read. */
+export type Bar = "safari26" | "safari" | "ipad" | "chrome" | "other";
+export function barOf(ua: string): Bar {
+  if (/crios/i.test(ua)) return "chrome";
+  if (/fxios|edgios|opt\/|ddg|brave/i.test(ua) || !/version\/\d/i.test(ua)) return "other";
+  if (/ipad|macintosh/i.test(ua)) return "ipad";
+  return Number(ua.match(/version\/(\d+)/i)![1]) >= 26 ? "safari26" : "safari";
+}
+/** The corner of the screen the first tap is in, for an arrow. Null where it differs too much to say. */
+export const cornerOf = (bar: Bar) => ({ safari26: "right", safari: "middle", ipad: "top", chrome: "top", other: null } as const)[bar];
+
 export type Step = { icon: "share" | "add" | "app" | "dots" | "out"; do: string; more: string };
-export function stepsFor({ os, inside }: Phone): Step[] {
+export function stepsFor({ os, inside }: Phone, bar: Bar = "other"): Step[] {
   if (inside && os === "ios") return [
     { icon: "dots", do: "Tap ••• at the top", more: `This page is open inside ${inside}, which cannot add it.` },
     { icon: "out", do: "Choose Open in external browser", more: "Or copy the link and paste it in Safari." },
     { icon: "share", do: "There, tap Share, then Add to Home Screen", more: `${APP_NAME} then sits beside your other apps.` },
   ];
   if (os === "ios") return [
-    { icon: "share", do: "Tap Share", more: "It is near the address. If you do not see it, tap ••• first." },
+    bar === "safari26" ? { icon: "dots", do: "Tap •••, then Share", more: "At the bottom right. If you see the Share sign itself, tap that." }
+      : bar === "safari" ? { icon: "share", do: "Tap Share", more: "In the middle of the bar at the bottom." }
+        : bar === "chrome" || bar === "ipad" ? { icon: "share", do: "Tap Share", more: "At the top right, beside the address." }
+          : { icon: "share", do: "Tap Share", more: "It is near the address. If you do not see it, tap ••• first." },
     { icon: "add", do: "Choose Add to Home Screen", more: "Scroll down the list. On some iPhones it is under View More." },
     { icon: "app", do: "Tap Add", more: `${APP_NAME} then sits beside your other apps.` },
   ];

@@ -38,8 +38,8 @@ export function CalcHub({ cards, groups }: { cards: CalcCard[]; groups: Group[] 
     <>
       <section className="card overflow-hidden p-4 sm:p-5">
         <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
-          <div>
-            <div role="group" aria-label="Examples" className="flex flex-wrap gap-2">{SCENES.map((s, i) => <button key={s.id} type="button" className="pill" aria-pressed={i === at} onClick={() => { setMine(true); setAt(i); }}>{s.ask}</button>)}</div>
+          <div className="min-w-0">
+            <div role="group" aria-label="Examples" className="rail">{SCENES.map((s, i) => <button key={s.id} type="button" className="pill" aria-pressed={i === at} onClick={() => { setMine(true); setAt(i); }}>{s.ask}</button>)}</div>
             <p key={scene.id} aria-live="polite" className="arrive mt-4 min-h-[5.25rem] text-lg leading-relaxed">{scene.says}</p>
             <Link href={scene.href} className="btn-brand mt-3">Try your own numbers <ArrowRight className="h-4 w-4" /></Link>
           </div>
@@ -57,7 +57,7 @@ export function CalcHub({ cards, groups }: { cards: CalcCard[]; groups: Group[] 
         <Search aria-hidden className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 t-muted" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to work out?" className="h-12 w-full rounded-md border border-border bg-card pl-10 pr-3 outline-none focus:border-brand" />
       </label>
-      {!found && <div role="group" aria-label="Kinds of calculator" className="mt-4 flex flex-wrap gap-2">{groups.map((g) => { const Icon = ICON[g.id]; return <button key={g.id} type="button" className="pill" aria-pressed={g.id === tab} onClick={() => { setTab(g.id); history.replaceState(history.state, "", `#${g.id}`); }}><Icon className="mr-1.5 h-4 w-4" />{g.name}</button>; })}</div>}
+      {!found && <div role="group" aria-label="Kinds of calculator" className="rail mt-4">{groups.map((g) => { const Icon = ICON[g.id]; return <button key={g.id} type="button" className="pill" aria-pressed={g.id === tab} onClick={() => { setTab(g.id); history.replaceState(history.state, "", `#${g.id}`); }}><Icon className="mr-1.5 h-4 w-4" />{g.name}</button>; })}</div>}
       <p className="mt-3 text-sm t-muted">{found ? (found.length ? `${found.length} found` : "Nothing with those words. Try “loan”, “tax” or “retire”.") : group.does}</p>
       <ul key={found ? "found" : tab} className="mt-2 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((c, i) => { const Icon = ICON[c.group]; return (

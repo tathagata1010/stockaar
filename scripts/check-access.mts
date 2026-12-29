@@ -126,11 +126,13 @@ for (const f of personal) for (const m of methods(f)) {
   doors++;
 }
 assert(doors >= 11, `${doors} personal doors tried`);
-for (const p of ["/watchlist", "/alerts?symbol=TCS", "/account", "/read?u=abc", "/research"]) {
+for (const p of ["/alerts?symbol=TCS", "/account", "/read?u=abc", "/research"]) {
   const r = await stranger.visit(p);
   assert.deepEqual([r.status, r.to], [307, `/auth/login?next=${encodeURIComponent(p)}`]);
 }
-for (const p of ["/", "/dashboard", "/stock/TCS", "/news"]) { const r = await stranger.visit(p); assert.equal(r.status, 200, `${p} is open to everyone`); assert(!r.headers.get("cache-control"), "and may be cached"); }
+for (const p of ["/watchlist", "/watchlist?x=1"]) { const r = await new Browser().visit(p); assert.deepEqual([r.status, r.to], [307, "/saved"], "someone new gets the list kept in their browser"); }
+assert.equal((await stranger.visit("/watchlist")).to, "/auth/login?next=%2Fwatchlist", "someone who has begun with an account is asked to log in");
+for (const p of ["/", "/dashboard", "/stock/TCS", "/news", "/saved"]) { const r = await stranger.visit(p); assert.equal(r.status, 200, `${p} is open to everyone`); assert(!r.headers.get("cache-control"), "and may be cached"); }
 
 // --- two people ------------------------------------------------------------------------------
 await fake.addAccount("bob@example.test", PASS);

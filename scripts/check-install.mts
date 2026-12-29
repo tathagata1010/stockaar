@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as page from "../app/manifest";
-import { chromeLink, GAPS, isBusyPlace, isDue, NONE, phoneOf, readFirst, stepsFor } from "../lib/install";
+import { AFTER_GOOD, barOf, chromeLink, cornerOf, GAPS, isBusyPlace, isDue, NONE, phoneOf, readFirst, stepsFor } from "../lib/install";
 
 const DAY = 86_400_000, start = Date.UTC(2027, 0, 4, 4);
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
@@ -32,12 +32,20 @@ assert.ok(shown.every((d, i) => i <= GAPS.length || d - shown[i - 1] >= 7), "nev
 assert.ok(!isDue({ ...NONE, done: start }, start + 100 * DAY, true), "not to someone who has it");
 assert.ok(!isDue({ ...NONE, pages: 3 }, start, false) && isDue({ ...NONE, pages: 7 }, start, false), "computers: only people who come back");
 assert.ok(readFirst(1) > readFirst(2));
+assert.ok(AFTER_GOOD > 5_000, "the note about what was saved is gone by then");
 for (const p of ["/auth/login", "/watch", "/play", "/2026", "/account", "/read"]) assert.ok(isBusyPlace(p), p);
 for (const p of ["/", "/stock/TCS", "/scans", "/watchlist", "/dashboard"]) assert.ok(!isBusyPlace(p), p);
 
 // --- the steps
 for (const p of [phoneOf(IPHONE, 5), phoneOf(PIXEL, 5), phoneOf(`${IPHONE} Instagram`, 5)]) assert.equal(stepsFor(p).length, 3);
 assert.match(stepsFor(phoneOf(`${IPHONE} Instagram`, 5))[0].more, /Instagram/);
+// An iPhone on iOS 26 gives 18 as its system. Only Safari's own number tells its new bar from the old one.
+const OLD = IPHONE.replace("Version/26.0", "Version/18.6"), CHROME = IPHONE.replace("Version/26.0", "CriOS/143.0.0.0"), IPAD = "Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
+assert.deepEqual([IPHONE, OLD, CHROME, IPAD, IPHONE.replace("Version/26.0", "FxiOS/140")].map(barOf), ["safari26", "safari", "chrome", "ipad", "other"]);
+assert.deepEqual([IPHONE, OLD, CHROME, IPAD].map((u) => cornerOf(barOf(u))), ["right", "middle", "top", "top"]);
+assert.match(stepsFor(phoneOf(IPHONE, 5), barOf(IPHONE))[0].more, /bottom right/);
+assert.match(stepsFor(phoneOf(OLD, 5), barOf(OLD))[0].more, /middle/);
+for (const u of [IPHONE, OLD, CHROME, IPAD]) assert.equal(stepsFor(phoneOf(u, 5), barOf(u)).length, 3);
 assert.equal(chromeLink("https://example.com/stock/TCS?a=1"), "intent://example.com/stock/TCS?a=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fexample.com%2Fstock%2FTCS%3Fa%3D1;end");
 
 // --- what the phone reads while installing

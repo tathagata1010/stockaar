@@ -22,12 +22,12 @@ export const metadata = preview({
 export default function ScansPage() {
   return (
     <main>
-      <div className="page-head flex flex-wrap items-end justify-between gap-4">
+      <div className="page-head relative sm:flex sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="t-hero">Scans</h1>
-          <p className="mt-1 text-sm t-mid">Ready-made lists of stocks that share something. Every rule is shown, and price scans show what happened next.</p>
+          <p className="mt-1 text-sm t-mid">Lists of stocks that share something. Every rule is shown<span className="max-sm:hidden">, and price scans show what happened next</span>.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2 max-sm:absolute max-sm:right-0 max-sm:top-0.5">
           <Link href="/scans/match" className="btn-ghost">Scan Match</Link>
           <Link href="/screener" className="btn-ghost">All filters</Link>
         </div>

@@ -24,7 +24,7 @@ export default async function EtfsPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">ETFs</h1>
-        <p className="mt-1.5 text-sm t-mid">Funds you buy like a share. Many track the same thing, so what matters is whether you can sell one easily and how closely it followed its index.</p>
+        <p className="mt-1.5 text-sm t-mid">Funds you buy like a share.<span className="max-sm:hidden"> Many track the same thing, so what matters is whether you can sell one easily and how closely it followed its index.</span></p>
       </div>
       <MarketTabs active="etfs" />
       <p className="max-w-3xl text-lg leading-relaxed">{rows.length} ETFs trade on NSE. On a usual day {thin} of them see under ₹{THIN} lakh change hands, so a seller may have to accept a worse price.</p>

@@ -15,7 +15,7 @@ export function KindRows({ kinds }: { kinds: KindRow[] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="What they hold" className="flex flex-wrap gap-2">{GROUPS.map((x) => <button key={x.id} type="button" className="pill" aria-pressed={x.id === group} onClick={() => setGroup(x.id)}>{x.id === "others" ? "Others" : x.name}</button>)}</div>
+        <div role="group" aria-label="What they hold" className="rail">{GROUPS.map((x) => <button key={x.id} type="button" className="pill" aria-pressed={x.id === group} onClick={() => setGroup(x.id)}>{x.id === "others" ? "Others" : x.name}</button>)}</div>
         <div role="group" aria-label="Over" className="seg">{([[1, "3 years"], [2, "5 years"], [3, "10 years"]] as const).map(([i, label]) => <button key={i} type="button" aria-pressed={i === span} onClick={() => setSpan(i)}>{label}</button>)}</div>
       </div>
       <p className="mt-3 text-sm t-mid">{g.does}. The middle fund of each kind, percent a year.</p>

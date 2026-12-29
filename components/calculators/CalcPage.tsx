@@ -35,7 +35,7 @@ export function CalcPage({ calc }: { calc: Calc }) {
       <NextSteps page="calculator" cards={cards} className="mt-6" />
       <nav aria-label={`More in ${group.name}`} className="mt-4">
         <p className="text-sm font-medium">More in {group.name.toLowerCase()}</p>
-        <div className="mt-2 flex flex-wrap gap-2">{near.map((c) => <Link key={c.id} href={hrefOf(c)} prefetch={false} className="pill">{c.name}</Link>)}</div>
+        <div className="rail mt-2">{near.map((c) => <Link key={c.id} href={hrefOf(c)} prefetch={false} className="pill">{c.name}</Link>)}</div>
       </nav>
     </main>
   );

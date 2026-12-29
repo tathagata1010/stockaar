@@ -39,7 +39,7 @@ export const FEATURES: Feature[] = [
   { id: "materials", label: "Raw materials", href: "/materials", prefix: ["/materials"] },
   { id: "doctor", label: "Portfolio Doctor", href: "/tools/doctor", prefix: ["/tools/doctor"] },
   { id: "returns", label: "Returns time machine", href: "/tools/returns", prefix: ["/tools/returns"] },
-  { id: "watchlist", label: "Watchlist", href: "/watchlist", prefix: ["/watchlist"] },
+  { id: "watchlist", label: "Watchlist", href: "/watchlist", prefix: ["/watchlist", "/saved"] },
   { id: "alerts", label: "Price alerts", href: "/alerts", prefix: ["/alerts"] },
 ];
 

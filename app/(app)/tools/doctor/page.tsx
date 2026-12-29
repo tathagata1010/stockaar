@@ -22,7 +22,7 @@ export default function DoctorPage() {
               Portfolio Doctor
             </h1>
             <p className="mt-1 text-sm t-mid">
-              Add a screenshot or file of your holdings. It looks for too much in one place and for weak companies, and explains both in plain words.
+              Add a screenshot or file of your holdings.<span className="max-sm:hidden"> It looks for too much in one place and for weak companies, and explains both in plain words.</span>
             </p>
           </div>
         </div>

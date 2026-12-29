@@ -64,7 +64,7 @@ export default async function ScanPage({ params }: Props) {
       </Suspense>
       <section className="mt-10">
         <h2 className="t-h3">{scan.group === "Investors" ? "More investors' rules" : `More ${scan.group.toLowerCase()} scans`}</h2>
-        <ul className="mt-2 flex flex-wrap gap-2">
+        <ul className="rail mt-2">
           {related.map((s) => (
             <li key={s.id}><Link href={`/scans/${s.id}`} className="pill">{s.name}</Link></li>
           ))}

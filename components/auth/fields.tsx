@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { signInWithGoogle } from "@/app/auth/actions";
 
 // suppressHydrationWarning: password managers add attributes to these before React arrives.
-const box = "mt-1 w-full rounded-md border border-border bg-card px-3 py-2 outline-none focus:border-accent";
+const box = "mt-1 w-full rounded-md border border-border bg-card px-3 py-2 outline-none focus:border-brand";
 
 export function EmailField({ defaultValue, label = "Email", name = "email" }: { defaultValue?: string; label?: string; name?: string }) {
   const id = useId();
@@ -71,7 +71,7 @@ export function GoogleForm({ next = "", again = false, children }: { next?: stri
     <form action={signInWithGoogle}>
       <input type="hidden" name="next" value={next} />
       {again && <input type="hidden" name="again" value="1" />}
-      <button type="submit" suppressHydrationWarning className="flex w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium hover:border-accent">
+      <button type="submit" suppressHydrationWarning className="flex w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 text-sm font-medium hover:border-border-strong">
         <GoogleMark />Continue with Google
       </button>
       {children}

@@ -41,7 +41,7 @@ export default async function ThemePage({ params }: Props) {
       <Suspense fallback={<div className="h-[640px] rounded-lg shimmer" />}><Body theme={theme} /></Suspense>
       <section className="mt-12">
         <h2 className="t-h2">Other themes</h2>
-        <p className="mt-3 flex flex-wrap gap-2">
+        <p className="rail mt-3">
           {THEMES.filter((t) => t.id !== theme.id && t.kind === theme.kind).slice(0, 14).map((t) => <Link key={t.id} href={`/themes/${t.id}`} className="pill">{t.name}</Link>)}
         </p>
       </section>

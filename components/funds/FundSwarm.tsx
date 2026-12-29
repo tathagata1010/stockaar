@@ -42,7 +42,7 @@ export function FundSwarm({ dots, views }: { dots: SwarmDot[]; views: SwarmView[
   const one = picked !== null ? list?.[picked] : undefined;
   return (
     <div ref={box}>
-      <div role="group" aria-label="Sort the dots by" className="flex flex-wrap gap-2">{views.map((v, i) => <button key={v.id} type="button" className="pill" aria-pressed={i === at} onClick={() => { setMine(true); setPicked(null); setAt(i); }}>{v.label}</button>)}</div>
+      <div role="group" aria-label="Sort the dots by" className="rail">{views.map((v, i) => <button key={v.id} type="button" className="pill" aria-pressed={i === at} onClick={() => { setMine(true); setPicked(null); setAt(i); }}>{v.label}</button>)}</div>
       <p key={view.id} aria-live="polite" className="arrive mt-3 max-w-3xl text-lg leading-relaxed sm:min-h-[3.6rem]">{view.says}</p>
       <p className="sr-only">{view.columns.map((c, k) => `${c.label}: ${made.counts[k]}`).join("; ")}</p>
       <DotStage scene={view.id} place={place} from="top" wait={!near} className="mt-2 h-[300px] sm:h-[330px]" onPick={(i, _, tapped) => pick(i, tapped)}>

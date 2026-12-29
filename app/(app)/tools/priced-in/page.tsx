@@ -23,7 +23,7 @@ export default async function PricedInPage({ searchParams }: { searchParams: Pro
     <main>
       <div className="page-head">
         <h1 className="t-hero">What is the price betting on?</h1>
-        <p className="mt-1 text-sm t-mid">Every share price is a bet on future profit. This works out how big that bet is, so you can judge whether it sounds possible. Analysts call it a reverse DCF.</p>
+        <p className="mt-1 text-sm t-mid">Every share price is a bet on future profit.<span className="max-sm:hidden"> This works out how big that bet is, so you can judge whether it sounds possible. Analysts call it a reverse DCF.</span></p>
       </div>
       <div className="max-w-md"><PricedInPicker current={entry.symbol} /></div>
       <section className="card mt-4 p-4 sm:p-6">

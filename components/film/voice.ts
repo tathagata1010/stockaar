@@ -5,6 +5,7 @@
 // why the buttons that start a story call `prime` first.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { takes } from "@/lib/spoken";
+import { bestVoice } from "@/lib/voice-pick";
 
 const KEY = "stockaar:voice:v1", heard = new Set<() => void>();
 let choice: "on" | "off" | null | undefined;
@@ -19,16 +20,6 @@ export function prime() {
   if (!canSpeak()) return;
   try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch { /* no voice here */ }
 }
-/** An Indian English voice when there is one, and the most natural sounding of those. */
-export function bestVoice(all: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const score = (v: SpeechSynthesisVoice) => {
-    const lang = v.lang.replace("_", "-").toLowerCase();
-    if (!lang.startsWith("en")) return -1;
-    return (lang === "en-in" ? 60 : lang === "en-gb" ? 20 : lang === "en-us" ? 12 : 6) + (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 45 : 0) + (/google|online/i.test(v.name) ? 15 : 0) - (/compact|espeak|eloquence|novelty/i.test(v.name) ? 30 : 0) + (v.default ? 1 : 0);
-  };
-  return all.reduce<SpeechSynthesisVoice | null>((best, v) => (score(v) > (best ? score(best) : 0) ? v : best), null);
-}
-
 /**
  * Says `lines` one after another while `go` is true. A pause stops the voice, and going on begins
  * with the sentence it stopped in. `done` is called once, after the last one. `trouble` means that
@@ -52,10 +43,12 @@ export function useNarrator({ id, lines, on, go, done }: { /** Changes with ever
       if (p.n >= say.length) return end();
       const u = (now = new SpeechSynthesisUtterance(say[p.n])), voice = bestVoice(synth.getVoices());
       if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-IN";
-      u.rate = 1.1;
+      // As fast as people talk. Faster is what makes a phone sound like a machine.
+      u.rate = 1;
       const mine = () => !off && now === u;
       u.onstart = () => { if (mine()) { begun = true; setTrouble(null); setSpeaking(true); } };
-      u.onend = () => { if (mine()) { p.n++; next(); } };
+      // A breath between two sentences, as somebody telling it would take.
+      u.onend = () => { if (mine()) { p.n++; now = null; setTimeout(next, p.n < say.length ? 220 : 0); } };
       u.onerror = (e) => { if (mine() && e.error !== "interrupted" && e.error !== "canceled") { setSpeaking(false); setTrouble(e.error === "not-allowed" ? "tap" : "none"); } };
       synth.speak(u);
     };

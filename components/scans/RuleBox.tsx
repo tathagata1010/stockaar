@@ -53,9 +53,9 @@ export function RuleBox({ value, onApply }: { value: string; onApply: (rule: str
             {!error && <span className="text-sm t-muted">Use and, or, brackets and + - * /. Rules copied from Screener.in work too.</span>}
           </div>
         </form>
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm t-muted">
-          Try: {EXAMPLES.map((e) => <button key={e} type="button" onClick={() => { setText(e); apply(e); }} className="text-left underline-offset-4 hover:text-fg hover:underline">{e}</button>)}
-        </p>
+        <div role="group" aria-label="Rules to try" className="rail mt-3">
+          {EXAMPLES.map((e) => <button key={e} type="button" onClick={() => { setText(e); apply(e); }} className="pill font-mono">{e}</button>)}
+        </div>
         <details className="mt-3">
           <summary className="cursor-pointer text-sm t-mid hover:underline">All {FIELDS.length} figures you can use</summary>
           <div className="mt-2 flex flex-wrap gap-1.5">

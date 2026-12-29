@@ -118,6 +118,13 @@ const cases: [string, string, boolean][] = [
   ["2026-12-24T16:10", "2026-12-25T11:00", true], ["2026-12-24T16:10", "2026-12-27T12:00", true], ["2026-12-24T16:10", "2026-12-28T10:00", false],
 ];
 for (const [at, now, want] of cases) assert.equal(sinceLastClose(ist(at), ist(now)), want, `read ${at}, now ${now}`);
+
+// --- the source handed out a Sensex from before the close at 16:37 on 29 December 2026, and it would have stayed all night
+const { isFinal } = await import("../lib/pulse");
+const seen = (...times: string[]) => times.map((t) => ({ tradedAt: ist(t) }));
+assert(isFinal(seen("2026-12-29T15:41", "2026-12-29T15:42", "2026-12-29T15:41"), ist("2026-12-29T16:37")), "closing figures are in");
+assert(!isFinal(seen("2026-12-29T15:41", "2026-12-29T15:21", "2026-12-29T15:41"), ist("2026-12-29T16:37")), "one index is still before the close");
+assert(!isFinal(seen("2026-12-29T15:41", "2026-12-29T15:42"), ist("2026-12-29T16:37")), "one index is missing");
 assert.deepEqual(["2026-12-24T11:00", "2026-12-25T11:00", "2026-12-27T11:00", "2026-12-24T09:14", "2026-12-24T15:31"].map((t) => isMarketOpen(new Date(ist(t)))), [true, false, false, false, false]);
 assert.deepEqual(marketDay(ist("2026-12-24T14:10")), { open: true, at: 295 / 375, minutes: 80 });
 assert.deepEqual(marketDay(ist("2026-12-24T08:45")), { open: false, opens: "today at 9:15", minutes: 30 });

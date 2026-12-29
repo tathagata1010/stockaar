@@ -37,7 +37,7 @@ export default async function RotationPage(props: { searchParams: Promise<{ show
     <main>
       <div className="page-head">
         <h1 className="t-hero">Sector rotation</h1>
-        <p className="mt-1.5 text-sm t-mid">Money moves from one part of the market to another. This map shows who is ahead of the Nifty 500 now, who is falling behind, and which way each one is heading.</p>
+        <p className="mt-1.5 text-sm t-mid">Money moves from one part of the market to another.<span className="max-sm:hidden"> This map shows who is ahead of the Nifty 500 now, who is falling behind, and which way each one is heading.</span></p>
       </div>
       <MarketTabs active="rotation" />
       <p className="max-w-3xl text-lg leading-relaxed">

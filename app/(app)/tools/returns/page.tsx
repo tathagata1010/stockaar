@@ -19,7 +19,7 @@ export default async function ReturnsPage({ searchParams }: Props) {
       <div className="page-head">
         <h1 className="t-hero">Returns time machine</h1>
         <p className="mt-1 text-sm t-mid">
-          See what an investment in any stock would be worth now, next to the same money in the Nifty 50, and how far it fell on the way.
+          See what an investment in any stock would be worth now, next to the same money in the Nifty 50<span className="max-sm:hidden">, and how far it fell on the way</span>.
         </p>
       </div>
       <ReturnsTool initial={asked.length ? [...new Set(asked)] : ["TCS", "ITC"]} />

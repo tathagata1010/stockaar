@@ -14,6 +14,8 @@ import { limited } from "./limited";
 // publishers' articles. next.config.js leaves these paths out of the public content policy.
 export const PERSONAL = ["/watchlist", "/alerts", "/account", "/read", "/research"];
 const LOGIN = ["/auth"];
+/** Somebody without an account has a watchlist too, kept in their own browser. That page is public and knows nothing about them. */
+const WITHOUT_ACCOUNT: Record<string, string> = { "/watchlist": "/saved" };
 
 const matches = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -40,10 +42,10 @@ export async function guardPage(request: NextRequest): Promise<NextResponse> {
     headers.set("Content-Security-Policy", policy);
     return finish(NextResponse.next({ request: { headers } }));
   };
-  const sendTo = (path: string) => {
+  const sendTo = (path: string, next = `?next=${encodeURIComponent(pathname + search)}`) => {
     const url = request.nextUrl.clone();
     url.pathname = path;
-    url.search = `?next=${encodeURIComponent(pathname + search)}`;
+    url.search = next;
     return finish(NextResponse.redirect(url));
   };
 
@@ -52,7 +54,7 @@ export async function guardPage(request: NextRequest): Promise<NextResponse> {
   if (!["GET", "HEAD"].includes(request.method) || pathname === "/auth/callback") return goOn();
 
   const has = sessionCookies(request.cookies.getAll()).some((c) => c.name.startsWith(SESSION_COOKIE.name));
-  if (!has) return !personal || devLogin ? goOn() : sendTo("/auth/login");
+  if (!has) return !personal || devLogin ? goOn() : WITHOUT_ACCOUNT[pathname] ? sendTo(WITHOUT_ACCOUNT[pathname], "") : sendTo("/auth/login");
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookieOptions: SESSION_COOKIE,

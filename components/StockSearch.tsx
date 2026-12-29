@@ -6,6 +6,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { ArrowRight, ChartNoAxesColumn, Grid2x2, Layers, ListFilter, MessagesSquare, PenLine, PiggyBank, Search, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { MENU } from "@/components/nav-items";
+import { FollowStar } from "@/components/saved/FollowStar";
+import { onOpenSearch } from "@/components/search-open";
 import { StockLogo } from "@/components/StockLogo";
 import { forgetRecent, readRecent, type Recent } from "@/components/stock/SinceLastVisit";
 import { useBackCloses, useDismiss } from "@/lib/hooks/useDismiss";
@@ -109,6 +111,9 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // From the bar at the foot of a phone, and from pages that ask for a company.
+  useEffect(() => onOpenSearch(() => { inputRef.current?.focus(); show(); }), [show]);
+
   // While typing the best match is picked already. An empty box picks nothing until an arrow is pressed.
   useEffect(() => setActive(typed ? 0 : -1), [typed, open]);
 
@@ -141,7 +146,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
   const words = typed.split(/\s+/).length > 2 || (found && !found.stocks.length && typed.length > 3);
 
   return (
-    <div ref={boxRef} className={cn("relative", compact ? "w-full" : "w-full md:w-72")}>
+    <div ref={boxRef} className={cn("relative", compact ? "w-full" : "w-full md:w-72", compact && ["max-sm:absolute max-sm:inset-0 max-sm:z-10 max-sm:bg-bg max-sm:px-4 max-sm:py-2 max-sm:transition-opacity max-sm:duration-150", !open && "max-sm:pointer-events-none max-sm:opacity-0"])}>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
@@ -184,11 +189,13 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
           {found ? (
             <div className="p-2">
               {found.stocks.map((s) => (
-                <Link key={s.symbol} {...go} href={`/stock/${encodeURIComponent(s.symbol)}`} className={row}>
-                  <StockLogo symbol={s.symbol} size="sm" />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-xs t-muted">{s.symbol} · {s.sector}</span></span>
-                  <ArrowRight className="h-4 w-4 t-muted" />
-                </Link>
+                <div key={s.symbol} className="flex items-center">
+                  <Link {...go} href={`/stock/${encodeURIComponent(s.symbol)}`} className={cn(row, "min-w-0 flex-1")}>
+                    <StockLogo symbol={s.symbol} size="sm" />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-xs t-muted">{s.symbol} · {s.sector}</span></span>
+                  </Link>
+                  <FollowStar symbol={s.symbol} exchange={s.exchange} />
+                </div>
               ))}
               {(found.stocks.length > 3 ? funds.slice(0, 2) : funds).map((f) => (
                 <Link key={f.id} {...go} href={`/funds/${f.id}`} className={row}>

@@ -64,7 +64,7 @@ export default function PricingPage() {
       <section className="page-head">
         <h1 className="t-hero">Pricing</h1>
         <p className="mt-2 max-w-3xl text-lg leading-relaxed">
-          Everything is free today, and market pages need no login. Pro will come later for people who need more room. Nobody is charged until they choose it.
+          Everything is free today, and market pages need no login.<span className="max-sm:hidden"> Pro will come later for people who need more room. Nobody is charged until they choose it.</span>
         </p>
       </section>
 

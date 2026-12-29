@@ -11,7 +11,7 @@ const EVERY = 60_000, FIRST = 1_500;
 const SETTLING = 40 * 60_000;
 
 let pulse: Pulse | null = null, timer: ReturnType<typeof setTimeout> | undefined, asked = 0;
-const watchers = new Set<() => void>();
+const watchers = new Set<() => void>(), quiet = new Set<() => void>();
 const moving = () => isMarketOpen() || isMarketOpen(new Date(Date.now() - SETTLING));
 const sparing = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
@@ -23,6 +23,7 @@ export function takePulse(next: Pulse) {
   }
   pulse = next;
   watchers.forEach((tell) => tell());
+  quiet.forEach((tell) => tell());
 }
 
 async function ask() {
@@ -53,11 +54,20 @@ function watch(tell: () => void) {
   };
 }
 
+const overhear = (tell: () => void) => { quiet.add(tell); return () => { quiet.delete(tell); }; };
+/** For a page whose own prices come from last night's file: the last traded ones, asked for once even when the market is closed. */
+export const needPulse = () => (pulse ? Promise.resolve() : freshPulse());
+/** The latest there is, because somebody asked for it. */
+export async function freshPulse() {
+  try { const r = await fetch("/api/pulse"), next = r.ok ? ((await r.json()).data as Pulse | undefined) : undefined; if (next && next.at >= (pulse?.at ?? 0)) takePulse(next); } catch { /* The prices already shown stay. */ }
+}
 const nothing = () => null;
 /** Everything at once, or null until the first file has arrived. */
 export const usePulse = () => useSyncExternalStore(watch, () => pulse, nothing);
 /** One company's price and move. Null means: show what the server sent. */
 export const useTick = (symbol: string): Tick | null => useSyncExternalStore(watch, () => pulse?.stocks[symbol] ?? null, nothing);
 export const useIndexTick = (slug: string): Tick | null => useSyncExternalStore(watch, () => pulse?.indices[slug] ?? null, nothing);
+/** The same, for something that is on every page: it shows what others on the page asked for, and never asks itself. */
+export const useIndexSeen = (slug: string): Tick | null => useSyncExternalStore(overhear, () => pulse?.indices[slug] ?? null, nothing);
 /** The latest without following it, for work done on a click such as sorting. */
 export const tickNow = (symbol: string): Tick | null => pulse?.stocks[symbol] ?? null;
