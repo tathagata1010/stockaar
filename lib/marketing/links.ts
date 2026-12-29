@@ -12,7 +12,7 @@ export function utmLink(path: string, channel: Channel, campaign: string, conten
   return url.toString();
 }
 
-/** The link as people read it: no scheme, no tracking. "stockaar.vercel.app/scans/fresh-52-week-highs". */
+/** The link as people read it: no scheme, no tracking. "bazaardots.app/scans/fresh-52-week-highs". */
 export function displayLink(link: string): string {
   const u = new URL(link);
   for (const k of [...u.searchParams.keys()]) if (k.startsWith("utm_")) u.searchParams.delete(k);

@@ -40,7 +40,7 @@ import { aloud, inWords, speak, spokenWords, timeWords } from "../lib/marketing/
 import { SCANS } from "../lib/scans";
 
 // --- text and the guard
-assert.equal(xLength("https://stockaar.vercel.app/scans?utm_source=x&utm_medium=social"), 23);
+assert.equal(xLength("https://bazaardots.app/scans?utm_source=x&utm_medium=social"), 23);
 assert.equal(xLength("₹5"), 3, "the rupee sign counts as two on X");
 assert.equal(xLength("“quote” — done"), 14);
 assert.equal(graphemes("नमस्ते"), 3);
@@ -107,7 +107,7 @@ assert.equal(Object.keys(record(ist("2026-12-23T17:00"), { slots: { "post:2026-1
 // --- links
 const tagged = utmLink("/stock/M&M", "telegram", "stock_20261221", "stock");
 assert(tagged.startsWith("https://") && tagged.includes("utm_source=telegram") && tagged.includes("utm_medium=messaging") && tagged.includes("utm_campaign=stock_20261221"));
-assert.equal(displayLink("https://stockaar.vercel.app/concalls?change=cut&utm_source=x&utm_medium=social"), "stockaar.vercel.app/concalls?change=cut");
+assert.equal(displayLink("https://bazaardots.app/concalls?change=cut&utm_source=x&utm_medium=social"), "bazaardots.app/concalls?change=cut");
 
 // --- fixed inputs
 const rec = (beat: number, median = 0.4) => ({ beat, median, n: 1500, low: -8, high: 9 });
@@ -255,9 +255,9 @@ assert.deepEqual(businessLines({ ...inputs.stocks[0], about: null }), [], "nothi
 
 // --- posters, without sending anything
 const rt = blueskyRichText(`₹5 move. See ${tagged} #NSE`, tagged);
-assert(rt.text.includes("stockaar.vercel.app/stock/M&M") && !rt.text.includes("utm_"));
+assert(rt.text.includes("bazaardots.app/stock/M&M") && !rt.text.includes("utm_"));
 const linkFacet = rt.facets[0];
-assert.equal(Buffer.from(rt.text).subarray(linkFacet.index.byteStart, linkFacet.index.byteEnd).toString(), "stockaar.vercel.app/stock/M&M");
+assert.equal(Buffer.from(rt.text).subarray(linkFacet.index.byteStart, linkFacet.index.byteEnd).toString(), "bazaardots.app/stock/M&M");
 const tagFacet = rt.facets[1];
 assert.equal(Buffer.from(rt.text).subarray(tagFacet.index.byteStart, tagFacet.index.byteEnd).toString(), "#NSE");
 const keys = { key: "k", secret: "s", token: "t", tokenSecret: "ts" };
@@ -279,9 +279,11 @@ for (const c of CHANNELS) {
 }
 
 // --- the card follows the site's flat style
-const card = fs.readFileSync("lib/marketing/card.tsx", "utf8");
+const card = ["card", "art", "banner"].map((n) => fs.readFileSync(`lib/marketing/${n}.tsx`, "utf8")).join("\n");
 assert(!/linear-gradient|radial-gradient|boxShadow|textShadow|backdropFilter|filter:\s*["'`]|blur\(/.test(card), "cards are flat: no gradients, glow or shine");
-assert.equal(card.match(/MARK\b/g)?.length, 2, "marigold is defined once and used once, in the wordmark");
+assert.equal(card.match(/MARK\b/g)?.length, 2, "marigold is defined once and used once, in the dot of the name");
+// The old name was once split across tags in a picture, where a search for it finds nothing.
+for (const n of fs.readdirSync("lib/marketing")) assert(!/\bstockaar\b|\bstoc</i.test(fs.readFileSync(`lib/marketing/${n}`, "utf8")), `${n} still has the old name`);
 
 // --- outreach
 const csv = 'id,name,status,contact,contact_source,notes\n"a","Name, with comma",approved,a@example.com,About page,"line one\nline ""two"""\n';
@@ -305,7 +307,7 @@ assert.equal(pick.send.length, 3, "the daily cap counts what already went out to
 const crowd = Array.from({ length: 30 }, (_, i) => row({ id: `d${i}`, contact: `d${i}@example.com` }));
 assert.equal(pickToSend(crowd, none, { cap: 500, sentToday: 0, hasPitch: () => true }).send.length, 20, "the cap can never pass 20");
 assert.equal(pickToSend([row({ id: "a" }), row({ id: "b" })], none, { cap: 5, sentToday: 0, hasPitch: () => true }).send.length, 1, "one email per address");
-const pitch = pitchFor(row({ name: "CA Rachana Ranade", kind: "person", platform: "YouTube", focus: "stock market basics" }), { link: "https://stockaar.vercel.app/?utm_source=outreach", scans: SCANS.length, sender: "Stockaar" });
+const pitch = pitchFor(row({ name: "CA Rachana Ranade", kind: "person", platform: "YouTube", focus: "stock market basics" }), { link: "https://bazaardots.app/?utm_source=outreach", scans: SCANS.length, sender: "Stockaar" });
 assert(pitch.body.startsWith("Hi Rachana,") && pitch.body.includes("watching your YouTube videos about stock market basics"), pitch.body.slice(0, 120));
 assert(pitch.body.includes(OPT_OUT) && pitch.body.includes("not investment advice") && isClean(pitch.body) && isClean(pitch.subject));
 assert(readPitchFile("Subject: Hello\n\nBody without the line")!.body.includes(OPT_OUT), "an edited pitch keeps the opt-out line");
@@ -493,7 +495,7 @@ delete process.env.BUFFER_API_KEY;
 
   assert.deepEqual(spokenWords("It got a ₹1,034 crore order, up 9.5%."), ["It", "got", "a", "1034", "crore rupees", "order,", "up", "9.5 percent."]);
   assert.deepEqual(spokenWords("₹15 for every ₹1 it earned"), ["15 rupees", "for", "every", "1 rupee", "it", "earned"]);
-  assert.equal(spokenWords("on Stockaar.")[1], "Stock aar.");
+  assert.equal(spokenWords("on Bazaardots.")[1], "Bazaar dots.");
   assert.deepEqual([101, 943000, 20000000].map(inWords), ["one hundred one", "nine lakh forty three thousand", "two crore"], "numbers the Indian way");
   assert.deepEqual(aloud("₹9,750 of tax, up 0.8%."), ["nine thousand seven hundred fifty rupees", "of", "tax,", "up", "zero point eight percent."]);
   assert.deepEqual(aloud("Free on Bazaardots!"), ["Free", "on", "Bah zaar dots!"], "never 'bizarre dots'");
@@ -526,6 +528,7 @@ delete process.env.BUFFER_API_KEY;
   const FACTS: Record<string, Record<string, string>> = {
     "hindi-search": { n: "77", all: "750", rules: "Under ₹10,000 Cr, Debt, as % of equity ≤ 50%, Profit growth ≥ 5%" }, "english-search": { n: "16", all: "750", rules: "Defence, Management outlook: positive or better" }, "hinglish-search": { n: "1", all: "750" },
     "scan-record": { a: "55", b: "49" }, concalls: { n: "660" }, "market-map": { n: "400" }, "sip-calculator": { value: "43,41,925", put: "19,06,349" }, "capital-gains": { gain: "2,00,000", tax: "9,750" },
+    "connect-dots": { from: "BSE", to: "Avenue Supermarts", best: "3" }, "mutual-funds": { all: "2,118", n: "345", direct: "71", regular: "50" }, calculators: { back: "1.04", half: "More than half of it is interest" },
   };
   const wordsOf = (shots: Shot[]) => shots.reduce((n, s) => n + plainSay(s.say).split(" ").length, 0);
   // With the page's figures and without any: a page that changed must not break the film or make it claim something.

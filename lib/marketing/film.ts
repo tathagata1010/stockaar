@@ -77,6 +77,14 @@ export type FilmJob = {
   log?: (m: string) => void;
 };
 
+/** The browser now and then stops answering. Without a limit that would hold up the day's posts for an hour. */
+async function within<T>(seconds: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([work, new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error(`the browser did not answer for ${seconds} seconds`)), seconds * 1000); })]);
+  } finally { clearTimeout(timer); }
+}
+
 /** Makes the video. Without ffmpeg it saves a still from late in each shot instead. */
 export async function makeFilm(job: FilmJob): Promise<Film> {
   const log = job.log ?? (() => {});
@@ -91,12 +99,11 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
   const seconds = Math.round(tl.seconds * 10) / 10;
   const opening = tl.scenes[0], cover = Math.round((opening.at + Math.min(opening.until - 0.25, (opening.words.at(-1)?.end ?? 1) + 0.05)) * 1000);
   const browser = await chromium.launch();
+  let stop: () => unknown = () => {};
   try {
-    const open = () => openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") });
-    const shoot = async (p: Page, t: number) => {
-      await p.evaluate((x) => (window as unknown as { seek: (t: number) => void }).seek(x), t);
-      return p.screenshot({ type: "jpeg", quality: 93 });
-    };
+    const stage = () => within(100, openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") }));
+    const open = () => stage().catch((e: Error) => { log(`the first try at drawing failed (${e.message}), once more`); return stage(); });
+    const shoot = (p: Page, t: number) => within(60, p.evaluate((x) => (window as unknown as { seek: (t: number) => void }).seek(x), t).then(() => p.screenshot({ type: "jpeg", quality: 93 })));
     const stills: string[] = [];
     const first = await open();
     for (const [i, s] of tl.scenes.entries()) {
@@ -113,6 +120,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
     // The frames are JPEG (full range); phones expect video range, or every colour turns harsher.
     const colour = ["-vf", "scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"];
     const ff = spawn(ffmpegBin(), ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100", "-map", "0:v", "-map", "1:a", "-t", String(tl.seconds), "-c:v", "libx264", "-preset", "medium", "-crf", "19", ...colour, "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", mp4], { stdio: ["pipe", "ignore", "pipe"] });
+    stop = () => ff.kill();
     let said = "";
     ff.stderr.on("data", (d) => (said += d));
     // ffmpeg stopping early is reported through its exit code below, not as a broken pipe.
@@ -129,6 +137,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
     if (code !== 0) throw new Error(`ffmpeg: ${said.trim().split("\n").pop() ?? `exit ${code}`}`);
     return { mp4, stills, seconds, voice, cover, notes };
   } finally {
+    stop();
     await browser.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }

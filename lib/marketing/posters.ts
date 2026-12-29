@@ -65,7 +65,7 @@ export async function postTelegram(post: Post, image: Image, video: Video = null
       form.set("chat_id", chat);
       form.set("caption", text.length <= 1024 ? text : post.headline.slice(0, 1000));
       form.set("supports_streaming", "true");
-      form.set("video", videoBlob(video), video.mime === "video/mp4" ? "stockaar.mp4" : "stockaar.webm");
+      form.set("video", videoBlob(video), video.mime === "video/mp4" ? "bazaardots.mp4" : "bazaardots.webm");
       id = await call("sendVideo", form);
       if (text.length > 1024) id = await call("sendMessage", { chat_id: chat, text, link_preview_options: { is_disabled: true } });
     } else if (image) {
