@@ -119,12 +119,19 @@ const cases: [string, string, boolean][] = [
 ];
 for (const [at, now, want] of cases) assert.equal(sinceLastClose(ist(at), ist(now)), want, `read ${at}, now ${now}`);
 
-// --- the source handed out a Sensex from before the close at 16:37 on 29 December 2026, and it would have stayed all night
+// --- on 29 December 2026 the source went back and forth between the Sensex close and the price before the closing trades
 const { isFinal } = await import("../lib/pulse");
-const seen = (...times: string[]) => times.map((t) => ({ tradedAt: ist(t) }));
-assert(isFinal(seen("2026-12-29T15:41", "2026-12-29T15:42", "2026-12-29T15:41"), ist("2026-12-29T16:37")), "closing figures are in");
-assert(!isFinal(seen("2026-12-29T15:41", "2026-12-29T15:21", "2026-12-29T15:41"), ist("2026-12-29T16:37")), "one index is still before the close");
-assert(!isFinal(seen("2026-12-29T15:41", "2026-12-29T15:42"), ist("2026-12-29T16:37")), "one index is missing");
+const { closingLevel } = await import("../lib/market");
+const day = [{ at: 920, p: 81894.1 }, { at: 925, p: 81906.21875 }], early = [...day, { at: 930, p: 81906.21875 }], whole = [...day, { at: 930, p: 82181.9765625 }];
+for (const bars of [day, early, whole]) assert.equal(closingLevel(82181.98, bars), 82181.98, "the closing figure is known whatever the last bar says");
+assert.equal(closingLevel(81906.22, whole), 82181.98, "the early price is put right by a bar that has the closing trades");
+for (const bars of [day, early]) assert.equal(closingLevel(81906.22, bars), null, "the early price is never taken for the close");
+assert.equal(closingLevel(82181.98, []), null, "with nothing to compare, nobody knows");
+const shut = [{ closed: true }, { closed: true }, { closed: true }];
+assert(isFinal(shut, ist("2026-12-29T16:37")) && isFinal(shut, ist("2026-12-30T08:00")), "closing figures are in");
+assert(!isFinal(shut, ist("2026-12-29T16:20")), "the closing trades may still be arriving");
+assert(!isFinal([{ closed: true }, {}, { closed: true }], ist("2026-12-29T16:37")), "one index is still before the close");
+assert(!isFinal(shut.slice(1), ist("2026-12-29T16:37")), "one index is missing");
 assert.deepEqual(["2026-12-24T11:00", "2026-12-25T11:00", "2026-12-27T11:00", "2026-12-24T09:14", "2026-12-24T15:31"].map((t) => isMarketOpen(new Date(ist(t)))), [true, false, false, false, false]);
 assert.deepEqual(marketDay(ist("2026-12-24T14:10")), { open: true, at: 295 / 375, minutes: 80 });
 assert.deepEqual(marketDay(ist("2026-12-24T08:45")), { open: false, opens: "today at 9:15", minutes: 30 });
