@@ -39,6 +39,9 @@ export default async function IndicesPage() {
       <MarketTabs active="indices" />
       <IndexTable rows={rows} />
       <p className="mt-2 t-caption">Closing figures of {dateOf(file.days.at(-1)!)}, from NSE. Returns leave out dividends. &ldquo;P/E against its past&rdquo; is the share of weeks since April 2021 on which the index was cheaper than now.</p>
+      <details className="card mt-5 p-4"><summary className="cursor-pointer font-medium">Every index, A to Z</summary>
+        <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">{[...rows].sort((a, b) => a.n.localeCompare(b.n)).map((r) => <li key={r.slug}><Link href={r.href} prefetch={false} className="flex min-h-10 items-center text-sm hover:underline">{r.n}</Link></li>)}</ul>
+      </details>
       <PageFooter page="indices" />
     </main>
   );

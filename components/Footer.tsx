@@ -14,7 +14,7 @@ const COMPANY: NavItem[] = [
   { href: "/refund-policy", label: "Refunds" },
   { href: "/disclaimer", label: "Disclaimer" },
 ];
-const [MARKET, COMPANIES, TOOLS] = MENU;
+const [MARKET, COMPANIES, FUNDS, TOOLS] = MENU;
 const FIND: NavItem[] = [{ href: "/scans", label: "Scans" }, { href: "/screener", label: "Screener" }];
 
 export function Footer() {
@@ -29,6 +29,7 @@ export function Footer() {
           <div className="space-y-1.5">
             <Row title={MARKET.title} items={MARKET.items} />
             <Row title={COMPANIES.title} items={[...FIND, ...COMPANIES.items]} />
+            <Row title={FUNDS.title} items={FUNDS.items} />
             <Row title={TOOLS.title} items={TOOLS.items} />
             <Row title={APP_NAME} items={COMPANY} open />
           </div>

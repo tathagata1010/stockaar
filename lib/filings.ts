@@ -75,7 +75,7 @@ export async function fetchTodayFilings(): Promise<Filing[]> {
 
   let rows: NseRow[] = [];
   try {
-    const res = await fetch(url, { headers: { ...NSE_HEADERS, Cookie: cookie }, cache: "no-store" });
+    const res = await fetch(url, { headers: { ...NSE_HEADERS, Cookie: cookie }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
     if (!res.ok) {
       console.warn(`[filings] ${res.status}`);
       return [];

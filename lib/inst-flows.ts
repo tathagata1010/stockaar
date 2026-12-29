@@ -177,6 +177,7 @@ async function fetchOne(url: string, type: DealType): Promise<Deal[]> {
     const res = await fetch(url, {
       headers: { "User-Agent": UA, Accept: "text/csv,text/plain,*/*" },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) return [];
     const text = await res.text();

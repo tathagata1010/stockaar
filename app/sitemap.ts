@@ -121,10 +121,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const calculatorEntries: MetadataRoute.Sitemap = CALCS.filter((c) => !c.href).map((c) => ({ url: sitemapUrl(`/calculators/${c.id}`), changeFrequency: "monthly", priority: 0.8 }));
   const book = await getFundBook().catch(() => null);
+  // Fund prices come once a day, in the evening.
+  const priced = book ? { lastModified: new Date(`${book.day}T17:30:00Z`) } : {};
   const fundEntries: MetadataRoute.Sitemap = book ? [
-    ...book.kinds.map((k) => ({ url: sitemapUrl(`/funds/category/${k.id}`), changeFrequency: "daily" as const, priority: 0.8 })),
-    ...book.houses.map((h) => ({ url: sitemapUrl(`/funds/house/${h.slug}`), changeFrequency: "weekly" as const, priority: 0.6 })),
-    ...book.funds.map((f) => ({ url: sitemapUrl(`/funds/${f.id}`), changeFrequency: "daily" as const, priority: 0.7 })),
+    ...book.kinds.map((k) => ({ url: sitemapUrl(`/funds/category/${k.id}`), ...priced, changeFrequency: "daily" as const, priority: 0.8 })),
+    ...book.houses.map((h) => ({ url: sitemapUrl(`/funds/house/${h.slug}`), ...priced, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...book.funds.map((f) => ({ url: sitemapUrl(`/funds/${f.id}`), ...priced, changeFrequency: "daily" as const, priority: 0.7 })),
   ] : [];
   let learnEntries: MetadataRoute.Sitemap = [];
   try {

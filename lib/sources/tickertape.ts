@@ -28,7 +28,7 @@ async function resolveSid(symbol: string): Promise<string | null> {
   const cached = await redis.get<string>(SID_KEY(symbol)).catch(() => null);
   if (cached) return cached;
   const url = `${TT_BASE}/stocks/search?text=${encodeURIComponent(symbol)}&types=stock&pageNumber=0`;
-  const res = await fetch(url, { headers: HEADERS, cache: "no-store" }).catch(() => null);
+  const res = await fetch(url, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8_000) }).catch(() => null);
   if (!res || !res.ok) return null;
   try {
     const json = (await res.json()) as TtSearchResponse;
@@ -95,7 +95,7 @@ export async function fetchTickertapeInfo(
   if (cached) return cached;
 
   const url = `${TT_BASE}/stocks/info/${encodeURIComponent(sid)}`;
-  const res = await fetch(url, { headers: HEADERS, cache: "no-store" }).catch(() => null);
+  const res = await fetch(url, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8_000) }).catch(() => null);
   if (!res || !res.ok) return null;
   let json: TtInfoResponse;
   try {
@@ -131,7 +131,7 @@ export async function fetchTickertapeFundamentals(
   if (!sid) return null;
 
   const url = `${TT_BASE}/stocks/check-screener/${encodeURIComponent(sid)}`;
-  const res = await fetch(url, { headers: HEADERS, cache: "no-store" }).catch(() => null);
+  const res = await fetch(url, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(8_000) }).catch(() => null);
   if (!res || !res.ok) return null;
   let json: TtScreenerResponse;
   try {

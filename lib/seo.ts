@@ -27,5 +27,7 @@ export function preview<T extends Metadata>(page: T, of?: string): T & Metadata 
   const title = (typeof t === "string" ? t : t && "absolute" in t ? t.absolute : null) || `${APP_NAME}: ${APP_TAGLINE}`, description = page.description ?? undefined;
   // The day is there for sites that keep a picture by its address: tomorrow's is a new one.
   const images = [{ url: `${cardUrl(of ?? path)}&d=${new Date().toISOString().slice(0, 10)}`, width: 1200, height: 630, alt: title }];
-  return { ...page, openGraph: { type: "website", siteName: APP_NAME, locale: "en_IN", url: of ?? path, title, description, images, ...page.openGraph }, twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) } };
+  // Search engines cut a title at about sixty letters, and show the site's name on a line of its own.
+  const shown = typeof t === "string" && t.length > 60 ? { absolute: t } : t;
+  return { ...page, ...(shown ? { title: shown } : {}), openGraph: { type: "website", siteName: APP_NAME, locale: "en_IN", url: of ?? path, title, description, images, ...page.openGraph }, twitter: { card: "summary_large_image", title, description, images: images.map((i) => i.url) } };
 }

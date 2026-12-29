@@ -49,6 +49,11 @@ export default async function HousePage({ params }: Props) {
             <Link href={`/investors/${owner!.slug}`} className="btn-ghost mt-4">All {owner!.stakes.length} companies, and what changed</Link>
           </Panel>
         ) }] : []),
+        { id: "a-z", label: "A to Z", content: (
+          <Panel title={`Every ${h.name} fund, A to Z`}>
+            <ul className="grid gap-x-8 sm:grid-cols-2">{[...list].sort((a, b) => a.n.localeCompare(b.n)).map((f) => <li key={f.id}><Link href={`/funds/${f.id}`} prefetch={false} className="flex min-h-10 items-center py-1 text-sm hover:underline">{f.n}</Link></li>)}</ul>
+          </Panel>
+        ) },
         { id: "mix", label: "Where the money is", content: <Panel title="By what its funds hold" lead={`${crore(h.size)} in all.`}><div className="max-w-xl"><CountBars rows={sizes} format={(n) => crore(n)} /></div></Panel> },
       ]} />
       <FundNote day={book.day} costsOn={book.costsOn} />
