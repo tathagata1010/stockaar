@@ -11,7 +11,7 @@ import { isJob } from "@/lib/auth/job-key";
 // stock shares one copy, so the cost grows with the number of stocks, not of visitors.
 // Groq's free tier allows each model about 8,000 tokens a minute and a daily total, so a
 // run writes at most `limit` new ones (default 12) and stops after four minutes.
-// Scheduled in .github/workflows/jobs.yml; `?limit=` changes the batch.
+// Scheduled in vercel.json; `?limit=` changes the batch.
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 

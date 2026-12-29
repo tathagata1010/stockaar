@@ -11,14 +11,15 @@ import { Preparing } from "@/components/scans/Preparing";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { STAGES } from "@/lib/screen";
 import type { Stage } from "@/lib/technical-universe";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Market Health: How Many NSE Stocks Are Really Rising",
   description: "See whether the Nifty's move is shared: stocks above their 50 and 200-day averages, new highs and lows, and sharp moves over the past year. Free, no login.",
   alternates: { canonical: "/market" },
-};
+});
 
 export default function MarketPage() {
   return (

@@ -1,6 +1,8 @@
 // Today's reading from each tool, in a few rows. The desk on the home page shows the ones
 // this visitor uses most. It is the same file for everyone: which of it to show is decided
 // in the browser, so nobody's habits reach us and the CDN can answer nearly every request.
+import { getFundBook } from "./funds/data";
+import { ahead, groupList } from "./funds/view";
 import { bandOf, returnsOf, type IndexFile } from "./index-days";
 import { indexHref } from "./index-links";
 import { biggestMoves, getInvestors } from "./investors";
@@ -94,7 +96,7 @@ function fromIndices(file: IndexFile): Desk {
 }
 
 export async function getDesk(): Promise<Desk> {
-  const [scans, index, calls, volume, investors, materials, sectors, traded, bets, world, dots, play, basket] = await Promise.all([
+  const [scans, index, calls, volume, investors, materials, sectors, traded, bets, world, dots, play, funds, basket] = await Promise.all([
     attempt(async () => { const d = await getScanData(); return d && fromScans(d); }),
     attempt(async () => fromIndices(await getIndexFile())),
     attempt(async (): Promise<DeskCard> => {
@@ -144,17 +146,23 @@ export async function getDesk(): Promise<Desk> {
       return first ? { says: "A new one every day. Six clues, six tries.", rows: [{ label: "Today's company", note: `First clue: ${first.says}`, href: "/play" }] } : null;
     }),
     attempt(async (): Promise<DeskCard> => {
+      const book = await getFundBook(), five = ahead(groupList(book, "shares"), 5);
+      return { says: `${five.ahead} of ${five.of} share funds beat their index over five years.`, rows: (["large-cap", "flexi-cap", "mid-cap", "small-cap", "elss"] as const).flatMap((id) => { const k = book.kinds.find((x) => x.id === id); return k && k.mid[2] !== null ? [{ label: k.name, note: `${k.count} funds. The middle one, a year over five`, href: `/funds/category/${id}`, value: `${k.mid[2].toFixed(1)}%` }] : []; }) };
+    }),
+    attempt(async (): Promise<DeskCard> => {
       const s = ["RELIANCE", "TCS", "HDFCBANK", "ITC", "TITAN"], b = basketOf(await getStockDays(), await getIndexFile(), s);
       return { says: `₹1,00,000 split over ${s.length} household names a year ago is ₹${Math.round(worthOf(b).at(-1)!).toLocaleString("en-IN")} now. ${basketSays(b).split(". ")[0].replace(/\.$/, "")}.`, rows: b.rows.map((r) => ({ symbol: r.s, label: r.n, note: "One year", href: `/tools/basket?s=${s.join(",")}`, move: (r.v.at(-1)! - 1) * 100 })) };
     }),
   ]);
   return {
-    ...scans, ...index, ...bets, ...(world && { world }), ...(dots && { dots }), ...(play && { play }), ...(basket && { basket }),
+    ...scans, ...index, ...bets, ...(world && { world }), ...(dots && { dots }), ...(play && { play }), ...(basket && { basket }), ...(funds && { funds }),
     ...(calls && { concalls: calls }), ...(volume && { volume }), ...(investors && { investors }), ...(materials && { materials }), ...(sectors && { map: sectors }), ...(traded && { stock: traded }),
     compare: { says: "Two to eight companies, side by side.", rows: POPULAR_COMPARISONS.slice(0, 5).map(([a, b]) => ({ symbol: a, label: `${named(a)} and ${named(b)}`, href: compareHref(a, b) })) },
     shapes: { says: "Pick a shape or draw your own.", rows: PRESETS.slice(0, 5).map((p) => ({ label: p.name, href: `/shapes?d=${writeShape(p.line)}`, line: p.line })) },
     returns: { says: "What an investment would be worth now, beside the Nifty.", rows: [["TCS", "ITC"], ["RELIANCE", "HDFCBANK"], ["TITAN", "MARUTI"]].map((s) => ({ symbol: s[0], label: s.map(named).join(" or "), href: `/tools/returns?s=${s.join(",")}` })) },
+    calculators: { says: "A picture for every answer. Nothing you type leaves your device.", rows: [["What a SIP grows to", "/tools/sip-calculator"], ["Loan EMI and its interest", "/calculators/emi"], ["Income tax, old or new", "/calculators/income-tax"], ["How much to retire on", "/calculators/retirement"], ["Rent or buy a home", "/calculators/rent-or-buy"]].map(([label, href]) => ({ label, href })) },
     doctor: { says: "Checks what you hold for heavy concentration and weak spots.", rows: [] },
+    today: { says: "Eight quick cards. Most ask you to guess first.", rows: [] },
     you: { says: "What the companies you open have in common, and others like them.", rows: [{ label: "Pick blind", note: "Two companies, no names. Which would you read about?", href: "/you#blind" }] },
     watchlist: { says: "The companies you follow, with what changed since yesterday.", rows: [] },
     alerts: { says: "An email when a price you chose is reached.", rows: [] },

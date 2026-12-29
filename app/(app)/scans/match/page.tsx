@@ -6,14 +6,15 @@ import { ScanTable } from "@/components/scans/ScanTable";
 import { StockPickerLink } from "@/components/scans/StockPickerLink";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { SCANS } from "@/lib/scans";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Scan Match: Which Scans Does a Stock Pass?",
   description: "Pick any NSE stock to see every scan it passes and every caution it raises, or rank all stocks by how many scans they match.",
   alternates: { canonical: "/scans/match" },
-};
+});
 
 type Props = { searchParams: Promise<{ symbol?: string }> };
 

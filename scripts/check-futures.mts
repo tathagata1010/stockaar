@@ -114,7 +114,7 @@ check("riddle: clues and shared text do not name the company", () => {
   const clues = cluesOf([year as never, { ...split, says: "money" } as never, { ...split, says: "owners" } as never], { name: "Tata Motors Ltd", sector: "Auto", rank: 22, of: 100, homes: ["Nifty EV"] });
   assert.deepEqual(clues.map((c) => c.kind), ["split", "year", "split", "rank", "letter"]); assert.equal(clues[0].says, "money"); assert.match(clues[3].says, /22nd largest/); assert.match(clues[4].note, /2 words, and the first has 4 letters/);
   assert.ok(!clues.some((c) => `${c.says} ${c.note}`.includes("Tata")));
-  assert.ok(!shareText(3, [{ ...SKIPPED, s: "TCS", n: "TCS" }], "https://example.com").includes("TCS"));
+  assert.ok(!shareText(3, [{ ...SKIPPED, s: "TCS", n: "TCS" }]).includes("TCS"));
 });
 check("riddle: a run of days counts today only once it is played", () => {
   const win = { g: [{ ...SKIPPED, right: true }] }, lost = { g: Array(6).fill(SKIPPED) };

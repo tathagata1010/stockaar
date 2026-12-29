@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /** How long one dot takes, and how far apart the first and the last set off. */
 const MOVE = 760;
-const APART = { swarm: 420, sweep: 900, rain: 1100 } as const;
+const APART = { swarm: 420, sweep: 900, rain: 1100, /** Under a finger: no flight, just there. */ snap: 0 } as const;
 export type Pace = keyof typeof APART;
 
 /** `p` is how far along its flight a dot is, 0 to 1. */
@@ -47,7 +47,7 @@ export function DotStage({ scene, place, pace = "swarm", from = "middle", alive 
     const c = canvas.current, g = c?.getContext("2d"), v = s.current;
     v.raf = 0;
     if (!c || !g) return;
-    const w = c.clientWidth, h = c.clientHeight, dpr = c.width / w || 1, t = performance.now() - v.start, n = v.to.length, apart = APART[v.pace];
+    const w = c.clientWidth, h = c.clientHeight, dpr = c.width / w || 1, t = performance.now() - v.start, n = v.to.length, apart = APART[v.pace], move = v.pace === "snap" ? 130 : MOVE;
     let moving = false;
     // Hovering starts and stops gently.
     const goal = v.alive ? 1 : 0;
@@ -58,7 +58,7 @@ export function DotStage({ scene, place, pace = "swarm", from = "middle", alive 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
-      const a = v.was[i], b = v.to[i], d = v.now[i], late = (v.pace === "sweep" ? i / n : (i * 0.618034) % 1) * apart, p = Math.max(0, Math.min(1, (t - late) / MOVE));
+      const a = v.was[i], b = v.to[i], d = v.now[i], late = (v.pace === "sweep" ? i / n : (i * 0.618034) % 1) * apart, p = Math.max(0, Math.min(1, (t - late) / move));
       if (p < 1) moving = true;
       const k = v.pace === "rain" ? drop(p) : ease(p), bend = v.pace === "rain" ? 0 : Math.sin(Math.PI * p) * 0.16, dx = b.x - a.x, dy = b.y - a.y;
       d.x = a.x + dx * (v.pace === "rain" ? ease(Math.min(1, p * 1.4)) : k) - dy * bend; d.y = a.y + dy * k + dx * bend;

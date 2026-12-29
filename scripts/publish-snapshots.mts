@@ -20,6 +20,9 @@ const { warmUniverse } = await import("../lib/universe");
 const { warmStatements } = await import("../lib/statements");
 const { warmMarketDays, daysAfter, getIndexFile, getStockDays, getEtfDays, getPayouts } = await import("../lib/market-days");
 const { warmFutures, getFutures, getWatch } = await import("../lib/futures-days");
+const { FUNDS_KEY, getFundFile } = await import("../lib/funds/data");
+const { FUND_PRICES_KEY, getFundPrices } = await import("../lib/funds/prices");
+const { refreshFunds } = await import("../lib/funds/refresh");
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 
 const ship = process.argv.includes("--ship"), out = process.argv.slice(2).find((a) => !a.startsWith("--"));
@@ -53,6 +56,18 @@ await part("companies", async () => { let n = 0; for (let i = 0; i < 3; i++) { n
 const yearly = held("statements:v1") ?? (ship ? { at: 0, value: (await loadSnapshot<{ builtAt?: number }>("statements:v1")) ?? {} } : null);
 if (Date.now() - (yearly?.value.builtAt ?? 0) > STATEMENTS_EVERY) await part("yearly figures", async () => { const n = await warmStatements(); return n > NSE_SYMBOLS.length * 0.6 ? `${n} companies` : null; });
 
+// AMFI's figures are new once a day, so the first run of a day reads them and the rest leave it alone.
+const FUNDS_EVERY = 18 * 3_600_000;
+let funds: { list: unknown; prices: unknown } | null = null;
+if (!ship) await part("mutual funds", async () => {
+  const was = await getFundFile(), prices = await getFundPrices();
+  if (Date.now() - was.builtAt < FUNDS_EVERY) return `kept, as of ${was.day}`;
+  const r = await refreshFunds({ funds: was, prices, most: 12 });
+  if (r.funds.funds.length < was.funds.length * 0.9) return null;
+  funds = { list: r.funds, prices: r.prices };
+  return `${r.funds.funds.length} for ${r.funds.day}, ${r.added} days of prices added`;
+});
+
 /** Smallest acceptable size of each, so an empty file never replaces a good one. */
 const values: Record<string, unknown> = {
   "technicals:v4": problems.includes("prices") ? null : await loadSnapshot("technicals:v4"),
@@ -60,13 +75,15 @@ const values: Record<string, unknown> = {
   "statements:v1": problems.includes("yearly figures") ? null : await loadSnapshot("statements:v1"),
   "index-days:v1": await getIndexFile(), "stock-days:v1": await getStockDays(), "etf-days:v1": await getEtfDays(),
   "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(), "payouts:v1": await getPayouts(),
+  // Nothing new still says the held copy is right, once there is one.
+  [FUNDS_KEY]: funds ? (funds as { list: unknown }).list : held(FUNDS_KEY)?.value, [FUND_PRICES_KEY]: funds ? (funds as { prices: unknown }).prices : held(FUND_PRICES_KEY)?.value,
 };
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "snapshots");
 for (const key of PUBLISHED) {
   const value = values[key];
   if (!value) { console.log(`${key}: kept as it was`); continue; }
   if (ship) {
-    if (key.includes("days") || key === "payouts:v1") continue; // lib/*-seed.json, from npm run days and npm run payouts.
+    if (key.includes("days") || key === "payouts:v1" || key.startsWith("fund")) continue; // lib/*-seed.json, from npm run days, payouts and funds.
     const file = path.join(LIB, `${key.split(":")[0]}.json`), text = JSON.stringify({ at: Date.now(), gz: gzipSync(JSON.stringify(value), { level: 9 }).toString("base64") });
     fs.mkdirSync(LIB, { recursive: true }); fs.writeFileSync(`${file}.new`, text); fs.renameSync(`${file}.new`, file);
     console.log(`${path.basename(file)}: ${Math.round(text.length / 1024)} KB`);

@@ -35,7 +35,6 @@ export const PLANS = {
     features: [
       "Unlimited stocks",
       "Unlimited alerts",
-      "Real-time updates",
       "Priority email delivery",
       "Advanced market data",
     ],

@@ -1,12 +1,13 @@
 import { PageFooter } from "@/components/PageFooter";
 import { ReturnsTool } from "@/components/tools/ReturnsTool";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = preview({
   title: "Stock Returns Calculator: Lumpsum or SIP in Any NSE Stock",
   description: "See what a one-time investment or monthly SIP in any NSE stock would be worth today, next to the Nifty 50, and the worst fall along the way.",
   alternates: { canonical: "/tools/returns" },
-};
+});
 
 type Props = { searchParams: Promise<{ s?: string }> };
 

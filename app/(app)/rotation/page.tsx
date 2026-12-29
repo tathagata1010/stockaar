@@ -14,14 +14,15 @@ import { sectorRace } from "@/lib/sector-race";
 import { dateOf, monthOf, rotationView } from "@/lib/market-view";
 import { Delta } from "@/components/ui/StockCells";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Sector Rotation Map: Which NSE Sectors Are Leading Now",
   description: "See which NSE sectors and themes are leading, improving, weakening or lagging the Nifty 500, how they moved over two months, and what usually happened next. Free, no login.",
   alternates: { canonical: "/rotation" },
-};
+});
 
 const names = (spots: Spot[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(spots.map((s) => s.name.replace(/^Nifty (India )?/, "")));
 

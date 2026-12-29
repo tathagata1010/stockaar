@@ -8,6 +8,7 @@ import { ScanTable } from "@/components/scans/ScanTable";
 import { ShareLink } from "@/components/ShareLink";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { THEMES, findTheme, type Theme } from "@/lib/themes";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +18,11 @@ const heading = (t: Theme) => (t.kind === "group" ? `${t.name} group stocks` : `
 export async function generateMetadata({ params }: Props) {
   const theme = findTheme((await params).id);
   if (!theme) return {};
-  return {
+  return preview({
     title: `${heading(theme)} in India: List, Returns and Outlook`,
     description: `${theme.about} ${theme.symbols.length} NSE companies compared on returns, growth, debt and what management expects. Free, no login.`,
     alternates: { canonical: `/themes/${theme.id}` },
-  };
+  });
 }
 
 export default async function ThemePage({ params }: Props) {

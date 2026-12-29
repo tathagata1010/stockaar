@@ -8,6 +8,7 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | --- | --- | --- |
 | `/scans`, `/scans/[id]` | 65 ready-made lists, each with its rule, as a table or as charts. Price scans also show a track record and who is new this week. Seven follow rules that well-known investors wrote down (Graham, Buffett, Lynch, O'Neil and others), and say which parts of them we cannot check | `lib/scans.ts`, `lib/price-rules.ts`, `lib/track-record.ts` |
 | `/watch` | Twelve companies a day, each told in under a minute by a hundred dots, silently or read aloud. Every company has its own story: its price and results told by what happened to them, the two most unusual things about it, and its six answers, opening with the reason it is on the list. On a phone it fills the screen and runs on to the next one. `?s=TCS` starts with any company | `lib/twelve.ts`, `lib/story-pick.ts`, `lib/story.ts`, `lib/spoken.ts`, `components/film/` |
+| `/today` | Today's cards: eight quick guesses a day on results, funds, the market and money sums, answered in dots. What someone answers, skips or asks for more of decides the next card. Beside them, everything the app has learnt, with a way to correct it, switch it off or clear it. Also on the home page. |
 | `/you` | Made for you: what the companies you open have in common, others like them, five blind picks a day, your usual round and how each company did since you first looked. Worked out in the browser; nothing about the visitor is sent. |
 | `/dots` | Connect the dots: what ties one company to another, as a web to walk through. A link is a shared business group, theme, line of work or named owner, each with its reason in words. A new pair to connect every day, a free walk from any company (`?s=`), and the shortest way between any two (`?s=&to=`). One small file (`/api/web`) holds the web; the walking happens in the browser | `lib/links.ts`, `lib/links-data.ts`, `components/dots/` |
 | `/play` | One of the Nifty 100 a day to guess from its own figures: six clues, six tries, hints on sector, size and year after each guess. The answer is worked out from the date and checked on the server; what is played stays in the browser. `?d=` opens an earlier day | `lib/riddle.ts`, `lib/riddle-data.ts`, `components/play/` |
@@ -22,13 +23,24 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | `/compare/[pair]` | Two to eight companies side by side (`A-vs-B-vs-C`): price, growth, quality, safety and the business, with the strongest on each line marked and the differences in words | `lib/compare.ts`, `lib/compare-table.ts` |
 | `/investors`, `/investors/[slug]` | Search any shareholder named in the filings, and see everything they hold, what it is worth and what changed in a quarter. Also which promoters bought or sold their own shares on the exchange | `lib/owners.ts`, `lib/investors.ts`, `lib/stake-changes.ts` |
 
+## Mutual funds and planning
+
+| Page | What it does | Main code |
+| --- | --- | --- |
+| `/funds` | Every open mutual fund as a dot, sorted four ways: what it holds, five-year return, against its index, yearly charge. Then by kind, by index and by fund house, with search and the funds someone follows | `lib/funds/`, `components/funds/FundSwarm.tsx` |
+| `/funds/[id]` | One fund: what a monthly SIP or one amount really became, beside a Nifty 50 index fund and the middle fund of its kind; its rank; each calendar year; every one, three and five-year stretch; direct against regular in rupees; others like it | `lib/funds/view.ts`, `components/funds/Made.tsx` |
+| `/funds/find` | All funds by return, charge, size, kind, house or index. The choices are in the address (`?track=nifty-50&sort=cost`) | `components/funds/Finder.tsx`, `/api/funds` |
+| `/funds/compare?f=a,b` | Up to four funds side by side, the same SIP in each | `components/funds/Versus.tsx` |
+| `/funds/category/[kind]`, `/funds/house/[slug]` | One kind of fund, or one house with the companies it owns most of | `lib/funds/kinds.ts` |
+| `/calculators`, `/calculators/[id]` | 46 calculators in six groups (grow, save, borrow, tax, plan, shares). Each answers with a hundred dots, shows the years, explains itself, and can hold one answer while another is tried. What is typed stays in the address after `#`, which browsers never send | `lib/calc/`, `components/calculators/` |
+
 ## Understand the market
 
 | Page | What it does | Main code |
 | --- | --- | --- |
-| `/` | Every company as a dot; tap a question and the ones that pass gather in the middle. Someone who has been here before gets their daily cards and most-used tool first | `lib/field.ts`, `components/home/MarketField.tsx`, `components/desk/` |
+| `/` | A question box and today's most surprising answers in large words, with every company as a dot beside them: the ones that pass gather by sector. Someone who has been here before gets the market's day, their daily cards and most-used tool first | `lib/field.ts`, `lib/field-facts.ts`, `components/home/Telling.tsx`, `components/home/MarketField.tsx`, `components/desk/` |
 | Every page with prices | Prices, moves, index levels, the map and the home dots update once a minute while the market is open, from one shared file | `lib/pulse.ts`, `lib/live.ts`, `components/anim/Live.tsx` |
-| `/dashboard` | Indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `components/desk/` |
+| `/dashboard` | The market's day as a sky (sun, moon, countdown, the Nifty's line as the ground, kites for the biggest moves, a replay), indices, four scans, movers, and your desk: the tool you use most, what changed since you last looked, three ways to get more from it, and what goes well with it | `lib/market.ts`, `lib/sky.ts`, `components/home/SkyScene.tsx`, `components/desk/` |
 | `/market` | Breadth over the past year: how many stocks are behind the index, and the year replayed with every company as a dot | `lib/technical-universe.ts`, `lib/market-year.ts` |
 | `/week` | Five sessions in a few numbers. Source for the weekly post | `lib/week.ts` |
 | `/sectors`, `/indices`, `/indices/[slug]` | Industry pages, and every NSE index with its own past, the stocks in it and the ETFs that track it | `lib/market.ts`, `lib/market-days.ts` |
@@ -70,11 +82,21 @@ From the companies' own filings with NSE:
 
 `/tools/basket` (equal money in up to ten companies against the Nifty 50, `lib/basket.ts`), `/tools/returns`, `/tools/priced-in` (reverse DCF), `/tools/sip-calculator`, `/tools/capital-gains-tax-calculator`, `/tools/doctor`, `/tools/stock-check`, `/tools/rsi`.
 
+**What the app learns** (`lib/learner.ts`, `components/learner/store.ts`): each tool has a count of yes and no, split by before the open, market hours, after the close and weekend, fading by half in 21 days. Opening a page, staying, answering and "more like this" count for it; skipping, "fewer" and passing a next step by count against. It decides the cards at `/today` (`lib/deck.ts`), the first of the three next steps (`lib/steps.ts`), the order of the daily circles, which tool the desk opens on, the line under the greeting, the marked section on a company's page and the monthly amount funds and calculators start from. The fourth card is always something new.
+
 **Made for you** (`/you`, `lib/taste.ts`, `lib/you.ts`, `lib/you-made.ts`, `components/you/`): each company opened, held, chosen or picked blind counts, more for coming back and staying, and fades by half in 45 days. `leansOf` compares 15 traits and the line of work with all 750 companies; a trait is used when at least half of theirs and three companies have it and it is clearly more common than usual, four at most. Every trait is a screener filter, so the button into the screener finds exactly that many. Turning a company down counts against its kind, and any trait can be switched off or added. **Pick blind** shows two companies by four figures only, each ahead on two, and says after five what the choices had in common. **Your round** is the order in which someone uses the tools they return to; the first card under "Where to go next" follows it. It also appears as a card on the home page, a line on stock pages ("Has 3 of the 4 things you look for") and a "Your kind" button on every list. The shared file is `/api/companies` (`lib/you-facts.ts`, about 87 KB before compression, the same for everyone).
 
 **Your portfolio** (`/tools/portfolio`, `lib/holdings/`): add the trade or holdings file from any broker (Excel or CSV), or type the holdings in. It shows what they are worth, the yearly return, what the same money would have made in the Nifty 50, where the money sits, dividends received, what was sold and how it did since, and which holdings are on a warning list. Splits, bonuses, renamed companies and spun-off businesses are put right. The file is read in the browser and nothing about it is sent to us: the page fetches one file of prices for every company (`/api/book`), the same for everyone, and does the sums on the device. The stock page and the home page then show what you hold.
 
 `/connect` explains the MCP server at `/api/mcp`, which lets Claude, ChatGPT and other assistants use the scans. It is read-only and returns our own ratings and lists, not a price feed.
+
+## Sending things on
+- **A picture for every page** (`/card`, `lib/cards.ts`, `lib/card-art.tsx`): a scan's finding, a company's year, a fund's real SIP, a calculator's answer, drawn in the site's dots from the latest figures. Link previews use the wide one. The square is for a chat and the tall one for a status or a story.
+- **Share sheet** (`components/share`): on every open page, beside each finding on the first screen, and after a game. WhatsApp first, then the picture, the link, Telegram, X, and code for a website.
+- **Pictures to post** (`/pictures`): six of today's, and one for any company, free for groups, channels and blogs.
+- **Shared sums** (`/calculators/[id]/sum`): a calculator's link shows the answer before it is opened.
+- **Morning email** (`lib/newsletter.ts`): one finding with its picture, a different one each weekday and in the subject line, a button to forward it on WhatsApp, and one more thing to try.
+- **Which channel works** (`lib/came.ts`): visits, shares, sign-ups and payments counted by the place that brought them, in Vercel Analytics as `came`, `sent`, `subscribed`, `joined` and `paid`. The daily email list keeps the same place in `source`.
 
 ## On a phone
 
@@ -93,7 +115,7 @@ Everything is free while Pro is being prepared. Planned Pro (₹299 a month, ₹
 
 ## Not covered, because it needs paid data
 
-Live concalls, monthly mutual fund holdings, full balance sheets older than four years (sales and profit go back to FY18 from the filings), intraday data without delay, and BSE-only companies.
+Live concalls, what each mutual fund holds month by month (every house publishes its own file, so there is no fund overlap tool), full balance sheets older than four years (sales and profit go back to FY18 from the filings), intraday data without delay, and BSE-only companies.
 
 Credit ratings: NSE's feed covers mostly unlisted borrowers, so it is not used.
 

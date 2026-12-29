@@ -10,14 +10,15 @@ import { PE_FROM, priceBand, PRICE_WORDS, type PriceBand, type Valuation } from 
 import { indexHref } from "@/lib/index-links";
 import { getIndexFile } from "@/lib/market-days";
 import { dateOf, monthOf, valuationView } from "@/lib/market-view";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Is the Nifty Expensive? P/E of Every NSE Index Against Its Past",
   description: "Nifty 50, midcap, smallcap and sector P/E today against their own history, in one look, with what happened in the year after low, usual and high prices. Free, no login.",
   alternates: { canonical: "/valuation" },
-};
+});
 
 const BANDS: PriceBand[] = ["low", "usual", "high"];
 

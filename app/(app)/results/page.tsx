@@ -9,14 +9,15 @@ import { Panel } from "@/components/ui/Panel";
 import { CountBars, StatTile } from "@/components/ui/Visuals";
 import { getScanData } from "@/lib/scan-data";
 import { SCANS } from "@/lib/scans";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Quarterly Results Tracker for NSE Companies",
   description: "Latest quarterly sales and profit growth for NSE companies, with a four-quarter profit chart for each. Sort, filter and download. Free, no login.",
   alternates: { canonical: "/results" },
-};
+});
 
 export default function ResultsPage() {
   return (

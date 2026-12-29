@@ -7,7 +7,7 @@ import type { Saved } from "@/lib/holdings/types";
 import { leansOf, NEEDED, tasteOf, type Facts, type Lean } from "@/lib/taste";
 import { againstOf, likedOf, type You } from "@/lib/you";
 
-function symbolsIn(saved: Saved | null): string[] {
+export function symbolsIn(saved: Saved | null): string[] {
   if (!hasAny(saved) || saved.sample) return [];
   const q = new Map(saved.held.map((h) => [h.s, h.q]));
   if (!q.size) for (const t of saved.trades) q.set(t.s, (q.get(t.s) ?? 0) + (t.buy ? t.q : -t.q));

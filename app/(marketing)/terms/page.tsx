@@ -1,13 +1,14 @@
 import { FileText } from "lucide-react";
 import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 86400;
 
-export const metadata = {
+export const metadata = preview({
   title: "Terms of Service",
   description: `The terms that apply when you use ${APP_NAME}.`,
   alternates: { canonical: "/terms" },
-};
+});
 
 
 export default function TermsPage() {

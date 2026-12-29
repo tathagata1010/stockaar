@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { SectionBar, SectionEnd } from "@/components/SectionPager";
+import { readLearnt } from "@/components/learner/store";
+import { readYou } from "@/components/you/store";
+import { readsMost } from "@/lib/you-made";
 import { cn } from "@/lib/utils";
 import { useOpenByHash } from "@/lib/hooks/useOpenByHash";
 import { useSwipe } from "@/lib/hooks/useSwipe";
@@ -59,6 +62,9 @@ export function StickyScrollLayout({
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const at = sections.findIndex((s) => s.id === active);
   const [way, setWay] = useState<"next" | "back" | undefined>();
+  const [usual, setUsual] = useState<string>();
+  // Known only to this browser, and only marked: the sections keep their places.
+  useEffect(() => { if (readLearnt().on) setUsual(readsMost(readYou()).find((id) => sections.slice(1).some((s) => s.id === id))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!headRef.current || !rowRef.current) return;
@@ -132,6 +138,7 @@ export function StickyScrollLayout({
                 )}
               >
                 {s.label}
+                {s.id === usual && <span title="You read this most" className="h-1.5 w-1.5 rounded-full bg-mark"><span className="sr-only">, you read this most</span></span>}
                 {typeof s.badge === "number" && <span className="t-caption tabular-nums">{s.badge}</span>}
               </button>
             );
@@ -153,7 +160,7 @@ export function StickyScrollLayout({
         </div>
         {rightRail && !lead ? <aside className="hidden xl:block">{rightRail}</aside> : null}
       </div>
-      {sections.length > 1 && <SectionEnd sections={sections} at={at} seen={seen} go={go} />}
+      {sections.length > 1 && <SectionEnd sections={sections} at={at} seen={seen} go={go} usual={usual} />}
       </div>
       {sections.length > 1 && <SectionBar sections={sections} at={at} seen={seen} go={go} shown={rowGone} actions={actions} />}
     </Active.Provider>

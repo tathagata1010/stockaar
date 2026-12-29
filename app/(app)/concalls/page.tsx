@@ -13,14 +13,15 @@ import { OUTLOOKS } from "@/lib/outlook-view";
 import { QUALITIES, resultQuality } from "@/lib/result-quality";
 import { THEMES, inTheme } from "@/lib/themes";
 import { getUniverse } from "@/lib/universe";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Earnings Call Summaries of NSE Companies, Free",
   description: "The latest earnings call of hundreds of NSE companies in three lines, with management tone, result quality, targets raised or cut since the last call, and the exact words behind every line. Free, no login.",
   alternates: { canonical: "/concalls" },
-};
+});
 
 const PAGE = 6;
 /** Careful first, upbeat last. */

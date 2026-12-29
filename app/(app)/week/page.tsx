@@ -10,14 +10,15 @@ import { Tabbed } from "@/components/ui/Tabbed";
 import { MoveList } from "@/components/ui/Visuals";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { summariseWeek, weekHeadline, type WeekMove } from "@/lib/week";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "This Week in Indian Stocks: Winners, Losers and Sectors",
   description: "The Indian market's week in a few numbers: how many stocks rose, the biggest moves, sector by sector, and which companies climbed the rankings.",
   alternates: { canonical: "/week" },
-};
+});
 
 const BANDS: { label: string; to: number; ink: "up" | "down"; a?: number }[] = [
   { label: "Down 10% or more", to: -10, ink: "down" }, { label: "Down 5 to 10%", to: -5, ink: "down", a: 0.75 }, { label: "Down up to 5%", to: 0, ink: "down", a: 0.5 },

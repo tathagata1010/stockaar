@@ -6,14 +6,15 @@ import { PricedIn } from "@/components/stock/PricedIn";
 import { Preparing } from "@/components/scans/Preparing";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getUniverse } from "@/lib/universe";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Reverse DCF Calculator: What Growth Is the Price Betting On?",
   description: "Pick any NSE stock and see how fast its profit must grow for today's price to pay off, beside how fast it has really grown. Free, no login.",
   alternates: { canonical: "/tools/priced-in" },
-};
+});
 
 export default async function PricedInPage({ searchParams }: { searchParams: Promise<{ symbol?: string }> }) {
   const asked = (await searchParams).symbol?.toUpperCase();

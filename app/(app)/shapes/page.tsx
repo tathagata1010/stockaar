@@ -1,14 +1,15 @@
 import { PageFooter } from "@/components/PageFooter";
 import { ShapeFinder } from "@/components/shapes/ShapeFinder";
 import { readShape, PERIODS, type Period } from "@/lib/shapes";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Draw a Chart, Find the Stocks: NSE Chart Pattern Search",
   description: "Draw any price shape, such as a cup or a breakout, and see the NSE stocks whose charts look most like it, with what usually happened after that shape. Free, no login.",
   alternates: { canonical: "/shapes" },
-};
+});
 
 export default async function ShapesPage(props: { searchParams: Promise<{ d?: string; over?: string }> }) {
   const { d, over } = await props.searchParams;

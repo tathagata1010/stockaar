@@ -10,7 +10,7 @@ import { fetchCorporateActions } from "@/lib/events";
 import { buildScorecard } from "@/lib/scorecard";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { symbolParam } from "@/lib/utils";
-import { jsonLdText, siteUrl } from "@/lib/seo";
+import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 import { AddStockDetailButton } from "@/components/AddStockDetailButton";
 import { PriceChartAdvanced, type ChartMarker } from "@/components/PriceChartAdvanced";
 import { ReturnsAgainstNifty } from "@/components/stock/ReturnsAgainstNifty";
@@ -101,15 +101,14 @@ export async function generateMetadata(props: { params: Promise<{ symbol: string
   const symbol = symbolParam(params.symbol);
   const meta = NSE_SYMBOLS.find((s) => s.symbol === symbol);
   if (!meta) return { title: symbol };
-  const title = `${meta.name} (${symbol}) Share Price · Live ${meta.exchange}`;
-  const description = `Live ${meta.name} (${symbol}) share price on ${meta.exchange}. Charts, scorecard, key stats, financials, analyst ratings, and news. Sector: ${meta.sector}.`;
+  const known = meta.name === symbol ? symbol : `${meta.name} (${symbol})`;
+  const title = `${known} Share Price, Results and Owners`;
+  const description = `${known} share price on ${meta.exchange}, with its results, earnings calls in short, who owns it, and what stands out about it, in plain words. Free, no login.`;
   const url = `/stock/${symbol}`;
-  return {
+  return preview({
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website" },
-    twitter: { card: "summary_large_image", title, description },
     keywords: [
       `${symbol} share price`,
       `${meta.name} share price`,
@@ -118,7 +117,7 @@ export async function generateMetadata(props: { params: Promise<{ symbol: string
       `${symbol} ${meta.exchange}`,
       `${meta.sector} stocks India`,
     ],
-  };
+  });
 }
 
 export default async function StockDetailPage(props: { params: Promise<{ symbol: string }> }) {

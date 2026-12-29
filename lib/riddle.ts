@@ -56,9 +56,9 @@ export function cluesOf(scenes: Scene[], c: { name: string; sector: string; rank
   return [money, by("year"), owners, by("stacks"), rank, letter].filter((s): s is Scene => !!s);
 }
 /** The lines someone sends to a friend. It gives nothing away. */
-export function shareText(no: number, guesses: Guess[], url: string): string {
+export function shareText(no: number, guesses: Guess[]): string {
   const won = guesses.some((g) => g.right), line = (g: Guess) => (g.right ? "🟩🟩🟩" : `${g.sameSector ? "🟨" : "⬜"}${g.size === "close" ? "🟨" : "⬜"}${g.year === "close" ? "🟨" : "⬜"}`);
-  return `Guess the company, no. ${no}: ${won ? guesses.length : "X"} of ${TRIES}\n${guesses.map(line).join("\n")}\n${url}`;
+  return `Guess the company, no. ${no}: ${won ? guesses.length : "X"} of ${TRIES}\n${guesses.map(line).join("\n")}`;
 }
 
 export type Played = Record<string, { g: Guess[]; answer?: Answer }>;

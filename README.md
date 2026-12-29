@@ -264,7 +264,7 @@ flowchart LR
 
 ## 6. Scheduled jobs
 
-GitHub Actions calls `/api/cron/*` from `.github/workflows/jobs.yml` with `Authorization: Bearer ${CRON_SECRET}`, which every route checks. The times and what each job is for are in [LAUNCH.md](docs/LAUNCH.md).
+Vercel calls `/api/cron/*` at the times in `vercel.json`, with `Authorization: Bearer ${CRON_SECRET}`, which every route checks. The times and what each job is for are in [LAUNCH.md](docs/LAUNCH.md).
 
 ---
 
@@ -388,7 +388,7 @@ API Routes <> Razorpay: subscribe / webhook
 | What's built (changelog) | `docs/PROGRESS.md` |
 | Full feature catalogue | `docs/FEATURES.md` |
 | DB migrations | `supabase/migrations/` |
-| Scheduled jobs | `.github/workflows/jobs.yml` |
+| Scheduled jobs | `vercel.json` (`crons`) |
 | Animation primitives | `components/anim/` |
 | Design tokens | `app/globals.css` |
 

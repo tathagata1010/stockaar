@@ -7,7 +7,9 @@ export type Answered = { symbols: string[]; href: string };
 export type Asking = { id: string; text: string; /** Letter by letter, or at once. */ spell: boolean };
 /** The box wants one of the picture's own questions. */
 export type Choose = { id: string };
-type Events = { "stockaar:answered": Answered; "stockaar:asking": Asking; "stockaar:choose": Choose };
+/** The picture shows this now, for the words beside it. `id` is empty for everyone. */
+export type Showing = { id: string; n: number; /** How many of them rose. */ rose: number; /** By itself, not because someone chose it. */ playing: boolean };
+type Events = { "stockaar:answered": Answered; "stockaar:asking": Asking; "stockaar:choose": Choose; "stockaar:showing": Showing };
 
 export function tell<K extends keyof Events>(name: K, detail: Events[K]): boolean {
   return !window.dispatchEvent(new CustomEvent(name, { detail, cancelable: true }));

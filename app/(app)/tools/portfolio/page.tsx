@@ -1,14 +1,15 @@
 import { Portfolio } from "@/components/holdings/Portfolio";
 import { PageFooter } from "@/components/PageFooter";
 import { AppShell } from "@/components/shell/AppShell";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata = {
+export const metadata = preview({
   title: "Portfolio Tracker: Your Real Yearly Return Against the Nifty",
   description: "Add the trade or holdings file from Zerodha, Groww, Upstox or any broker. See your yearly return, the Nifty on the same days, sectors and dividends. The file is read on your device. Free, no login.",
   alternates: { canonical: "/tools/portfolio" },
-};
+});
 
 export default function PortfolioPage() {
   return (

@@ -11,14 +11,15 @@ import { MoveBar, MoveList } from "@/components/ui/Visuals";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
 import { themeStats, type ThemeStats } from "@/lib/theme-data";
 import { THEMES } from "@/lib/themes";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Stock Themes: Defence, Railways, EV, Solar and More",
   description: `${THEMES.length} themes and business groups on the NSE, from defence and railways to PSU and Tata stocks, with how each has done over a month, three months and a year.`,
   alternates: { canonical: "/themes" },
-};
+});
 
 export default function ThemesPage() {
   return (

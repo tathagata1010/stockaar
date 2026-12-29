@@ -2,15 +2,16 @@ import { getMarketNews } from "@/lib/news";
 import { NewsFeedClient, type NewsFeedItem } from "@/components/NewsFeedClient";
 import { NewsSideRail } from "@/components/NewsSideRail";
 import { PageFooter } from "@/components/PageFooter";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 900;
 
-export const metadata = {
+export const metadata = preview({
   title: "Indian Market News: Latest NSE and BSE Headlines",
   description: "Latest news from Indian stock markets — NSE, BSE, earnings, IPOs, RBI policy, and global cues that move Indian stocks.",
   alternates: { canonical: "/news" },
   keywords: ["Indian stock market news", "NSE news", "BSE news today", "share market news India"],
-};
+});
 
 export default async function NewsPage() {
   const news = await getMarketNews(200);

@@ -10,14 +10,15 @@ import { FLAGS, stageWords, type Flag } from "@/lib/exchange-watch";
 import { getWatch } from "@/lib/futures-days";
 import { dateOf } from "@/lib/market-view";
 import { NSE_SYMBOLS, SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "ASM and GSM List Today: Shares NSE Is Watching, Explained",
   description: "Which shares are under NSE's ASM, GSM or ESM watch, in insolvency, behind on a loan or with many shares pledged, and what each one means for a buyer. Updated after every close. Free, no login.",
   alternates: { canonical: "/warnings" },
-};
+});
 
 const ORDER: { f: Flag; label: string; /** Under its column, where seven share a phone. */ short: string }[] = [
   { f: "asm-short", label: "Short-term watch", short: "Short-term" }, { f: "asm-long", label: "Long-term watch", short: "Long-term" }, { f: "gsm", label: "Graded watch", short: "Graded" }, { f: "esm", label: "Small-company watch", short: "Small firms" },

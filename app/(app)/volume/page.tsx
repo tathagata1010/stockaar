@@ -8,14 +8,15 @@ import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getVolumeView } from "@/lib/volume-store";
 import { KINDS, UNUSUAL } from "@/lib/volume-view";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Unusual Volume and Delivery: Any Day of the Past Year",
   description: "Pick any day and see which NSE stocks traded three times their usual amount, how much of it buyers kept for delivery, and how each has done since. Free, no login.",
   alternates: { canonical: "/volume" },
-};
+});
 
 const names = new Map(NSE_SYMBOLS.map((s) => [s.symbol, s.name]));
 const SHOWN = 60;

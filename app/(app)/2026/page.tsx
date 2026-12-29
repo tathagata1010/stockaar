@@ -7,15 +7,16 @@ import { getIndexFile, getStockDays } from "@/lib/market-days";
 import { dateOf } from "@/lib/market-view";
 import { yearFilm, type YearFilm as Film } from "@/lib/year-film";
 import kept from "@/lib/year-films.json";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 const YEAR = 2026;
-export const metadata = {
+export const metadata = preview({
   title: "Indian Stock Market 2026 in One Minute: Best and Worst Stocks and Sectors",
   description: "2026 on NSE, told by a hundred dots: how many companies rose, the best and worst sectors, the wildest day, and the stocks that rose and fell most. Free, no login.",
   alternates: { canonical: "/2026" },
-};
+});
 
 let made: { key: string; film: Film | null } | null = null;
 async function getFilm(): Promise<Film | null> {

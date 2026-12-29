@@ -293,11 +293,18 @@ export function assemble(filed: ParsedFiling[], basis: Filed["basis"], url?: str
 }
 
 let seed: Record<string, Filed> | null = null;
-/** Every company's filed results. Newer ones the job reads win over what ships with the code. */
+let filedJoined: { fresh: Record<string, Filed>; out: Record<string, Filed> } | null = null;
+/**
+ * Every company's filed results. Newer ones the job reads win over what ships with the code.
+ * The same object comes back until something new is filed, because statements and the whole
+ * market list are worked out again when it changes.
+ */
 export const getFiled = cache(async (): Promise<Record<string, Filed>> => {
   seed ??= (await import("./filed-results-seed.json")).default as unknown as Record<string, Filed>;
   const fresh = await loadSnapshot<Record<string, Filed>>("filed-results:v1", 3600).catch(() => null);
-  return fresh ? { ...seed, ...fresh } : seed;
+  if (!fresh) return seed;
+  if (filedJoined?.fresh !== fresh) filedJoined = { fresh, out: { ...seed, ...fresh } };
+  return filedJoined.out;
 });
 
 /** The filed quarter a year before the latest one. */

@@ -6,6 +6,7 @@ import { returnsOf, valuation, type IndexFile } from "@/lib/index-days";
 import { indexHref } from "@/lib/index-links";
 import { getIndexFile, oncePer } from "@/lib/market-days";
 import { dateOf } from "@/lib/market-view";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,11 @@ const listOf = oncePer((file: IndexFile): IndexListRow[] => Object.entries(file.
 
 export async function generateMetadata() {
   const n = listOf(await getIndexFile()).length;
-  return {
+  return preview({
     title: "All NSE Indices: Returns, P/E and Dividend Yield",
     description: `${n} NSE indices in one table: Nifty 50, midcap, smallcap, every sector, theme and strategy, with returns, P/E against its own past, dividend yield and the stocks inside.`,
     alternates: { canonical: "/indices" },
-  };
+  });
 }
 
 export default async function IndicesPage() {

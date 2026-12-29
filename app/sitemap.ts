@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
-import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { ALL_SECTORS, NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { indexHref } from "@/lib/index-links";
 import { getIndexFile } from "@/lib/market-days";
 import { INDICES } from "@/lib/market";
 import { getAllArticles } from "@/lib/learn";
+import { CALCS } from "@/lib/calc";
+import { getFundBook } from "@/lib/funds/data";
 import { SCANS } from "@/lib/scans";
+import { getScanData } from "@/lib/scan-data";
 import { THEMES } from "@/lib/themes";
 import { getInvestors, mayBeListed } from "@/lib/investors";
 import { sitemapUrl } from "@/lib/seo";
@@ -30,6 +33,11 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/world", changeFrequency: "hourly", priority: 0.8 },
   { path: "/you", changeFrequency: "weekly", priority: 0.8 },
   { path: "/dots", changeFrequency: "daily", priority: 0.9 },
+  { path: "/funds", changeFrequency: "daily", priority: 0.9 },
+  { path: "/funds/find", changeFrequency: "daily", priority: 0.8 },
+  { path: "/funds/compare", changeFrequency: "daily", priority: 0.7 },
+  { path: "/calculators", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/today", changeFrequency: "daily", priority: 0.8 },
   { path: "/play", changeFrequency: "daily", priority: 0.9 },
   { path: "/2026", changeFrequency: "daily", priority: 0.9 },
   { path: "/tools/basket", changeFrequency: "monthly", priority: 0.8 },
@@ -50,6 +58,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/week", changeFrequency: "daily", priority: 0.8 },
   { path: "/results", changeFrequency: "daily", priority: 0.8 },
   { path: "/announcements", changeFrequency: "hourly", priority: 0.7 },
+  { path: "/pictures", changeFrequency: "daily", priority: 0.8 },
   { path: "/connect", changeFrequency: "monthly", priority: 0.6 },
   { path: "/scans", changeFrequency: "daily", priority: 0.9 },
   { path: "/scans/match", changeFrequency: "daily", priority: 0.7 },
@@ -71,6 +80,8 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Google re-reads a page when this date moves and stops believing it when nothing changed, so it is the day the figures are from.
+  const at = (await getScanData().catch(() => null))?.snap.asOf, fresh = at ? { lastModified: new Date(at) } : {};
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((r) => ({
     url: sitemapUrl(r.path),
     changeFrequency: r.changeFrequency,
@@ -101,12 +112,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const investorEntries: MetadataRoute.Sitemap = (await getInvestors().catch(() => [])).filter(mayBeListed).map((i) => ({ url: sitemapUrl(`/investors/${i.slug}`), changeFrequency: "weekly", priority: 0.6 }));
   const themeEntries: MetadataRoute.Sitemap = THEMES.map((t) => ({ url: sitemapUrl(`/themes/${t.id}`), changeFrequency: "daily", priority: 0.8 }));
+  const sectorEntries: MetadataRoute.Sitemap = ALL_SECTORS.filter((s) => s !== "Other").map((s) => ({ url: sitemapUrl(`/sectors/${s}`), changeFrequency: "daily", priority: 0.7 }));
   const scanEntries: MetadataRoute.Sitemap = SCANS.map((s) => ({
     url: sitemapUrl(`/scans/${s.id}`),
     changeFrequency: "daily",
     priority: 0.8,
   }));
 
+  const calculatorEntries: MetadataRoute.Sitemap = CALCS.filter((c) => !c.href).map((c) => ({ url: sitemapUrl(`/calculators/${c.id}`), changeFrequency: "monthly", priority: 0.8 }));
+  const book = await getFundBook().catch(() => null);
+  const fundEntries: MetadataRoute.Sitemap = book ? [
+    ...book.kinds.map((k) => ({ url: sitemapUrl(`/funds/category/${k.id}`), changeFrequency: "daily" as const, priority: 0.8 })),
+    ...book.houses.map((h) => ({ url: sitemapUrl(`/funds/house/${h.slug}`), changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...book.funds.map((f) => ({ url: sitemapUrl(`/funds/${f.id}`), changeFrequency: "daily" as const, priority: 0.7 })),
+  ] : [];
   let learnEntries: MetadataRoute.Sitemap = [];
   try {
     const articles = await getAllArticles();
@@ -118,5 +137,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch {}
 
-  return [...staticEntries, ...indexEntries, ...themeEntries, ...scanEntries, ...investorEntries, ...stockEntries, ...compareEntries, ...learnEntries];
+  const daily = [...staticEntries.filter((e) => e.changeFrequency === "daily" || e.changeFrequency === "hourly"), ...indexEntries, ...themeEntries, ...sectorEntries, ...scanEntries, ...stockEntries, ...compareEntries].map((e) => ({ ...e, ...fresh }));
+  return [...daily, ...staticEntries.filter((e) => e.changeFrequency !== "daily" && e.changeFrequency !== "hourly"), ...investorEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
 }

@@ -57,7 +57,7 @@ check("days, runs and the shared lines", () => {
   assert.equal(dotsNo(DOTS_FROM), 1); assert.ok(!isDotsDay("2026-12-24", "2027-01-01")); assert.ok(!isDotsDay("2027-01-02", "2027-01-01")); assert.ok(isDotsDay("2027-01-01", "2027-01-01"));
   const g = (done?: "won" | "shown") => ({ path: [{ h: "Tata group", s: "TCS" }, { h: "IT services", s: "INFY" }, { h: "x", s: "ITC" }], hints: 0, best: 3, done }), games: Games = { "2026-12-25": g("won"), "2026-12-26": g("won") };
   assert.equal(dotsRun(games, "2026-12-26"), 2); assert.equal(dotsRun(games, "2026-12-27"), 2, "today is still open"); assert.equal(dotsRun(games, "2026-12-28"), 0);
-  const p = pairOn(web, fair, days[0])!, text = dotsShare(web, 1, { ...p, best: 3 }, g("won"), "https://x/dots");
+  const p = pairOn(web, fair, days[0])!, text = dotsShare(web, 1, { ...p, best: 3 }, g("won"));
   assert.match(text, /3 links, the fewest possible/); assert.ok(text.includes(plain(web.n[p.from])) && !text.includes("Tata group"), "the way is not given away");
 });
 check("everything stands inside the stage", () => {

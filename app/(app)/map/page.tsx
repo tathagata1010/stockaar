@@ -4,14 +4,15 @@ import { MarketTabs } from "@/components/market/MarketTabs";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "Indian Stock Market Map: NSE Heatmap by Sector",
   description: "Every large NSE stock on one map, sized by market value and coloured by its move today, over a month, a year, or by strength. Free, no login.",
   alternates: { canonical: "/map" },
-};
+});
 
 const SHOWN = 400;
 

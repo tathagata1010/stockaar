@@ -6,14 +6,15 @@ import { Panel } from "@/components/ui/Panel";
 import { WorldClock } from "@/components/world/WorldClock";
 import { formatPct } from "@/lib/utils";
 import { getWorld } from "@/lib/world";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "World Stock Markets Today in Indian Time: Who Is Open, Up or Down",
   description: "Thirteen share markets on India's clock: which are open now, how each did in its last session, and where the Nifty stands among them over a year. Free, no login.",
   alternates: { canonical: "/world" },
-};
+});
 
 const ordinal = (n: number) => `${n}${n > 3 && n < 21 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 export default async function WorldPage() {

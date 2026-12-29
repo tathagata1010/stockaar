@@ -1,8 +1,8 @@
 // Every owner named in the filings, with what their stakes are worth at today's prices.
 import { cache } from "react";
-import { byOwner, getOwners, type Owner, type OwnerStake } from "./owners";
+import { byOwner, getOwners, type Owner, type OwnersFile, type OwnerStake } from "./owners";
 import { NSE_SYMBOLS, type Sector } from "./nse-symbols";
-import { getUniverse } from "./universe";
+import { getUniverse, type UniverseRow } from "./universe";
 
 const META = new Map(NSE_SYMBOLS.map((e) => [e.symbol, e]));
 export type PricedStake = OwnerStake & { name: string; sector: Sector; /** Rupees. Null when we have no market value. */ worth: number | null };
@@ -23,10 +23,15 @@ export function priced(owner: Owner, caps: Map<string, number>): Investor {
   };
 }
 
+let last: { file: OwnersFile; universe: UniverseRow[]; out: Investor[] } | null = null;
+/** Worked out once per market update, not once per visitor: the list takes several megabytes. */
 export const getInvestors = cache(async (): Promise<Investor[]> => {
-  const [file, universe] = await Promise.all([getOwners(), getUniverse().catch(() => [])]);
+  const [file, universe] = await Promise.all([getOwners(), getUniverse().catch((): UniverseRow[] => [])]);
+  if (last?.file === file && last.universe === universe) return last.out;
   const caps = new Map(universe.flatMap((r) => (r.fundamentals?.marketCap ? [[r.entry.symbol, r.fundamentals.marketCap] as const] : [])));
-  return [...byOwner(file).values()].map((o) => priced(o, caps)).filter((i) => i.stakes.length > 0);
+  const out = [...byOwner(file).values()].map((o) => priced(o, caps)).filter((i) => i.stakes.length > 0);
+  last = { file, universe, out };
+  return out;
 });
 
 /**

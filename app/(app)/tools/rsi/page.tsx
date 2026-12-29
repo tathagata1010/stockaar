@@ -6,14 +6,15 @@ import { ScanTable } from "@/components/scans/ScanTable";
 import { Tabbed } from "@/components/ui/Tabbed";
 import { Panel } from "@/components/ui/Panel";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "RSI Scanner: Overbought and Oversold NSE Stocks",
   description: "Scan NSE stocks by 14-day RSI to find overbought and oversold readings.",
   alternates: { canonical: "/tools/rsi" },
-};
+});
 
 const COLUMNS: Parameters<typeof ScanTable>[0]["columns"] = ["rsi", "p", "d", "r1m", "r3m", "vol", "mc"];
 

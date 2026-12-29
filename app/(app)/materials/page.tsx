@@ -8,13 +8,14 @@ import { Spark } from "@/components/ui/MiniCharts";
 import { companiesOf, effectWords, getMaterials, MATERIALS, moveWords, type Material, type MaterialPrice } from "@/lib/materials";
 import { getTechnicals } from "@/lib/technical-universe";
 import { getUniverse } from "@/lib/universe";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
+export const metadata = preview({
   title: "Raw Material Prices and the Stocks They Move",
   description: "Crude oil, the dollar, gold, copper, cotton, palm oil and sugar in rupees, with the NSE companies that pay for each one and the ones that earn from it. Free.",
   alternates: { canonical: "/materials" },
-};
+});
 
 const SHOWN = 8;
 const price = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: v < 1000 ? 2 : 0 });

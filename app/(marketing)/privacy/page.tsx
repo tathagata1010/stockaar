@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { APP_NAME, CONTACT_EMAIL, GRIEVANCE_OFFICER } from "@/lib/constants";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 86400;
 
-export const metadata = {
+export const metadata = preview({
   title: "Privacy Policy",
   description: `What personal data ${APP_NAME} collects, why, who processes it, and how to export or delete it.`,
   alternates: { canonical: "/privacy" },
-};
+});
 
 function ContactLink() {
   return <a className="text-brand" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
@@ -53,7 +54,7 @@ export default function PrivacyPage() {
           <h2>3. Cookies and browser storage</h2>
           <p>
             We set only the cookies needed to sign you in and keep you signed in. Your browser also stores
-            preferences such as theme, the stocks you opened and picked, the days you came, and how long you use each tool and each part of a company page. This decides what your desk shows first and what “Made for you” suggests. It is worked out on your device and is not sent to us. You can clear it from the desk or from Made for you. If you tap the microphone to ask by voice, your browser turns your speech into text, which for some browsers happens on Google's or Apple's servers. We receive only the text. We count page visits with Vercel Web Analytics, which sets no cookies and does not follow you to other sites. We do not use advertising cookies.
+            preferences such as theme, the stocks you opened and picked, the days you came, and how long you use each tool and each part of a company page, which suggestions you take or skip, at what time of day, and the monthly amount you last typed into a calculator. This decides what your desk shows first, which cards and next steps you see, and what “Made for you” suggests. It is worked out on your device and is not sent to us. You can see it, correct it, switch it off or clear it under Today's cards, “What it has learnt”. If you tap the microphone to ask by voice, your browser turns your speech into text, which for some browsers happens on Google's or Apple's servers. We receive only the text. We count page visits with Vercel Web Analytics, which sets no cookies and does not follow you to other sites. Your browser also remembers which place first brought you here, such as WhatsApp or Google, and we count visits, shares and sign-ups by that place. The count holds only the name of the place and the sort of page, never who you are or which company you looked at. We do not use advertising cookies.
           </p>
         </section>
 

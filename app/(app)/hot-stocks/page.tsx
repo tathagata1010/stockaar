@@ -9,16 +9,17 @@ import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/c
 import { LazyMount } from "@/components/LazyMount";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
 import { Flame, TrendingUp, TrendingDown, Target, Trophy, Award } from "lucide-react";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
 
-export const metadata = {
+export const metadata = preview({
   title: "Top Gainers, Losers and 52-Week Highs on NSE",
   description: "Biggest gainers and losers on NSE, with stocks near their 52-week high or low and the highest fundamental scores.",
   alternates: { canonical: "/hot-stocks" },
   keywords: ["hot stocks today India", "trending stocks NSE", "stocks to watch India"],
-};
+});
 
 export default function HotStocksPage(props: { searchParams: Promise<{ q?: string }> }) {
   return (

@@ -7,11 +7,9 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
 1. **Cache:** the Upstash database has used its free 500,000 requests for this month. Switch it to pay-as-you-go ($0.20 per 100,000 requests) and set the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` locally and in Vercel. After the December changes a page visit costs at most about 25 requests on a new server and none after that, and whole-market price refreshes no longer write a key per stock, so a small launch should stay at a few dollars a month. Without Redis the site is slow and the daily limits on AI tools hold only per server.
 2. **SEBI:** get a securities lawyer's view before promoting the site. Scores, "Positive/Caution" signals, AI bull/bear price scenarios and broker targets may count as research that needs Research Analyst registration. A disclaimer does not settle this.
 3. **Market data:** prices come from Yahoo Finance and NSE public pages, without a commercial licence. Check the terms or move to a licensed feed before charging money.
-4. **Scheduled jobs:** GitHub Actions calls them from `.github/workflows/jobs.yml` with `Authorization: Bearer <CRON_SECRET>`; every job route refuses calls without it. It is free for a public repository, and Vercel's Hobby plan would reject this schedule.
-   - In GitHub (Settings, Secrets and variables, Actions), add the secret `CRON_SECRET` with the same value as in Vercel's Production environment. Until then each run warns and does nothing.
+4. **Scheduled jobs:** Vercel calls them at the times in `vercel.json`, with `Authorization: Bearer <CRON_SECRET>` from its own Production settings; every job route refuses calls without it. This needs the Pro plan. Hobby rejects a deployment with jobs that run more than once a day.
    - Switch off any other scheduler that calls these routes, such as the cron-job.org one set up in July 2026, or each job runs twice and uses twice the Redis requests.
-   - Schedules start once the file is on `main`. To run a job at once: Actions, Scheduled jobs, Run workflow.
-   - GitHub can start a run some minutes late, and it pauses schedules in a public repository after 60 days without a commit. It emails you when a run fails.
+   - To run a job at once, or see how the last run went: Vercel, Project, Settings, Cron Jobs.
    - `npm test` checks that every job route is scheduled.
 
    This is the small-launch schedule, about 1,750 runs a month. The file writes it in UTC; the times below are IST. Run the market-hours jobs more often only when traffic needs it.
@@ -27,6 +25,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
    | `/api/cron/warm-ai` | 8:06 and 14:06 | The first visitor of a large company waits for its AI summary. Needs Redis to keep what it writes |
    | `/api/cron/inst-flows` | Weekdays 19:37 | Foreign and domestic fund buying is not updated |
    | `/api/cron/reddit-buzz` | Daily 12:43 | "Talked about" goes stale |
+   | `/api/cron/tell-search` | Daily 21:50 | Bing, and the assistants that read its index, hear of changed pages later. Google is not part of this; it reads the sitemap |
    | `/api/cron/warm-statements` | Sundays 3:11 | Statements, health scores and the growth a price assumes get old |
 
 5. **AI models:** providers retire models without warning, and a model can answer yet be useless (cut off by its own thinking, or too slow for a page). Run `npm run check:ai` monthly: it asks every model for a real summary with its real settings. "busy" means the free tier's per-minute limit, not a fault. Groq's free tier allows each model 8,000 tokens a minute (about four summaries), so the AI cache in Redis matters: without it every page view calls a model.
@@ -41,7 +40,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
 3. Supabase, Authentication, URL configuration: set the Site URL to the domain and add `https://<domain>/auth/callback` to the redirect URLs. Keep the vercel.app one until you are sure.
 4. Resend: add the domain, put its DNS records in at your registrar, and set `EMAIL_FROM="Bazaardots <hello@<domain>>"`. Create a fresh API key for production while you are there.
 5. Razorpay: change the website address and the webhook address to the domain.
-6. Point the scheduled jobs and the marketing workflow (`NEXT_PUBLIC_SITE_URL` variable in GitHub) at the domain.
+6. Point the marketing workflow (`NEXT_PUBLIC_SITE_URL` variable in GitHub) at the domain.
 7. Google Search Console: add the domain and submit `https://<domain>/sitemap.xml`.
 
 ## Running it cheaply
@@ -59,7 +58,7 @@ For a small customer base, start with:
 | Resend (email) | Free (100 emails a day), then Pro above about 100 subscribers | $0, then $20 |
 | Domain | `.in` or `.com` | about ₹100 |
 
-That is a few dollars a month while everything is free, and about $20 to $70 (₹2,000 to ₹6,000) once you charge, before the market data licence (item 3 above). GitHub Actions, which runs the scheduled jobs, is free for a public repository. The AI assistant is the cost that grows with users; it is login-only with daily limits per plan.
+That is a few dollars a month while everything is free, and about $20 to $70 (₹2,000 to ₹6,000) once you charge, before the market data licence (item 3 above). GitHub Actions, which builds the market data and the posts, is free for a public repository. The AI assistant is the cost that grows with users; it is login-only with daily limits per plan.
 
 ## Get into Google
 

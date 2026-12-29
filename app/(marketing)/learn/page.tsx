@@ -3,15 +3,16 @@ import { getAllArticles } from "@/lib/learn";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata = {
+export const metadata = preview({
   title: "Learn: Indian Stock Market Guides",
   description: "Plain-English guides for Indian retail investors: opening a demat account, reading balance sheets, P/E ratios, options, mutual funds, and more.",
   alternates: { canonical: "/learn" },
   keywords: ["learn stock market India", "investing for beginners India", "Indian stock market guide", "demat account guide"],
-};
+});
 
 const CATEGORY_TINTS: Record<string, string> = {
   Basics: "chip-brand",

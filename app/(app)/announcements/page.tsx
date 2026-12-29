@@ -3,14 +3,15 @@ import { AnnouncementList } from "@/components/AnnouncementList";
 import { PageFooter } from "@/components/PageFooter";
 import { KEEP_DAYS, KINDS, getAnnouncements } from "@/lib/announcements";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = preview({
   title: "NSE Company Announcements That Matter",
   description: "Orders won, results, dividends, acquisitions, leadership changes and trouble, from NSE filings. Routine notices are left out. Free, no login.",
   alternates: { canonical: "/announcements" },
-};
+});
 
 export default function AnnouncementsPage() {
   return (

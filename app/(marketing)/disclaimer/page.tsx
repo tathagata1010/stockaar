@@ -1,13 +1,14 @@
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
+import { preview } from "@/lib/seo";
 
 export const revalidate = 86400;
 
-export const metadata = {
+export const metadata = preview({
   title: "Disclaimer",
   description: `${APP_NAME} is not registered with SEBI. Data and scores are informational and are not investment advice.`,
   alternates: { canonical: "/disclaimer" },
-};
+});
 
 
 export default function DisclaimerPage() {
