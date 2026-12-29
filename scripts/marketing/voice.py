@@ -41,7 +41,7 @@ from tts.tokens import AEOS_CLASS, N_CODES, N_Q
 NAME = "Siddhant"
 RATE = 24000
 TRIES = 4
-PAUSE = 0.2  # when he talks smoothly the longest is about 0.13
+PAUSE = 0.15  # when he talks smoothly the longest is about 0.13
 torch.set_grad_enabled(False)
 began = time.time()
 model, _ = load_model_for_eval(os.path.join(home, "maya2"), dtype=torch.float32, cfg={"model": {"backbone": os.path.join(home, "maya2", "backbone"), "attn": "sdpa"}},
