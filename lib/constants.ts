@@ -80,6 +80,9 @@ const HOLIDAYS = new Set([
   "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29",
 ]);
 
+/** Whether the exchanges' list of holidays for that year has been entered above. */
+export const holidaysKnown = (year: number): boolean => [...HOLIDAYS].some((d) => d.startsWith(`${year}-`));
+
 /** Whether the exchanges trade on the Indian day that `at` falls on. */
 export function isTradingDay(at: number): boolean {
   const ist = new Date(at + 5.5 * 3_600_000), day = ist.getUTCDay();

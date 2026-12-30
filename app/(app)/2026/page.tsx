@@ -2,9 +2,12 @@ import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { ShareLink } from "@/components/ShareLink";
 import { YearFilm } from "@/components/year/YearFilm";
+import { YearTurn } from "@/components/newyear/YearTurn";
 import { getFutures } from "@/lib/futures-days";
 import { getIndexFile, getStockDays } from "@/lib/market-days";
 import { dateOf } from "@/lib/market-view";
+import { closing } from "@/lib/new-year";
+import { getYearTurn } from "@/lib/new-year-data";
 import { yearFilm, type YearFilm as Film } from "@/lib/year-film";
 import kept from "@/lib/year-films.json";
 import { preview } from "@/lib/seo";
@@ -26,7 +29,7 @@ async function getFilm(): Promise<Film | null> {
   return made.film ?? (kept as unknown as Record<string, Film>)[YEAR] ?? null;
 }
 export default async function YearPage() {
-  const film = await getFilm();
+  const [film, turned] = await Promise.all([getFilm(), getYearTurn(31)]), turn = turned?.year === YEAR ? turned : null;
   return (
     <main>
       <div className="page-head !mb-4 flex items-end justify-between gap-4">
@@ -38,9 +41,10 @@ export default async function YearPage() {
       </div>
       {!film ? <Preparing what="pictures" /> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,500px)_minmax(0,1fr)] lg:gap-10">
-          <YearFilm year={YEAR} scenes={film.scenes} line={film.whole ? "The whole year" : `Up to ${dateOf(film.to)}`} />
+          <YearFilm year={YEAR} scenes={turn ? [...film.scenes, closing(turn)] : film.scenes} line={film.whole ? "The whole year" : `Up to ${dateOf(film.to)}`} />
           {/* The same sentences to read, for anyone who would rather not watch. */}
           <div className="min-w-0">
+            {turn && <YearTurn turn={turn} film={false} className="mb-4 lg:mb-8 lg:!block" />}
             <h2 className="t-h2 max-lg:hidden">The year in {film.scenes.length} lines</h2>
             <details className="card p-4 lg:hidden"><summary className="min-h-11 cursor-pointer content-center font-medium">Read it instead</summary><Lines film={film} /></details>
             <div className="mt-3 max-lg:hidden"><Lines film={film} /></div>

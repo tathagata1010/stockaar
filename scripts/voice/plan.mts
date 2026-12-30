@@ -14,6 +14,7 @@ import { chaptersOf, tell } from "../../lib/story-pick";
 import { workOf } from "../../lib/work-names";
 import { getFutures } from "../../lib/futures-days";
 import { getIndexFile, getStockDays } from "../../lib/market-days";
+import { closing, yearDays } from "../../lib/new-year";
 import { yearFilm } from "../../lib/year-film";
 import { sounds } from "./sounds";
 
@@ -37,7 +38,7 @@ if (uses.size < 1000) throw new Error(`only ${uses.size} sentences: the stories 
 [...caps].sort((a, b) => b[1] - a[1]).forEach(([name], i) => add(introOf(name), Math.max(0.5, 40 - i / 10)));
 // The year page (app/(app)/2026).
 const film = await Promise.all([getStockDays(), getIndexFile(), getFutures()]).then((all) => yearFilm(2026, ...all)).catch(() => null);
-if (film) { add(YEAR_INTRO(film.year), 50); film.scenes.forEach((s: Scene) => script(s).forEach((l) => add(l, 50))); }
+if (film) { add(YEAR_INTRO(film.year), 50); [...film.scenes, closing({ year: film.year, ...yearDays(film.year, [], []) })].forEach((s: Scene) => script(s).forEach((l) => add(l, 50))); }
 library(QUESTIONS).forEach((l) => add(l, 0.2));
 
 const missing = [...uses].filter(([l]) => !known[clipId(l)] && l.startsWith(only)).sort((a, b) => b[1] - a[1]).map(([line]) => ({ id: clipId(line), line, ...sounds(line), name: /^This is the story of /.test(line) || undefined }));

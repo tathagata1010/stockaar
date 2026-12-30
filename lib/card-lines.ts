@@ -22,6 +22,7 @@ export const LINES: Record<string, [says: string, why: string]> = {
   "/dots": ["What connects these two companies?", "A new pair to link every day."],
   "/play": ["Can you name the company?", "One riddle a day, from real figures."],
   "/2026": ["The market's 2026, told by a hundred dots.", "How many rose, the wildest day, the best and worst sectors."],
+  "/wish": ["Happy New Year!", "A wish for you. Tap to light the sky."],
   "/funds/find": ["Every mutual fund in India, sorted your way.", "By return, yearly charge, size or fund house."],
   "/funds/compare": ["Put two mutual funds side by side.", "What a real SIP became in each."],
   "/investors": ["What does a big shareholder own?", "Search a name and see every company, and what changed."],
