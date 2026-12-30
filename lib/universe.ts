@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
-import { getQuotes, type Quote } from "./upstox";
+import { getFreshQuotes, getQuotes, type Quote } from "./upstox";
 import { getFundamentalsMany, type Fundamentals } from "./fundamentals";
 import { NSE_SYMBOLS, type SymbolEntry } from "./nse-symbols";
 import { buildScorecard, deriveSignal, type Scorecard, type Signal } from "./scorecard";
@@ -12,6 +12,7 @@ import type { Outlook } from "./outlook-view";
 import { getStatements, type Statements } from "./statements";
 import { getFiled } from "./filed-results";
 import { sinceLastClose } from "./constants";
+import { soon } from "./utils";
 
 export type UniverseRow = {
   entry: SymbolEntry;
@@ -49,10 +50,15 @@ const REBUILD_BUDGET_MS = 240_000;
 // running in the background and populates the LRU/Redis for the next request.
 const COLD_REBUILD_WAIT_MS = 12_000;
 
+// A stored list that lacks most prices is mended before the page is built, for as long as a reader
+// will wait, and at most once a minute: the source that failed may still be down.
+const MEND_WAIT_MS = 5_000;
+const MEND_EVERY_MS = 60_000;
+
 type Envelope = { builtAt: number; rows: UniverseRow[] };
 
 // Shared across route bundles so a cold start runs one rebuild, not one per page.
-const shared = globalThis as typeof globalThis & { __stockaarUniverse?: Promise<UniverseRow[]> | null };
+const shared = globalThis as typeof globalThis & { __stockaarUniverse?: Promise<UniverseRow[]> | null; __stockaarMend?: { at: number; run: Promise<UniverseRow[]> } };
 
 export function buildRowFromParts(
   entry: SymbolEntry,
@@ -80,7 +86,9 @@ async function rebuild(): Promise<UniverseRow[]> {
     NSE_SYMBOLS.map((s) => ({ symbol: s.symbol, exchange: s.exchange })),
     { deadline },
   ).catch(() => [] as Quote[]);
-  const quoteBy = new Map(quotes.map((q) => [`${q.exchange}:${q.symbol}`, q]));
+  const quoteBy = new Map(quotes.map((q) => [nameOf(q), q]));
+  // Batches fail one by one. Ask once more for the ones that did.
+  if (quoteBy.size < NSE_SYMBOLS.length * ENOUGH) for (const q of await getFreshQuotes(NSE_SYMBOLS.filter((s) => !quoteBy.has(nameOf(s)))).catch(() => [] as Quote[])) quoteBy.set(nameOf(q), q);
 
   // 2. Fundamentals: single mget for all cache keys (~1 Redis command vs. 4000
   //    in the per-symbol path), then bounded fan-out to Yahoo only for misses.
@@ -105,8 +113,8 @@ async function rebuild(): Promise<UniverseRow[]> {
   // Out of time with symbols left? Mark it stale so the next read resumes; finished symbols are cached.
   const complete = fundsBy.size >= NSE_SYMBOLS.length;
   const envelope: Envelope = { builtAt: complete ? Date.now() : Date.now() - SOFT_TTL_MS - SOFT_TTL_JITTER_MS, rows };
-  // An outage leaves rows without prices. Keep whatever was saved before it.
-  if (rows.some((r) => r.quote)) await saveSnapshot(UNIVERSE_KEY, envelope, HARD_TTL_SEC);
+  // An outage leaves rows without prices, all of them or most. Keep whatever was saved before it.
+  if (priced(rows) || (!before?.rows?.length && rows.some((r) => r.quote))) await saveSnapshot(UNIVERSE_KEY, envelope, HARD_TTL_SEC);
   return rows;
 }
 
@@ -146,6 +154,7 @@ async function loadRows(): Promise<UniverseRow[]> {
     : null;
 
   if (envelope && envelope.rows.length) {
+    if (!priced(envelope.rows)) return (await soon(mend(envelope), MEND_WAIT_MS)) ?? envelope.rows;
     const age = Date.now() - envelope.builtAt;
     // Jitter the soft-TTL so many concurrent SSR calls don't all trigger a
     // rebuild at the same second (thundering herd on Yahoo + Redis).
@@ -159,8 +168,32 @@ async function loadRows(): Promise<UniverseRow[]> {
   return waitForBuildOrEmpty();
 }
 
-/** A rebuild that ran out of time is saved as stale, so the next one picks up what is missing. */
-const complete = (rows: UniverseRow[]) => rows.filter((r) => r.fundamentals).length > rows.length * 0.9;
+/** Puts a price on the companies that lack one, leaving the rest of the list as it is. */
+export function withPrices(rows: UniverseRow[], quotes: Quote[]): UniverseRow[] {
+  const by = new Map(quotes.map((q) => [nameOf(q), q]));
+  return rows.map((r) => { const q = r.quote ? undefined : by.get(nameOf(r.entry)); return q ? buildRowFromParts(r.entry, q, r.fundamentals) : r; });
+}
+/** One at a time, whoever asks, and stored only once it is whole, so that every server gets it. */
+function mend(from: Envelope): Promise<UniverseRow[]> {
+  const last = shared.__stockaarMend;
+  if (last && Date.now() - last.at < MEND_EVERY_MS) return last.run;
+  const run = (async () => {
+    const rows = withPrices(from.rows, await getFreshQuotes(from.rows.filter((r) => !r.quote).map(({ entry: { symbol, exchange } }) => ({ symbol, exchange }))));
+    if (priced(rows)) await saveSnapshot(UNIVERSE_KEY, { ...from, rows } satisfies Envelope, HARD_TTL_SEC);
+    return rows;
+  })();
+  shared.__stockaarMend = { at: Date.now(), run };
+  return run;
+}
+
+const nameOf = (s: { symbol: string; exchange: string }) => `${s.exchange}:${s.symbol}`;
+/** The share of companies that must have a price for a list to stand for the market. */
+const ENOUGH = 0.8;
+type Parts = Pick<UniverseRow, "quote" | "fundamentals">;
+/** Whether nearly every company got a price. Yahoo sometimes answers one batch of eighty and none of the others. */
+export const priced = (rows: Parts[]) => rows.filter((r) => r.quote).length > rows.length * ENOUGH;
+/** A rebuild that ran out of time is saved as stale, so the next one picks up what is missing. One without prices is never the last word on a day. */
+export const complete = (rows: Parts[]) => priced(rows) && rows.filter((r) => r.fundamentals).length > rows.length * 0.9;
 
 async function waitForBuildOrEmpty(): Promise<UniverseRow[]> {
   const build = startRebuild();

@@ -249,7 +249,7 @@ export function MarketField({ field, className }: { field: Field; className?: st
         <p className="text-balance text-lg leading-snug sm:text-xl"><Count to={on ? on.hits.length : field.symbols.length} className="text-[1.75rem] font-semibold tracking-tight sm:text-[2rem]" /> <span className="font-medium">{on ? on.says : "companies, one dot each"}</span></p>
         {on ? (
           <Link href={on.href} className="group mt-0.5 inline-flex max-w-full items-center gap-1 text-sm t-mid hover:text-fg"><span className="truncate underline-offset-4 group-hover:underline">{on.hits.slice(0, 2).map((i) => field.names[i]).join(on.hits.length > 2 ? ", " : " and ")}{on.hits.length > 2 && ` and ${on.hits.length - 2} more`}</span><ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0" /></Link>
-        ) : <p className="mt-0.5 text-sm t-mid"><span className="font-medium text-accent"><Roll value={rose} text={String(rose)} /> rose</span> and <span className="font-medium text-danger"><Roll value={fell} text={String(fell)} /> fell</span> in the latest session</p>}
+        ) : rose + fell === 0 ? <p className="mt-0.5 text-sm t-mid">The larger the dot, the more it is worth</p> : <p className="mt-0.5 text-sm t-mid"><span className="font-medium text-accent"><Roll value={rose} text={String(rose)} /> rose</span> and <span className="font-medium text-danger"><Roll value={fell} text={String(fell)} /> fell</span> in the latest session</p>}
       </div>
 
       <div className="relative mx-auto h-[min(88vw,360px)] w-full sm:h-[400px] lg:h-[430px]">
