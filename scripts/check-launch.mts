@@ -42,8 +42,10 @@ for (const bad of ["//evil.com", "/\\evil.com", "@evil.com", "https://evil.com",
 }
 assert(sitemapUrl("/stock/M&M").endsWith("/stock/M%26M"));
 // The tab icon and the phone icons exist, and the logo search engines read is a picture, not a vector.
-for (const f of ["app/icon.svg", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 200, `${f} is missing`);
-assert(!/linearGradient/.test(fs.readFileSync("app/icon.svg", "utf8")), "the icon follows the flat style");
+for (const f of ["public/icon.svg", "app/icon.png", "app/favicon.ico", "app/apple-icon.png", "public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png"]) assert(fs.statSync(f).size > 200, `${f} is missing`);
+assert(!/linearGradient/.test(fs.readFileSync("public/icon.svg", "utf8")), "the icon follows the flat style");
+assert(!fs.existsSync("app/icon.svg"), "Google shows no SVG beside a result: keep it in public/");
+assert(/<div data-nosnippet/.test(fs.readFileSync("components/Footer.tsx", "utf8")), "the footer must not become a page's description on Google");
 assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "structured data logo must be a PNG");
 // Every scheduled job exists, and every job route is scheduled (vercel.json).
 {

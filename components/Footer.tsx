@@ -17,7 +17,8 @@ const COMPANY: NavItem[] = [
 export function Footer() {
   return (
     <footer className="mt-10 border-t border-border">
-      <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-8 sm:px-6 lg:pb-8">
+      {/* The same words on every page: without this Google shows them as a page's description. */}
+      <div data-nosnippet className="mx-auto max-w-[1280px] px-4 pb-24 pt-8 sm:px-6 lg:pb-8">
         <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[200px_minmax(0,1fr)]">
           <div>
             <Link href="/" className="inline-flex min-h-11 items-center lg:min-h-0"><Wordmark /></Link>
