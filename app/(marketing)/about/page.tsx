@@ -12,7 +12,7 @@ export const revalidate = 3600;
 
 export const metadata = preview({
   title: { absolute: `About ${APP_NAME}` },
-  description: `${APP_NAME} is a research tool for people who invest their own money in Indian stocks. Plain words, fixed rules, and a source for every figure.`,
+  description: `${APP_NAME} is a free website for researching Indian stocks and mutual funds: plain words, fixed rules, and a source for every figure. Not a shop or a broker.`,
   alternates: { canonical: "/about" },
 });
 
@@ -20,6 +20,14 @@ const POINTS = [
   { icon: BookOpen, tint: "var(--t-sky)", title: "What it is for", text: "Answering what you would ask before buying a share: what the company earns, what it owes, what management promised, who owns it, and what today's price already assumes." },
   { icon: ListChecks, tint: "var(--t-sea)", title: "How it works", text: "Fixed rules, the same for every company, with the rule shown. Where software shortens a filing, each line opens the words it came from. There are no tips and no price targets." },
   { icon: Wallet, tint: "var(--t-sun)", title: "Who pays for it", text: `Everything is free today. A paid plan of ₹${PLANS.pro_monthly.priceMonthly} a month will come later, for people who need more room. No ads, no broker commissions, no paid mentions.` },
+];
+
+/** The first questions about a name nobody has heard before. Search engines and assistants quote these words. */
+const QUESTIONS = [
+  [`What is ${APP_NAME}?`, `${APP_NAME} (bazaardots.app) is a website for researching Indian stocks and mutual funds. It opened in December 2026 and works in any browser, on a phone or a computer.`],
+  ["Where does the name come from?", "A bazaar is a market, and here every company in the market is drawn as a dot. Follow the dots and you see what moves, and which companies are tied to each other."],
+  ["Is it a shop, a broker or an adviser?", `None of them. There are no goods to order and no shares to trade here, ${APP_NAME} never asks for a bank or broker password, and it does not tell you what to buy.`],
+  ["Do I need an account?", "No. Company pages, scans, funds and calculators are open to everybody. A free account keeps your watchlist on every device and sends price alerts by email."],
 ];
 
 const SOURCES = [
@@ -54,6 +62,12 @@ export default async function AboutPage() {
         <li><StatTile href="/scans" value={SCANS.length} label="ready-made scans" className="h-full" /></li>
         {calls > 0 && <li><StatTile href="/concalls" value={calls} label="companies with their latest call in short" className="h-full" /></li>}
       </ul>
+
+      <Panel title="In short">
+        <dl className="-my-1 divide-y divide-hairline text-sm">
+          {QUESTIONS.map(([ask, answer]) => <div key={ask} className="grid gap-x-8 gap-y-1 py-2.5 sm:grid-cols-2"><dt className="font-medium">{ask}</dt><dd className="t-mid">{answer}</dd></div>)}
+        </dl>
+      </Panel>
 
       <Panel title="Where the figures come from">
         <dl className="-my-1 divide-y divide-hairline text-sm">

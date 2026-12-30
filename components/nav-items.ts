@@ -12,7 +12,7 @@ export type NavGroup = { id: JobId; name: string; title: string; tint: string; i
 export const PRIMARY: NavItem[] = [
   { href: "/scans", label: "Scans" },
   { href: "/screener", label: "Screener" },
-  { href: "/market", label: "Market" },
+  { href: "/dashboard", label: "Market" },
   { href: "/concalls", label: "Earnings calls" },
   { href: "/watchlist", label: "Watchlist" },
 ];
@@ -101,7 +101,7 @@ export const MENU: NavGroup[] = [
 
 const ALL = [...PRIMARY, ...MENU.flatMap((g) => g.items)];
 /** Pages that sit under another one's tab in the top bar. */
-const UNDER: Record<string, string> = Object.fromEntries(["/mood", "/flows", "/futures", "/world", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/market"]));
+const UNDER: Record<string, string> = Object.fromEntries(["/market", "/week", "/mood", "/flows", "/futures", "/world", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/dashboard"]));
 
 /** The most specific match wins, so /scans/match does not also light up /scans. */
 export function activeHref(pathname: string): string | null {

@@ -2,10 +2,13 @@
 // what it is for, and that the bar at the foot of a phone always says where somebody is.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { MENU, jobOf } from "../components/nav-items";
+import { MENU, PRIMARY, activeTop, jobOf } from "../components/nav-items";
 import { placeOf } from "../components/shell/BottomTabs";
 import { takesFor } from "../components/shell/take";
 import { FEATURES } from "../lib/journeys";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Wordmark } from "../components/Wordmark";
 
 const items = MENU.flatMap((g) => g.items);
 assert.equal(MENU.length, 8, "eight jobs fill two rows of four");
@@ -29,4 +32,7 @@ assert.equal(jobOf("/stock/M%26M")?.id, "read"); assert.equal(jobOf("/scans/matc
 const onPage = takesFor("M&M", "/stock/M%26M"), elsewhere = takesFor("ITC", "/news");
 assert(!onPage.some((t) => t.label === "Its page") && onPage.every((t) => t.href.includes("M%26M")), "no way to where somebody already is, and names with signs hold");
 assert(elsewhere[0].label === "Its page" && !elsewhere.some((t) => t.label === "In the news"));
+// Search engines read the letters of the logo as the name of the site. The dot must not swallow one.
+assert.equal(renderToStaticMarkup(createElement(Wordmark)).replace(/<[^>]+>/g, ""), "bazaardots");
+assert(PRIMARY.every((p) => activeTop(p.href) === p.href) && activeTop("/mood") === "/dashboard" && activeTop("/market") === "/dashboard", "the top bar marks where somebody is");
 console.log(`every tool in reach passed: ${items.length} tools under ${MENU.length} jobs`);
