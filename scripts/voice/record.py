@@ -1,11 +1,12 @@
 """Records Siddhant's sentences for the website.
 
-    python scripts/voice/record.py <part.json> <folder for the clips> <minutes>
+    python scripts/voice/record.py <part.json> <folder for the clips> <minutes> [run number]
 
 The part is a list of {"id", "text", "words", "name"} written by plan.mts, the most useful first.
 Each sentence is made by the same model and the same man as in the videos
 (scripts/marketing/voice.py), heard back by a speech recogniser and spoken again when it does not
-match. One that never comes out right is left out and tried again on the next run. Writes <id>.mp3
+match. One that never comes out right is left out and tried again on the next run, which begins
+from other sounds (that is what the run number is for). Writes <id>.mp3
 for each sentence and list.json with how long each one lasts, in tenths of a second.
 
 Needs MARKETING_VOICE_DIR, as the videos do, and ffmpeg.
@@ -23,6 +24,7 @@ import torch
 import voice
 
 RATE, TRIES = voice.RATE, 4
+RUN = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 LOUD = 0.11  # every sentence is as loud as the last
 # Close enough to be mistaken for each other, in a sentence that is about a number.
 ALIKE = {a: b for x, y in (("thirteen", "thirty"), ("fourteen", "forty"), ("fifteen", "fifty"), ("sixteen", "sixty"), ("seventeen", "seventy"), ("eighteen", "eighty"), ("nineteen", "ninety")) for a, b in ((x, y), (y, x))}
@@ -55,7 +57,7 @@ def name_heard(scores, words):
 def take(line):
     """The best of a few tries, or None. Sound, where each word is, how well it was heard, tries."""
     text, words, best = line["text"], line["words"], None
-    want, seed = len(text) / 14.5, int(line["id"], 36) % 2**31
+    want, seed = len(text) / 14.5, (int(line["id"], 36) + 7919 * RUN) % 2**31
     for k in range(TRIES):
         x = voice.make(text, seed + 17 * k)
         scores = voice.hear(x)
@@ -124,8 +126,7 @@ def main():
         done[line["id"]] = max(1, round(len(x) / RATE * 10))
         speech += len(x) / RATE
         print(f"{i + 1}/{len(part)} {like:.2f} try {tries} {len(x) / RATE:.1f}s  {line['line']}", flush=True)
-        if len(done) % 25 == 0:
-            json.dump(done, open(os.path.join(out, "list.json"), "w"))
+        json.dump(done, open(os.path.join(out, "list.json"), "w"))  # so that a machine cut off keeps what it has
     json.dump(done, open(os.path.join(out, "list.json"), "w"))
     json.dump(wrong, open(os.path.join(out, "wrong.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{len(done)} recorded, {len(wrong)} came out wrong, {len(part) - len(done) - len(wrong)} left for next time; {speech / 60:.1f} minutes of speech in {(time.time() - began) / 60:.0f}", flush=True)

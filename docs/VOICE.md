@@ -27,7 +27,11 @@ the clips are small files on the site's own CDN.
   (`scripts/voice/plan.mts`), the most used first.
 - **record** makes each sentence, hears it back with a speech recogniser and tries again if a word
   is wrong, if he stops mid-phrase, or if "fifteen" sounds like "fifty" (`scripts/voice/record.py`).
-  Every clip is made equally loud.
+  Every clip is made equally loud. The work is cut into parts of an hour, sixteen at a time, because
+  the model nearly fills a machine and one that is lost takes its part with it. Then a second
+  recogniser writes down what it hears and reports what differs (`scripts/voice/listen.py`). It
+  removes nothing: to have a clip made again, delete its file and its entry in `list.json` on the
+  `voice` branch and run the job.
 - **keep** adds the clips to this repository's `voice` branch.
 
 It runs every Sunday for the week's new sentences, or by hand from the Actions tab. The next build of
