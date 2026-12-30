@@ -26,7 +26,7 @@ import { emptyMemory } from "../lib/marketing/store";
 import { businessLines, callsStory, pickStock, scansStory } from "../lib/marketing/stories";
 import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signed, xLength } from "../lib/marketing/text";
 import { CHANNELS } from "../lib/marketing/types";
-import { aboutSister, companyTopics, isTalkedAbout, marketTopic, newsworthy, rankTopics, topicScore, turnOf } from "../lib/marketing/buzz";
+import { aboutSister, companyTopics, isTalkedAbout, marketTopic, newsworthy, rankTopics, topicScore, turnOf, ownPart } from "../lib/marketing/buzz";
 import { toPost } from "../lib/marketing/channels";
 import { copies, givesReason, inPlainWords, looksAhead, namesFrom, onlyRestates, tellsMove, turnsAround } from "../lib/marketing/explain";
 import { THEMES, brokeRun, inRupees, readYearPage, statOf, themePlan, themeTopic, yearBack, yearDue, yearMoves, yearPlan, type Day } from "../lib/marketing/hot";
@@ -573,6 +573,15 @@ for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_sourc
   const strikes = ["Oil slips despite fresh Houthi strikes on Saudi energy facilities"];
   assert(turnsAround("Houthi strikes on Saudi energy facilities caused crude oil prices to slip.", strikes), "a cause must not be turned around");
   assert(!turnsAround("Crude oil slipped despite Houthi strikes on Saudi energy sites.", strikes) && !turnsAround("Oil fell because a surplus of crude is building.", strikes));
+  // A broker quoted at the end of a headline is not what the headline is about.
+  const about = companyTopics([{ title: "Dixon Technologies' display project on track despite HKC equity exit: IIFL", publisher: "A", publishedAt: 1, url: "" }, { title: "IIFL Finance gets interim tax relief", publisher: "B", publishedAt: 1, url: "" }] as never, () => -9);
+  assert.deepEqual(about.map((t) => [t.symbol, t.headlines.length]).sort(), [["DIXON", 1], ["IIFL", 1]]);
+  // Two companies' stories in one headline: each clip only gets its own (30 December 2026).
+  const two = "IIFL Finance gets interim tax relief; Dixon Technologies says display project on track";
+  assert.equal(ownPart("IIFL", two), "IIFL Finance gets interim tax relief");
+  assert.equal(ownPart("DIXON", two), "Dixon Technologies says display project on track");
+  assert.equal(ownPart("IIFL", two.replace(";", ",")), "IIFL Finance gets interim tax relief");
+  for (const whole of ["Infosys, TCS shares fall after weak US jobs data", "TCS wins a large order from Infosys", "IIFL Finance falls 9%; tax worries return"]) assert.equal(ownPart("INFY", whole), whole);
   assert.equal(inPlainWords("The Fed kept its rates."), "The US central bank kept its rates.");
 
   // Hashtags: Instagram takes five, X gets two when the message still fits.

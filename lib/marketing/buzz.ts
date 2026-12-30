@@ -24,6 +24,8 @@ export type Topic = {
 const ROUND_UP = /stocks? to (?:watch|buy)|stocks in (?:news|focus)|highlights|\blive\b|preview|top (?:gainers|losers)|\bvs\b|trade setup|stock picks|these (?:\d+|stocks)|among \d+|\bblock deals?\b|\brewind\b|\bif you\b|f&o|technical (?:view|check)|what (?:to|should) (?:do|investors)/i;
 /** "Motilal Oswal sees…" is about someone else's shares. */
 const AS_ANALYST = /\b(?:sees?|says?|expects?|bets?|betting|initiates|upgrades?|downgrades?|maintains?|recommends?|picks?|raises? target|cuts? target)\b/i;
+/** "Dixon's project is on track: IIFL" is IIFL's opinion on Dixon, not news about IIFL. */
+const quotedAtEnd = (symbol: string, title: string) => { const end = title.split(":").slice(1).pop()?.trim() ?? ""; return !!end && end.split(/\s+/).length <= 4 && extractSymbols(end).has(symbol); };
 const BROKERS = new Set(["MOTILALOFS", "ICICIBANK", "KOTAKBANK", "JMFINANCIL", "NUVAMA", "ANGELONE", "IIFL", "IIFLCAPS", "EMKAY", "GEOJITFSL", "SBICARD", "CRISIL", "ICRA", "CARERATING"]);
 const MARKET = /\b(sensex|nifty(?! ?(?:it|bank|auto|pharma|next))|stock markets?|share markets?|d-street|dalal street)\b/i;
 
@@ -51,6 +53,21 @@ export function aboutSister(symbol: string, title: string): boolean {
   return named;
 }
 
+/**
+ * The part of a headline that is about this company. "IIFL Finance gets tax relief; Dixon's
+ * project on track" is two stories, and Dixon has no place in a clip on IIFL (30 December 2026).
+ */
+export function ownPart(symbol: string, title: string): string {
+  if (extractSymbols(title).size < 2) return title;
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  let parts = title.split(/\s*[;|]\s*/);
+  // Commas also sit inside a list of names, so they only part two stories when each side is one.
+  if (parts.length < 2) parts = title.split(/\s*,\s*/);
+  if (parts.length < 2 || parts.some((p) => words(p) < 4)) return title;
+  const own = parts.filter((p) => { const named = extractSymbols(p); return !named.size || named.has(symbol); });
+  return own.some((p) => extractSymbols(p).has(symbol)) ? own.join("; ") : title;
+}
+
 export function companyTopics(headlines: LiveHeadline[], dayPct: (symbol: string) => number | null): Topic[] {
   const by = new Map<string, LiveHeadline[]>();
   for (const h of headlines) {
@@ -58,7 +75,7 @@ export function companyTopics(headlines: LiveHeadline[], dayPct: (symbol: string
     const symbols = extractSymbols(h.title);
     // Three names in one headline is a list.
     if (!symbols.size || symbols.size > 2) continue;
-    for (const s of symbols) if (!(BROKERS.has(s) && AS_ANALYST.test(h.title)) && !aboutSister(s, h.title)) by.set(s, [...(by.get(s) ?? []), h]);
+    for (const s of symbols) if (!(BROKERS.has(s) && (AS_ANALYST.test(h.title) || quotedAtEnd(s, h.title))) && !aboutSister(s, h.title)) by.set(s, [...(by.get(s) ?? []), { ...h, title: ownPart(s, h.title) }]);
   }
   return [...by].map(([symbol, hs]) => ({ kind: "company" as const, symbol, headlines: hs, outlets: [...new Set(hs.map((h) => h.publisher))], dayPct: dayPct(symbol) }));
 }
