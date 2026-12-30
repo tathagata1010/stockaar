@@ -8,6 +8,14 @@ export const APP_NAME = "Bazaardots" as const;
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "stockaarin@gmail.com";
 /** A place to follow the site from, such as a WhatsApp channel. Shown on the ideas page once it exists. */
 export const COMMUNITY_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_COMMUNITY_URL ?? "") ? process.env.NEXT_PUBLIC_COMMUNITY_URL! : "";
+/** Our own public pages elsewhere, each open without a login. They are in the footer and in the facts for search engines (app/layout.tsx).
+ * YouTube and Bluesky are linked by their lasting numbers, so a new handle there does not break the link. */
+export const PROFILES: { name: string; href: string }[] = [
+  { name: "YouTube", href: "https://www.youtube.com/channel/UCBhUL7iAVf2RM-J64d2shCw" },
+  { name: "Instagram", href: "https://www.instagram.com/stockaarin/" },
+  { name: "Bluesky", href: "https://bsky.app/profile/did:plc:45b6oxb7j2ddezdvkmy2uap5" },
+  { name: "Mastodon", href: "https://mastodon.social/@stockaar" },
+];
 /** Grievance officer's name, shown on the privacy and contact pages when set. */
 export const GRIEVANCE_OFFICER = process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || "";
 export const APP_TAGLINE = "Stock research that shows its working" as const;

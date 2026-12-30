@@ -17,7 +17,7 @@ import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata = preview({
-  title: "Mutual Funds in India: Every Scheme, Its Returns and Its Cost",
+  title: "Mutual Funds in India: Returns, Cost and Risk",
   description: "All 2,100 mutual funds in India from AMFI's own figures: returns against their index, charges in rupees, worst falls and direct against regular plans. Free, no login.",
   alternates: { canonical: "/funds" },
 });

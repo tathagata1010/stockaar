@@ -29,7 +29,7 @@ import { preview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = preview({
-  title: "Indian Stock Market Today: Nifty, Sensex, Gainers and Losers",
+  title: "Indian Stock Market Today: Nifty and Sensex",
   description: "Nifty 50, Sensex and Bank Nifty with market breadth, top gainers and losers, sector moves and the scans that changed today.",
   alternates: { canonical: "/dashboard" },
 });

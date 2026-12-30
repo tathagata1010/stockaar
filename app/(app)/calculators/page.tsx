@@ -4,7 +4,7 @@ import { CALC_GROUPS, CALCS, hrefOf } from "@/lib/calc";
 import { preview } from "@/lib/seo";
 
 export const metadata = preview({
-  title: "Financial Calculators for India: SIP, EMI, Tax, PPF, Retirement",
+  title: "Financial Calculators: SIP, EMI, Tax and PPF",
   description: `${CALCS.length} free calculators with a picture for every answer: SIP, EMI, income tax old and new, PPF, EPF, FD, HRA, gratuity, retirement and trading charges. No login.`,
   alternates: { canonical: "/calculators" },
 });

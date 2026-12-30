@@ -19,7 +19,7 @@ import { preview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = preview({
-  title: "Futures and Options in Plain Words: Long Build-Up, Short Covering, Nifty Range",
+  title: "Futures and Options Today: Long Build-Up, Short Covering",
   description: "Which stocks are drawing new buyers or new sellers in futures (long build-up, short build-up, short covering, long unwinding), and where Nifty options are piled up. From NSE's daily file. Free, no login.",
   alternates: { canonical: "/futures" },
 });

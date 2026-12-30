@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { APP_NAME, APP_TAGLINE, PROFILES } from "@/lib/constants";
 import { Carry } from "@/components/anim/Carry";
 import { PhoneApp } from "@/components/PhoneApp";
 import { Came } from "@/components/share/Came";
@@ -27,12 +27,12 @@ const deva = localFont({
 
 const SITE_URL = siteUrl();
 const DESCRIPTION =
-  "Free research on 750 NSE stocks: scans with every rule shown and what happened next, a screener you can type to in English or Hindi, a market map and quarterly results.";
+  "Bazaardots is a free research site for 750 Indian stocks: ready scans with every rule shown, a screener in English or Hindi, a market map and quarterly results.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${APP_NAME}: Free NSE Stock Scans, Screener and Market Map`,
+    default: `${APP_NAME}: Free Indian Stock Screener, Scans and Market Map`,
     template: `%s | ${APP_NAME}`,
   },
   description: DESCRIPTION,
@@ -87,27 +87,33 @@ export const metadata: Metadata = {
 /** "cover" is what makes an iPhone tell the page how much room its own bars need. */
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
+// Says who runs the site and which other profiles are the same name. Without them a new name reads as a slip of the pen
+// for an older one: on 30 December 2026 Google's summary took Bazaardots for a shop with a similar name.
 const organizationJsonLdStr = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": `${SITE_URL}/#organization`,
   name: APP_NAME,
-  url: SITE_URL,
+  alternateName: "Bazaar Dots",
+  url: `${SITE_URL}/`,
   logo: `${SITE_URL}/icon-512.png`,
   description: DESCRIPTION,
-  alternateName: "Bazaar Dots",
+  disambiguatingDescription: "A website for researching Indian stocks and mutual funds. It is not a shop or a broker.",
+  foundingDate: "2026-12",
+  areaServed: "IN",
+  ...(PROFILES.length ? { sameAs: PROFILES.map((p) => p.href) } : {}),
 });
 
 const websiteJsonLdStr = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
   name: APP_NAME,
-  alternateName: "Bazaar Dots",
-  url: SITE_URL,
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${SITE_URL}/stock/{search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
+  // What Google shows above the link, and what it may fall back to, in this order.
+  alternateName: ["Bazaar Dots", new URL(SITE_URL).host],
+  url: `${SITE_URL}/`,
+  inLanguage: "en-IN",
+  publisher: { "@id": `${SITE_URL}/#organization` },
 });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
