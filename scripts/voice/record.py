@@ -23,7 +23,7 @@ import numpy as np
 import torch
 import voice
 
-RATE, TRIES = voice.RATE, 4
+RATE, TRIES, AT_MOST = voice.RATE, 4, 12  # it goes on past four only while there is nothing to keep
 RUN = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 LOUD = 0.11  # every sentence is as loud as the last
 # Close enough to be mistaken for each other, in a sentence that is about a number.
@@ -58,7 +58,9 @@ def take(line):
     """The best of a few tries, or None. Sound, where each word is, how well it was heard, tries."""
     text, words, best = line["text"], line["words"], None
     want, seed = len(text) / 14.5, (int(line["id"], 36) + 7919 * RUN) % 2**31
-    for k in range(TRIES):
+    for k in range(AT_MOST):
+        if k >= TRIES and best:
+            break
         x = voice.make(text, seed + 17 * k)
         scores = voice.hear(x)
         if scores.shape[1] <= 1.2 * len("|".join(words)):
