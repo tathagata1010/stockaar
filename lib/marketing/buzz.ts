@@ -8,13 +8,13 @@ import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { problems } from "./text";
 
 export type Topic = {
-  kind: "company" | "market" | "theme";
-  /** NSE symbol for a company, "MARKET" for the market, or a theme's id, like "GOLD". */
+  kind: "company" | "market" | "theme" | "ipo";
+  /** NSE symbol for a company, "MARKET" for the market, a theme's id, like "GOLD", or "IPOS" for all new listings. */
   symbol: string;
   headlines: LiveHeadline[];
   /** Different papers that wrote about it. */
   outlets: string[];
-  /** How far it moved on the day, in percent. For a theme: how far from its high, its low or a year ago. */
+  /** How far it moved on the day, in percent. For a theme: how far from its high, its low or a year ago. For a new listing: from the IPO price. */
   dayPct: number | null;
   /** The market was well up and ended down, or the other way round: how far it was at its best or worst, in percent. */
   turnedFrom?: number;
@@ -102,12 +102,14 @@ export const isTalkedAbout = (t: Topic) => t.outlets.length >= 4 || (t.outlets.l
  * How much a topic is worth a video today: how many papers wrote about it, times how far it
  * moved. A company needs two papers and a move people would notice, or a crowd of papers; the
  * market needs a real fall, rise or turn, because "market flat" is no story; a theme needs
- * three papers and a price worth stopping for.
+ * three papers and a price worth stopping for. A company's first day is news however the price
+ * goes; the round-up of new listings has to give way to anything with a real move.
  */
 export function topicScore(t: Topic): number {
   const move = Math.abs(t.dayPct ?? 0);
   const papers = Math.min(t.outlets.length, 5);
   if (papers < 2) return 0;
+  if (t.kind === "ipo") return t.dayPct === null ? (papers < 3 ? 0 : papers * 0.9) : papers * (1 + Math.min(move, 45) / 30);
   if (t.kind === "theme") return papers < 3 || !move ? 0 : papers * (0.5 + Math.min(move, 30) / 20);
   if (t.kind === "market") {
     const felt = Math.max(move, t.turnedFrom === undefined ? 0 : Math.abs(t.turnedFrom - (t.dayPct ?? 0)) * 0.7);

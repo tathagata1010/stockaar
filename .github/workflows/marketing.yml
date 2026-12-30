@@ -18,7 +18,7 @@ on:
         options: [morning, midday, evening, short, talk, weekly, whats-new, monthly]
         default: morning
       topic:
-        description: "Short, talk: an NSE symbol in today's news, MARKET, GOLD, SILVER, OIL, DOLLAR or YEAR2026. Midday: a feature's id, such as hindi-search (empty: picked)"
+        description: "Short, talk: an NSE symbol in today's news, MARKET, GOLD, SILVER, OIL, DOLLAR, YEAR2026, IPOS or a company that listed within a month. Midday: a feature's id, such as hindi-search (empty: picked)"
         type: string
         default: ""
       post:

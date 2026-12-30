@@ -36,6 +36,8 @@ import { fit } from "../lib/marketing/film";
 import { compose, effects, seedOf } from "../lib/marketing/sound";
 import type { Takes } from "../lib/marketing/takes";
 import { layOut, parseSay, plainSay, type Shot } from "../lib/marketing/timeline";
+import type { Issue, IssueFile } from "../lib/ipos";
+import { aboutNewcomer, firstDay, listingPlan, listingTopic, mayList, readIpoPage, roundupPlan, roundupTopic, type Newcomer } from "../lib/marketing/ipo";
 import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shareTag, shortStory, thin, typedName } from "../lib/marketing/short";
 import { aloud, inWords, speak, spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
@@ -686,6 +688,57 @@ for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_sourc
   assert(one.l.every((v, i) => v === two.l[i]), "the same seed gives the same tune");
   assert(one.l.every(Number.isFinite) && loud(one.l) > 0.05, "there is music");
   assert(loud(effects([{ at: 0.1, sound: "pop" }, { at: 0.3, sound: "ding" }], 1).l) > 0.02, "and sounds");
+}
+
+// --- new listings: clips that only say what happened, with the figures of our own page
+{
+  const issue = (s: string, n: string, at: number, close: string, more: Partial<Issue> = {}): Issue => ({ s, n, b: "main", open: close, close, lo: at, hi: at, at, ...more });
+  const carlsberg = issue("CARLINDIA", "Carlsberg India", 425, "2026-12-21", { asked: { all: 64.76 } });
+  const file: IssueFile = { builtAt: 1, day: "2026-12-23", list: [
+    carlsberg, issue("OLDIPO", "Old Issue", 100, "2026-12-08"), issue("SAMEDAY", "Closes Today", 100, "2026-12-24"), issue("TINY", "Tiny Works", 100, "2026-12-21", { b: "sme" }),
+    issue("SETTLED", "Listed Before", 100, "2026-12-18", { on: "2026-12-23", first: [101, 102], now: 102 }), { ...issue("NOPRICE", "No Price Yet", 100, "2026-12-21"), at: undefined },
+  ] };
+  assert.deepEqual(mayList(file, "2026-12-24").map((i) => i.s), ["CARLINDIA"]);
+  const days = [{ day: "2026-12-24", p: 503.8 }];
+  const first = firstDay(carlsberg, "2026-12-24", [509, 505], days)!;
+  assert.deepEqual(first, { symbol: "CARLINDIA", name: "Carlsberg India", day: "2026-12-24", issue: 425, path: [509, 505], first: 503.8, asked: 64.76 });
+  assert.equal(firstDay(carlsberg, "2026-12-24", [], [{ day: "2026-12-20", p: 400 }, ...days]), null, "a share that traded before is not new");
+  assert.equal(firstDay(carlsberg, "2026-12-28", [], days), null, "yesterday's newcomer is not today's");
+  assert.equal(firstDay(carlsberg, "2026-12-24", [], []), null, "no price, no clip");
+  assert.equal(firstDay({ ...carlsberg, on: "2026-12-24", first: [509, 504] }, "2026-12-24", [], [])!.first, 504, "NSE's own closing price comes first");
+  assert.equal(firstDay({ ...carlsberg, s: "PRISMOYO", n: "Oravel Stays" }, "2026-12-24", [], days)!.name, "OYO");
+
+  // Both sentences, however the page wraps them.
+  const said = readIpoPage('<h2><span class="x">77<!-- --> of the last <!-- -->100<!-- --> rose on day one.</span> <span>57<!-- --> are above water now.</span></h2>')!;
+  assert.deepEqual(said, { n: 100, one: 77, now: 57 });
+  assert.equal(readIpoPage("<h1>Not found</h1>"), null);
+
+  assert(aboutNewcomer("OYO", "OYO shares list at 4% premium") && aboutNewcomer("Carlsberg India", "Carlsberg shares jump on debut") && !aboutNewcomer("Hotel Polo Towers", "Hotel stocks fall as travel slows"));
+  assert(!aboutNewcomer("Carlsberg India", "Carlsberg India IPO GMP today signals 20% gain"), "never the unofficial price");
+  const head = (title: string, publisher = "Mint") => ({ title, publisher, publishedAt: 1, url: "" });
+  const day = listingTopic(first, [head("Carlsberg India lists at 20% premium"), head("Carlsberg shares end day one higher", "ET")] as never);
+  assert(topicScore(day) > 3 && topicScore({ ...day, outlets: ["Mint"] }) === 0, "two papers make a first day a story");
+  const talk = roundupTopic(["A", "B", "C"].map((p) => head("IPO rush ends the year", p)) as never);
+  assert(topicScore(talk) > 0 && topicScore(talk) < topicScore({ ...talk, kind: "theme", dayPct: -31 }), "the round-up gives way to a real move");
+
+  const past = (n: number): IssueFile => ({ builtAt: 1, day: "2026-12-30", list: Array.from({ length: n }, (_, i) => issue(`X${i}`, `Example${i} Works (India)`, 100, "2026-11-20", { on: "2026-11-25", first: [100, 90 + (i % 30)], now: 60 + i, seen: "2026-12-30" })) });
+  const fell: Newcomer = { ...first, symbol: "HOTELPOLO", name: "Hotel Polo Towers", issue: 268, first: 242, path: [], asked: 1.09 }, still: Newcomer = { ...first, symbol: "SDE", name: "Sagar Defence Engineering", issue: 98, first: 97.11, path: [] };
+  for (const text of [null, "Its beer sales grew by a tenth last year."]) for (const p of [...[first, fell, still].map((n) => listingPlan(n, said, day, { text })), roundupPlan("2026-12-30", past(100), said)]) {
+    assert(p);
+    const story = shortStory(p), post = toPost(story);
+    assert.deepEqual([...planProblems(p), ...storyProblems(story), ...postProblems(post)], []);
+    assert(!/\b(?:apply for|subscribe to|GMP|gr[ea]y market)\b/i.test([p.title, ...p.facts].join(" ")), p.title);
+    assert(/IPO/.test(post.channels.youtube.title!) && p.tags.length === 5 && post.channels.x.text.includes("/ipos"), post.channels.youtube.title);
+    const looked = p.tour.flatMap((s) => (s.do === "take" ? Object.keys(s.marks ?? {}) : []));
+    for (const s of p.shots) if (s.show === "phone") for (const m of s.moves ?? []) assert(!m.to.mark || looked.includes(m.to.mark), "the camera goes to something that was marked");
+    const tl = layOut(p.shots, speak(p.shots.map((s) => plainSay(s.say)), { dir: "." }), 3);
+    assert(tl.seconds >= 11 && tl.seconds <= 38, `${p.symbol}: ${tl.seconds.toFixed(1)} s`);
+  }
+  const wanted = listingPlan({ ...fell, asked: 6.52 }, said, day, { text: null }).shots.find((s) => s.show === "count" && s.after === " times");
+  assert(wanted?.show === "count" && wanted.value === 6.5 && wanted.digits === 1 && wanted.say.includes("6.5 times"), "the screen shows the figure the voice says");
+  assert(listingPlan(still, said, day, { text: null }).shots[0].say.includes("hardly"), "under one percent is no move");
+  assert(listingPlan(fell, said, day, { text: null }).title.endsWith("down 9.7%"));
+  assert.equal(roundupPlan("2026-12-30", past(20), said), null, "too few to say anything");
 }
 
 console.log("marketing checks passed");
