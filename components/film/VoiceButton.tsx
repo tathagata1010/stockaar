@@ -8,14 +8,15 @@ import { cn } from "@/lib/utils";
 export function VoiceButton({ speaking = false, trouble = null }: { speaking?: boolean; trouble?: null | "tap" | "none" }) {
   const choice = useVoiceChoice(), on = choice === "on";
   return (
-    <button type="button" aria-pressed={on} aria-label={on ? "Turn the voice off" : "Turn the voice on"} title={trouble === "none" && on ? "This picture has not been read out yet" : "A computer-made voice"}
+    <button type="button" aria-pressed={on} aria-label={on ? "Turn the voice off" : "Turn the voice on"} title="A computer-made voice"
       onClick={() => {
         // A phone that held the voice back needs this very tap, and then the picture is read again.
         if (!on) prime(); else if (trouble === "tap") { prime(); setVoice(false); setTimeout(() => setVoice(true), 80); return; }
         setVoice(!on);
       }} className={cn("btn-ghost !min-h-11 shrink-0 !px-3", on && "border-fg")}>
-      {on && !trouble ? (speaking ? <Bars /> : <Volume2 className="h-4 w-4" />) : <VolumeX className="h-4 w-4" />}
-      {(choice === null || (on && trouble === "tap")) && <span className="text-sm max-[379px]:hidden">{on ? "Tap for voice" : "Voice"}</span>}
+      {!on || trouble === "tap" ? <VolumeX className="h-4 w-4 shrink-0" /> : speaking ? <Bars /> : <Volume2 className="h-4 w-4 shrink-0" />}
+      {/* A press always shows, also where there is nothing to hear yet. */}
+      {(choice === null || (on && trouble)) && <span className={cn("text-sm", trouble !== "none" && "max-[379px]:hidden")}>{!on ? "Voice" : trouble === "tap" ? "Tap for voice" : "Not recorded yet"}</span>}
     </button>
   );
 }
