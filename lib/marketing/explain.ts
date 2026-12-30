@@ -83,10 +83,24 @@ export const tellsMove = (text: string) => /\d/.test(text) && /\b(?:shares?|stoc
 
 /** Names and terms from headlines that somebody new to investing would not know. */
 const PLAIN_WORDS: [RegExp, string][] = [
-  [/\bSMFG\b/g, "the Japanese bank SMFG"], [/\bOFS\b/g, "a share sale by existing owners"],
+  [/\b(?:the )?(?:US )?Fed(?:eral Reserve)?\b/gi, "the US central bank"], [/\bSMFG\b/g, "the Japanese bank SMFG"], [/\bOFS\b/g, "a share sale by existing owners"],
   [/\bQIP\b/g, "a share sale to large funds"], [/\bFIIs?\b/g, "foreign investors"], [/\bDIIs?\b/g, "Indian funds"], [/\bPSU banks?\b/g, "government banks"],
 ];
 export const inPlainWords = (text: string) => PLAIN_WORDS.reduce((t, [re, to]) => t.replace(re, to), text).replace(/\b(?:the|a) (the|a) /g, "$1 ").replace(/^\w/, (c) => c.toUpperCase());
+
+/** A guess about what comes next, which no video of ours passes on. */
+export const looksAhead = (text: string) => /\b(?:likely|may|might|could|outlook|forecasts?|predict\w*|expect(?:s|ed)? to|(?:look|set|poised|head(?:s|ed|ing)?|bound|due)(?:s|ing)? to\b|to (?:shape|drive|decide|recover|rise|fall|remain|stay))\b/i.test(text);
+
+/** "The gold price fell sharply today." says nothing the figures on the screen do not. */
+export const onlyRestates = (text: string) => text.split(/\s+/).length <= 10 && /\b(?:fell|rose|dropped|jumped|slipped|gained|declined|climbed|surged|tumbled)\b/i.test(text) && !/\b(?:as|after|on|amid|because|due|following|over|since|when|despite)\b/i.test(text);
+
+/** True when the answer repeats a paper's own words, seven or more in a row. */
+export function copies(answer: string, headlines: string[]): boolean {
+  const words = (s: string) => s.toLowerCase().match(/[\w%&.-]*\w%?/g) ?? [];
+  const a = words(answer);
+  const all = headlines.map((h) => ` ${words(h).join(" ")} `);
+  return a.some((_, i) => i + 7 <= a.length && all.some((h) => h.includes(` ${a.slice(i, i + 7).join(" ")} `)));
+}
 
 /** What the papers say happened, in one sentence, and whether they give it as the reason for the move. Null rather than a guess. */
 export async function sumUpNews(about: string, direction: "up" | "down", headlines: { title: string; publisher: string }[], opts: { ai?: boolean } = {}): Promise<Asked & { cause?: boolean }> {
@@ -110,6 +124,9 @@ async function askNews(about: string, direction: "up" | "down", headlines: { tit
   if (/^none\b/i.test(text)) return { text: null, called: true, why: "the headlines state no event" };
   if (text.length > 170 || text.split(" ").length > 26) return { text: null, called: true, why: "answer too long" };
   if (!isClean(text)) return { text: null, called: true, why: "answer used advice words" };
+  if (looksAhead(text)) return { text: null, called: true, why: "answer looked ahead" };
+  if (copies(text, headlines.map((h) => h.title))) return { text: null, called: true, why: "answer copied a headline" };
+  if (onlyRestates(text)) return { text: null, called: true, why: "answer only restated the move" };
   if (tellsMove(text)) return { text: null, called: true, why: "answer gave a price move" };
   if (!figuresFrom(text, source)) return { text: null, called: true, why: "answer used a figure not in the headlines" };
   const strange = strangeNames(text, `${source} ${about}`);

@@ -26,9 +26,10 @@ import { emptyMemory } from "../lib/marketing/store";
 import { businessLines, callsStory, pickStock, scansStory } from "../lib/marketing/stories";
 import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signed, xLength } from "../lib/marketing/text";
 import { CHANNELS } from "../lib/marketing/types";
-import { aboutSister, companyTopics, marketTopic, newsworthy, rankTopics, topicScore } from "../lib/marketing/buzz";
+import { aboutSister, companyTopics, isTalkedAbout, marketTopic, newsworthy, rankTopics, topicScore, turnOf } from "../lib/marketing/buzz";
 import { toPost } from "../lib/marketing/channels";
-import { inPlainWords, namesFrom, tellsMove } from "../lib/marketing/explain";
+import { copies, inPlainWords, looksAhead, namesFrom, onlyRestates, tellsMove } from "../lib/marketing/explain";
+import { THEMES, brokeRun, inRupees, readYearPage, statOf, themePlan, themeTopic, yearBack, yearDue, yearMoves, yearPlan, type Day } from "../lib/marketing/hot";
 import { choose, leanOf, learn, readResults, type Sent } from "../lib/marketing/results";
 import { BRAND, wordmark } from "../lib/marketing/brand";
 import { fit } from "../lib/marketing/film";
@@ -83,7 +84,9 @@ const unsent = { slots: {} };
 assert.deepEqual(dueSlots(ist("2026-12-23T07:20"), unsent, "post"), [], "nothing before its hour");
 assert.deepEqual(dueSlots(ist("2026-12-23T07:41"), unsent, "post"), ["morning"]);
 assert.deepEqual(dueSlots(ist("2026-12-23T16:00"), unsent, "post"), ["midday"], "too late for the morning wrap, too early for the evening");
+assert.deepEqual(dueSlots(ist("2026-12-23T16:31"), unsent, "post"), ["midday", "short"], "the news goes out once the closing prices are settled");
 assert.deepEqual(dueSlots(ist("2026-12-26T12:11"), unsent, "post"), ["midday", "weekly"], "Saturday");
+assert.deepEqual(dueSlots(ist("2026-12-27T19:31"), record(ist("2026-12-27T12:00"), unsent, "post", "midday", 0), "post"), ["talk", "whats-new"], "people talk about gold on a Sunday too");
 assert.deepEqual(dueSlots(ist("2026-12-27T12:11"), unsent, "post"), ["midday", "whats-new"], "Sunday");
 assert.deepEqual(dueSlots(ist("2027-01-01T12:11"), unsent, "post"), ["morning", "midday", "monthly"], "the 1st");
 // GitHub's real start times for this repository on 23 December 2026, when a 07:47 timer fired at 14:21.
@@ -96,7 +99,7 @@ for (const t of ["01:47", "04:28", "04:47", "11:22", "11:44", "13:26", "14:31", 
     st = record(now, st, "post", slot, 0);
   }
 }
-assert.deepEqual(sent, ["morning 11:22", "midday 13:26", "evening 16:53", "short 19:06"], "each post once, none lost");
+assert.deepEqual(sent, ["morning 11:22", "midday 13:26", "short 16:53", "evening 16:53", "talk 19:06"], "each post once, none lost");
 let bad: ReturnType<typeof record> = unsent;
 let tries = 0;
 for (let i = 0; i < 10; i++) if (dueSlots(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post").includes("evening")) { tries++; bad = record(ist("2026-12-23T17:00") + i * 1_800_000, bad, "post", "evening", 1); }
@@ -492,6 +495,70 @@ delete process.env.BUFFER_API_KEY;
     assert(plans[2].shots[0].say.includes("246") || hook === "question", "the Nifty's points, as the exchange gives them");
     assert(!plans[1].shots.some((s) => s.show === "line" || s.show === "coins"), "no year chart for a new listing, no P/E without one");
   }
+
+  // Much talked about, though it hardly moved.
+  const crowd = { ...topics[0], outlets: ["Mint", "ET", "BS", "CNBC-TV18"], dayPct: 0.4 };
+  assert(isTalkedAbout(crowd) && topicScore(crowd) > 0, "four papers are a story by themselves");
+  const talk = companyPlan({ ...facts, dayPct: 0.4 }, crowd, { text: "SMFG keeps the door open to a higher stake." }, "talk");
+  assert.deepEqual([...planProblems(talk), ...storyProblems(shortStory(talk)), ...postProblems(toPost(shortStory(talk)))], []);
+  assert(talk.title.startsWith("Why everybody is talking about Yes Bank"));
+
+  // A day that turned: up 222 points at its best, down 95 at the end.
+  const turned = turnOf({ previousClose: 25274, lastPrice: 25179, dayHigh: 25496, dayLow: 25130 })!;
+  assert.equal(turned.points, 222);
+  assert.equal(turnOf({ previousClose: 25274, lastPrice: 25179, dayHigh: 25290, dayLow: 25130 }), null, "never really up");
+  assert.equal(turnOf({ previousClose: 25274, lastPrice: 25600, dayHigh: 25650, dayLow: 25250 }), null, "never really down");
+  assert(topicScore({ ...market(-0.38), turnedFrom: turned.pct }) > 0 && topicScore(market(-0.38)) === 0, "a small fall is a story when it was a rise at noon");
+
+  // Gold, silver, oil, the dollar.
+  const back = (n: number) => new Date(Date.parse("2026-12-30") - n * 86_400_000).toISOString().slice(0, 10);
+  const slope = (from: number, peak: number, to: number): Day[] => Array.from({ length: 300 }, (_, i) => ({ day: back(299 - i), p: i < 60 ? from + ((peak - from) * i) / 60 : peak + ((to - peak) * (i - 60)) / 239 }));
+  const gold = THEMES.find((t) => t.id === "GOLD")!;
+  const goldNews = [h("Gold falls as dollar firms", "Mint"), h("Gold slips to two-month low", "ET"), h("Why gold is losing its shine", "BS"), h("Muthoot gold loan book grows", "Mint")];
+  const goldDays = slope(100, 146, 101);
+  assert.deepEqual([statOf(goldDays)!.kind, Math.round(statOf(goldDays)!.pct)], ["high", -31]);
+  assert.deepEqual([statOf(slope(100, 72, 107))!.kind, Math.round(statOf(slope(100, 72, 107))!.pct)], ["low", 49]);
+  assert.equal(statOf(slope(100, 101, 100.5)), null, "a flat year is no story");
+  assert.equal(statOf(goldDays.slice(-100)), null, "nor is half a year");
+  const goldTopic = themeTopic(gold, goldNews, goldDays);
+  assert.equal(goldTopic.headlines.length, 3, "a lender's gold loans are not about gold");
+  assert(topicScore(goldTopic) > 0 && topicScore({ ...goldTopic, outlets: ["Mint", "ET"] }) === 0, "a theme needs three papers");
+  assert.deepEqual(rankTopics([goldTopic], { recent: ["GOLD"] }), [], "not gold twice in a week");
+  for (const theme of THEMES) for (const days of [goldDays, slope(100, 72, 107), slope(89.9, 96.9, 93.6)]) for (const text of [null, "The dollar got stronger."]) {
+    const p = themePlan(theme, "2026-12-30", days, { ...goldTopic, symbol: theme.id }, { text });
+    if (!p) continue;
+    const story = shortStory({ ...p, slot: "talk" });
+    assert.deepEqual([...planProblems(p), ...storyProblems(story), ...postProblems(toPost(story))], []);
+    assert.equal(story.id, "talk", "kept apart from the day's other video");
+    assert(p.shots.at(-1)!.say.includes("follow"));
+  }
+  assert(themePlan(gold, "2026-12-30", goldDays, goldTopic, { text: null })!.shots.some((s) => s.say.includes("₹101")), "₹100 a year ago is ₹101 now");
+  assert.deepEqual(inRupees([{ day: "2026-01-01", p: 60 }, { day: "2026-01-02", p: 60 }, { day: "2026-01-05", p: 50 }], [{ day: "2026-01-02", p: 90 }, { day: "2026-01-06", p: 95 }]), [{ day: "2026-01-02", p: 5400 }, { day: "2026-01-05", p: 4500 }], "at the last rate known that day");
+  assert.equal(yearBack(Array.from({ length: 400 }, (_, i) => ({ day: back(399 - i), p: 1 }))).length, 361);
+
+  // The year that broke the run.
+  const levels = [["2014-12-31", 8283], ["2015-12-31", 7946], ["2016-12-30", 8186], ["2017-12-29", 10531], ["2018-12-31", 10863], ["2019-12-31", 12168], ["2020-12-31", 13982], ["2021-12-31", 17354], ["2022-12-30", 18105], ["2023-12-29", 21731], ["2024-12-31", 23645], ["2025-12-31", 26130], ["2026-12-30", 25179]] as const;
+  const moves = yearMoves(levels.map(([day, p]) => ({ day, p })));
+  assert.deepEqual([brokeRun(moves, 2026)!.run, brokeRun(moves, 2026)!.last], [10, 2015]);
+  assert.equal(brokeRun(moves, 2025), null, "one more good year is no surprise");
+  assert.deepEqual([yearDue("2026-12-30"), yearDue("2026-12-31"), yearDue("2027-01-02"), yearDue("2027-01-09")], [null, 2026, 2026, null]);
+  const counts = readYearPage("<h2>The Nifty 50 fell 3.6% in 2026 so far</h2><li>Of every 100 companies, <!-- -->59 fell</li><li>31 companies doubled, 23 halved</li>");
+  assert.deepEqual(counts, { nifty: "3.6", fell: 59, doubled: 31, halved: 23 });
+  for (const c of [counts, {}]) {
+    const p = yearPlan("2026-12-31", 2026, moves, c)!;
+    assert.deepEqual([...planProblems(p), ...storyProblems(shortStory(p)), ...postProblems(toPost(shortStory(p)))], []);
+  }
+
+  // The news line: no guesses about tomorrow, no paper's own sentence, no empty one.
+  assert(looksAhead("Fed rate path to shape commodities in 2027") && looksAhead("Gold is likely to stay high") && !looksAhead("The price fell after the dollar got stronger."));
+  assert(copies("Gold slips to a two-month low as dollar firms today.", ["Gold slips to a two-month low as dollar firms today"]) && !copies("Gold got cheaper because the dollar got stronger.", ["Gold slips to a two-month low as dollar firms"]));
+  assert(onlyRestates("The gold price fell sharply in 2026.") && !onlyRestates("The price fell after a cyber incident at its bank."));
+  assert.equal(inPlainWords("The Fed kept its rates."), "The US central bank kept its rates.");
+
+  // Hashtags: Instagram takes five, X gets two when the message still fits.
+  const goldPost = toPost(shortStory({ ...themePlan(gold, "2026-12-30", goldDays, goldTopic, { text: null })!, slot: "talk" }));
+  assert.equal((goldPost.channels.instagram.text.match(/#\w+/g) ?? []).length, 5);
+  assert(goldPost.channels.x.text.endsWith("#GoldPrice #Gold"));
 
   assert.deepEqual(spokenWords("It got a ₹1,034 crore order, up 9.5%."), ["It", "got", "a", "1034", "crore rupees", "order,", "up", "9.5 percent."]);
   assert.deepEqual(spokenWords("₹15 for every ₹1 it earned"), ["15 rupees", "for", "every", "1 rupee", "it", "earned"]);
