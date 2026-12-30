@@ -15,7 +15,7 @@ import type { MarketingInputs } from "../lib/marketing/inputs";
 import { displayLink, utmLink } from "../lib/marketing/links";
 import { OPT_OUT, blockedReason, parseCsv, pickToSend, pitchFor, readCreators, readPitchFile, writeCreators, type Creator } from "../lib/marketing/outreach";
 import { pickAccount, postViaBuffer, type BufferAccount } from "../lib/marketing/buffer";
-import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader } from "../lib/marketing/posters";
+import { blueskyRichText, configured, escapeLinkedIn, linkedInVersion, oauthHeader, type Video } from "../lib/marketing/posters";
 import { OFFERINGS, offeringFor, offeringStory } from "../lib/marketing/offerings";
 import { buildOffering } from "../lib/marketing/compose";
 import { CARD_FORMATS } from "../lib/marketing/card";
@@ -396,10 +396,14 @@ assert.match(JSON.stringify(pickAccount("linkedin", [acc({ service: "linkedin", 
 const liPage = acc({ id: "p1", service: "linkedin", type: "page" });
 assert.deepEqual(pickAccount("linkedin", [acc({ service: "linkedin", type: "profile" }), liPage]), { account: liPage });
 
+assert.match(JSON.stringify(pickAccount("facebook", [])), /no Facebook account is connected/);
+assert.match(JSON.stringify(pickAccount("facebook", [acc({ service: "facebook", type: "group" })])), /Facebook group but no Facebook page/, "only our own page is posted to");
+const fbPage = acc({ id: "f1", service: "facebook", type: "page" });
+
 const realFetch = globalThis.fetch;
 type Call = { url: string; body: { query: string; variables: { input?: Record<string, unknown> } } | null };
 /** A stand-in for Buffer: `create` answers a new post, `looks` answer each later look at it. */
-async function withBuffer(id: string, create: () => Response, looks: (object | null)[], channel: "x" | "linkedin", opts: { draft?: boolean } = {}) {
+async function withBuffer(id: string, create: () => Response, looks: (object | null)[], channel: "x" | "linkedin" | "facebook", opts: { draft?: boolean; video?: Video } = {}) {
   process.env.BUFFER_API_KEY = `secret-${id}`;
   const calls: Call[] = [];
   const data = (d: object) => Response.json({ data: d });
@@ -410,7 +414,7 @@ async function withBuffer(id: string, create: () => Response, looks: (object | n
     if (String(url).startsWith("https://uploads.buffer.com/")) return Response.json({ id: "asset1", status: "ready" }, { status: 201 });
     assert.equal(String(url), "https://api.buffer.com");
     if (body!.query.includes("organizations")) return data({ account: { organizations: [{ id: "o1" }] } });
-    if (body!.query.includes("channels(")) return data({ channels: [acc({}), liPage, acc({ id: "me", service: "linkedin", type: "profile" })] });
+    if (body!.query.includes("channels(")) return data({ channels: [acc({}), liPage, fbPage, acc({ id: "me", service: "linkedin", type: "profile" })] });
     if (body!.query.includes("createPost")) return create();
     const next = looks.shift();
     if (!next) throw new Error("network down");
@@ -431,6 +435,14 @@ const good = await withBuffer("a", made(), [bufferPost("sending"), bufferPost("s
 assert.deepEqual(good.result, { channel: "x", ok: true, ref: "post1", url: "https://x.com/stockaar/status/1" });
 assert.deepEqual(inputOf(good.calls), { channelId: "c1", text: daily.posts[0].channels.x.text, mode: "shareNow", schedulingType: "automatic", assets: [{ image: { id: "asset1", metadata: { altText: daily.posts[0].alt } } }] });
 assert.equal((await withBuffer("b", made(), [bufferPost("sent")], "linkedin").then((r) => inputOf(r.calls))).channelId, "p1", "LinkedIn goes to the page");
+const onFacebook = await withBuffer("fb", made(), [bufferPost("sent")], "facebook").then((r) => inputOf(r.calls));
+assert(onFacebook.channelId === "f1" && (onFacebook.assets as object[]).length === 1, "Facebook goes to the page, with its picture");
+assert.deepEqual(onFacebook.metadata, { facebook: { type: "post" } });
+fs.mkdirSync("marketing-out", { recursive: true });
+fs.writeFileSync("marketing-out/check-clip.mp4", "mp4");
+const reel = await withBuffer("reel", made(), [bufferPost("sent")], "facebook", { video: { file: "marketing-out/check-clip.mp4", mime: "video/mp4" } }).then((r) => inputOf(r.calls));
+fs.rmSync("marketing-out/check-clip.mp4");
+assert.deepEqual([reel.metadata, reel.assets], [{ facebook: { type: "reel" } }, [{ video: { id: "asset1" } }]], "a clip goes to Facebook as a Reel");
 const refused = await withBuffer("c", made(), [bufferPost("error", { error: { message: "Status is a duplicate" } })], "x");
 assert(!refused.result.ok && /X refused it: Status is a duplicate/.test(refused.result.error!));
 const lost = await withBuffer("d", made(), [null, null, null], "x");
@@ -444,8 +456,10 @@ assert(!leaky.result.ok && !leaky.result.error!.includes("secret-g"), "errors ne
 const draft = await withBuffer("h", made("draft"), [], "x", { draft: true });
 assert(draft.result.ok && inputOf(draft.calls).saveToDraft === true);
 process.env.BUFFER_API_KEY = "k";
-assert(configured("x") === true && configured("linkedin") === true, "Buffer's key covers X and LinkedIn");
+assert(configured("x") === true && configured("linkedin") === true && configured("facebook") === true, "Buffer's key covers X, LinkedIn and Facebook");
 delete process.env.BUFFER_API_KEY;
+assert.equal(typeof configured("facebook"), "string", "Facebook stays off without Buffer");
+for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_source=facebook") && p.channels.facebook.text.includes(DISCLAIMER), `${p.id}: Facebook has its link and disclaimer`);
 
 
 // --- the daily short: topic, script, voice timing, results
