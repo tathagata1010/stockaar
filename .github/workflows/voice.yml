@@ -34,8 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MINUTES: ${{ inputs.minutes || '60' }}
-  PARTS: ${{ inputs.parts || '60' }}
+  MINUTES: ${{ inputs.minutes || '4' }}
+  PARTS: ${{ inputs.parts || '2' }}
   ONLY: ${{ inputs.only }}
 
 jobs:
