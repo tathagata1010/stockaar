@@ -4,9 +4,9 @@
 import type { ShortPlan } from "./short";
 
 /** Where a post can go. AUTO_CHANNELS post by themselves once their keys are set; Reddit and WhatsApp are copied by hand. */
-export const CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "instagram", "youtube", "reddit", "whatsapp"] as const;
+export const CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "facebook", "instagram", "youtube", "reddit", "whatsapp"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const AUTO_CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "instagram", "youtube"] as const satisfies readonly Channel[];
+export const AUTO_CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "facebook", "instagram", "youtube"] as const satisfies readonly Channel[];
 export type AutoChannel = (typeof AUTO_CHANNELS)[number];
 
 /**

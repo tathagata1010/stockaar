@@ -139,10 +139,11 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
 | Discord | Yes | In your server, open a channel's settings, Integrations, Webhooks, New Webhook. Copy its address |
 | Bluesky | Yes | Create the account. Settings, Privacy and security, App passwords, add one. Never use the real password |
 | Mastodon | Yes | Join an instance whose rules allow automated posting, and tick "This is an automated account" in the profile. Preferences, Development, New application with `write:statuses` and `write:media`. Copy the access token |
-| X | Yes, through Buffer | See "X and LinkedIn" below |
+| X | Yes, through Buffer | See "X, LinkedIn and Facebook" below |
 | YouTube (Shorts) | Yes, videos only | See "YouTube" below |
 | Instagram (Reels and feed) | Yes | See "Instagram" below |
-| LinkedIn page | Yes, through Buffer | See "X and LinkedIn" below |
+| LinkedIn page | Yes, through Buffer | See "X, LinkedIn and Facebook" below |
+| Facebook Page | Yes, through Buffer: clips as Reels, the rest as picture posts | See "X, LinkedIn and Facebook" below |
 | Reddit, WhatsApp channel | No | Copy from the run's summary. Post on Reddit only where the rules allow it, after asking a moderator; the write-up already says you built the site |
 
 #### YouTube
@@ -159,12 +160,12 @@ Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-u
    Check it without posting: `node node_modules/tsx/dist/cli.mjs scripts/marketing/instagram-check.mts` (reads the account and its daily publishing allowance; never prints the token).
 3. Instagram fetches pictures and videos from a public address (pictures must be JPEG; the run makes a JPEG of the square card). Turn on GitHub Pages for this repository: Settings, Pages, deploy from the `gh-pages` branch (the first posting run that has `MARKETING_MEDIA_BASE_URL` set creates the branch, and GitHub usually turns Pages on by itself when that branch appears). Then set `MARKETING_MEDIA_BASE_URL` to `https://<user>.github.io/<repo>/media`. The branch keeps only the last two weeks, in one commit.
 
-#### X and LinkedIn, through Buffer
+#### X, LinkedIn and Facebook, through Buffer
 
-X charges for every post through its own API (US$0.015, or US$0.20 with a link), and LinkedIn lets an app post as a company page only after approving it, which it does for registered businesses. Buffer already has access to both, and its free plan includes an API key.
+X charges for every post through its own API (US$0.015, or US$0.20 with a link), and LinkedIn lets an app post as a company page only after approving it, which it does for registered businesses. Facebook asks the same of apps that post to a Page. Buffer already has access to all three, and its free plan includes an API key.
 
-1. Create the X account, and the Bazaardots page on LinkedIn (LinkedIn will not let a new profile create a page until it has some connections; anyone you trust with an established profile can create it and make you an admin).
-2. Create a free Buffer account and connect the X account and the LinkedIn **page** to it. The free plan takes three accounts. Posts never go to a personal LinkedIn profile, even if one is connected.
+1. Create the X account, and the Bazaardots page on LinkedIn (LinkedIn will not let a new profile create a page until it has some connections; anyone you trust with an established profile can create it and make you an admin). Create the Bazaardots Page on Facebook from your own account.
+2. Create a free Buffer account and connect the X account, the LinkedIn **page** and the Facebook **Page** to it. The free plan takes three accounts. Posts never go to a personal LinkedIn profile or a Facebook group, even if one is connected.
 3. In Buffer: Settings, API, create a key with the permissions `account:read`, `posts:read`, `posts:write`, `assets:read` and `assets:write`. Put it in `.env.local` as `BUFFER_API_KEY=`. A key works for everything in the Buffer account, so treat it like a password.
 4. Check it without publishing: `node node_modules/tsx/dist/cli.mjs scripts/marketing/buffer-check.mts` lists the accounts and says where posts would go. Add `--draft` to save today's feature post as a draft in Buffer.
 
@@ -194,7 +195,7 @@ powershell -ExecutionPolicy Bypass -File scripts\marketing\add-github-secrets.ps
 | `BLUESKY_APP_PASSWORD` | Secret | The app password |
 | `MASTODON_INSTANCE` | Variable | For example `https://mastodon.social` |
 | `MASTODON_ACCESS_TOKEN` | Secret | The application's token |
-| `BUFFER_API_KEY` | Secret | From the Buffer steps. Covers X and LinkedIn |
+| `BUFFER_API_KEY` | Secret | From the Buffer steps. Covers X, LinkedIn and Facebook |
 | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | Secret | Only without Buffer, if you pay for X |
 | `X_POSTING` | Variable | `on` only if you pay for X |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Secret | From the YouTube steps |
