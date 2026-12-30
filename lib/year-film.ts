@@ -15,9 +15,11 @@ const bare = (name: string) => name.replace(/^Nifty (India )?/, "");
 
 /** Null when the prices held no longer reach back to the start of the year. */
 export function yearFilm(year: number, stocks: StockDays, index: IndexFile, futures: FuturesFile): YearFilm | null {
-  const start = stocks.days.findLastIndex((d) => d < `${year}-01-01`), end = stocks.days.findLastIndex((d) => d <= `${year}-12-31`);
+  // NSE's file of shares comes hours before its file of indices. The film goes as far as both do.
+  const last = [stocks.days.at(-1) ?? "", index.days.at(-1) ?? ""].sort()[0], upTo = last < `${year}-12-31` ? last : `${year}-12-31`;
+  const start = stocks.days.findLastIndex((d) => d < `${year}-01-01`), end = stocks.days.findLastIndex((d) => d <= upTo);
   if (start < 0 || end - start < 40) return null;
-  const from = stocks.days[start], to = stocks.days[end], whole = stocks.days.at(-1)! > `${year}-12-31` || to >= `${year}-12-31`;
+  const from = stocks.days[start], to = stocks.days[end], whole = last >= `${year}-12-31`;
   const at = (slug: string, d: string) => index.rows[slug]?.d[index.days.indexOf(d)] ?? null;
   const days = index.days.filter((d) => d >= from && d <= to), closes = days.flatMap((d) => { const v = at("nifty-50", d); return v ? [{ d, v }] : []; });
   if (closes.length < 40) return null;

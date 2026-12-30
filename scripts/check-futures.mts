@@ -133,6 +133,10 @@ check("year: every picture adds up to the figures in its sentence", () => {
     if (s.kind === "list") assert.equal(s.rows.length, 5);
   }
   assert.equal(yearFilm(2019, stocks, index, file), null);
+  // The indices arrive hours after the shares. Until they do, everything is told up to the day before.
+  const both = Math.min(...[stocks, index].map((f) => Date.parse(f.days.at(-1)!))), until = index.days.findLastIndex((d) => Date.parse(d) <= both), late = yearFilm(2026, stocks, { ...index, days: index.days.slice(0, until) }, file)!;
+  assert.equal(late.to, index.days[until - 1]); assert.equal(late.scenes.length, film.scenes.length); assert.equal(late.whole, false);
+  assert.equal(late.scenes[0].says, yearFilm(2026, { ...stocks, days: stocks.days.slice(0, stocks.days.indexOf(index.days[until])) }, index, file)!.scenes[0].says);
 });
 
 /* ---------- World ---------- */
