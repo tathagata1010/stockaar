@@ -23,13 +23,13 @@ type Theme = {
   dollars?: true;
   /** The fund the price is read from. */
   fund?: string;
-  path: string; tags: string[]; re: RegExp; not?: RegExp;
+  path: string; tags: string[]; /** What people type to find it. */ words: string[]; re: RegExp; not?: RegExp;
 };
 export const THEMES: Theme[] = [
-  { id: "GOLD", name: "gold", about: "the price of gold", feed: "GOLDBEES.NS", fund: "GOLDBEES", path: "/etfs", tags: ["GoldPrice", "Gold", "StockMarketIndia"], re: /\bgold\b/i, not: /gold loans?|\bgold medal|muthoot|manappuram/i },
-  { id: "SILVER", name: "silver", about: "the price of silver", feed: "SILVERBEES.NS", fund: "SILVERBEES", path: "/etfs", tags: ["SilverPrice", "Silver", "StockMarketIndia"], re: /\bsilver\b/i, not: /silver medal/i },
-  { id: "OIL", name: "crude oil", about: "the price of crude oil", feed: "BZ=F", dollars: true, path: "/materials", tags: ["CrudeOil", "OilPrice", "StockMarketIndia"], re: /\bcrude\b|\boil prices?\b|\bbrent\b/i },
-  { id: "DOLLAR", name: "the dollar", about: "the dollar against the rupee", feed: "INR=X", path: "/materials", tags: ["Rupee", "USDINR", "StockMarketIndia"], re: /\brupee\b/i },
+  { id: "GOLD", name: "gold", about: "the price of gold", feed: "GOLDBEES.NS", fund: "GOLDBEES", path: "/etfs", tags: ["GoldPrice", "Gold", "GoldInvestment", "ShareMarket", "StockMarketIndia"], words: ["Gold rate news", "gold price", "gold rate", "gold price news", "gold price India", "gold price one year", "gold ETF"], re: /\bgold\b/i, not: /gold loans?|\bgold medal|muthoot|manappuram/i },
+  { id: "SILVER", name: "silver", about: "the price of silver", feed: "SILVERBEES.NS", fund: "SILVERBEES", path: "/etfs", tags: ["SilverPrice", "Silver", "SilverInvestment", "ShareMarket", "StockMarketIndia"], words: ["Silver rate news", "silver price", "silver rate", "silver price news", "silver price India", "silver price one year", "silver ETF"], re: /\bsilver\b/i, not: /silver medal/i },
+  { id: "OIL", name: "crude oil", about: "the price of crude oil", feed: "BZ=F", dollars: true, path: "/materials", tags: ["CrudeOil", "OilPrice", "ShareMarket", "StockMarketIndia", "StockMarket"], words: ["Oil news", "crude oil price", "oil price", "crude oil price news", "brent crude price", "crude oil price India"], re: /\bcrude\b|\boil prices?\b|\bbrent\b/i },
+  { id: "DOLLAR", name: "the dollar", about: "the dollar against the rupee", feed: "INR=X", path: "/materials", tags: ["DollarVsRupee", "Rupee", "USDINR", "ShareMarket", "StockMarketIndia"], words: ["Rupee news", "dollar vs rupee", "dollar vs rupee today", "dollar rate in rupees", "USD INR"], re: /\brupee\b/i },
 ];
 
 /** A year back is counted as the site's own pages count it, 360 days, so that both show one figure. */
@@ -144,7 +144,7 @@ export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic,
     : [{ do: "goto", path: theme.path }, { do: "wait", ms: 1500 }, { do: "take", as: "page", marks: { card: { css: `a[href="#${dollar ? "us-dollar" : "crude-oil"}"]` } } }];
   return {
     date, symbol: theme.id, kind: "theme", name: Name, hook: "number", shots, path: theme.path, tour,
-    title: dollar ? `One dollar now costs ₹${plain(now.p)}. A year ago it was ₹${plain(first.p)}` : `${Name} is ${said} ${since(stat)}`,
+    title: dollar ? `Dollar vs rupee: one dollar now costs ₹${plain(now.p)}, a year ago ₹${plain(first.p)}` : `${Name} price is ${said} ${since(stat)}`,
     facts: [
       dollar ? `One US dollar costs ₹${now.p.toFixed(2)}. A year ago it was ₹${first.p.toFixed(2)}.`
         : [stat.kind === "year" ? "" : `Its ${stat.kind === "high" ? "highest" : "lowest"} close of the year was on ${longDay(stat.day)}. `, `Over the past year it is ${turn.replace(/\*/g, "")}${theme.dollars ? ", in rupees" : ""}.`].join(""),
@@ -153,7 +153,7 @@ export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic,
       ...(payers.length > 1 ? [`Who pays for it: ${payers.join(", ")}.`] : []),
       "A big move says nothing about what comes next.",
     ],
-    tags: theme.tags, cta: theme.fund ? "Every gold and silver fund on NSE, side by side:" : "Which stocks it touches, and how:",
+    tags: theme.tags, words: theme.words, cta: theme.fund ? "Every gold and silver fund on NSE, side by side:" : "Which stocks it touches, and how:",
     stat: { label: dollar ? "Dollar in rupees, one year" : `${Name} ${since(stat)}`, value: `${(dollar ? year : stat.pct) < 0 ? "−" : "+"}${dollar ? about(year) : p}%`, tone: (dollar ? year : stat.pct) < 0 ? "down" : "up" },
     fine: theme.fund ? `Price of a ${theme.name} fund on NSE (${theme.fund}) up to ${shortDay(now.day)}` : `World price${theme.dollars ? " in rupees," : ""} up to ${shortDay(now.day)}`,
   };
@@ -214,7 +214,7 @@ export function yearPlan(date: string, year: number, moves: YearMoves, counts: Y
   if (doubled !== undefined && halved !== undefined) shots.push({ say: `But *${doubled} companies doubled*. And *${halved} halved*.`, show: "tags", items: [`${doubled} doubled`, `${halved} halved`], sign: "" });
   shots.push({ say: `See the whole year in *one minute*. Free on ${BRAND}!`, show: "phone", take: "page", from: { zoom: 1.02 }, moves: [{ at: 0.4, to: { y: 330, zoom: 1.12 } }] });
   shots.push({ say: `Did *your stocks* beat the Nifty? Tell us, and ${FOLLOW}`, show: "end", path: `/${year}` });
-  const title = `${year}: the first year the Nifty ${did} since ${broke.last}`;
+  const title = `Stock market ${year}: the first year the Nifty ${did} since ${broke.last}`;
   return {
     date, symbol: `YEAR${year}`, kind: "theme", name: String(year), hook: "contrast", shots, path: `/${year}`, title,
     tour: [{ do: "goto", path: `/${year}` }, { do: "wait", ms: 2500 }, { do: "take", as: "page" }],
@@ -224,7 +224,8 @@ export function yearPlan(date: string, year: number, moves: YearMoves, counts: Y
       ...(doubled !== undefined && halved !== undefined ? [`${doubled} companies doubled and ${halved} halved.`] : []),
       "One year says nothing about the next.",
     ],
-    tags: ["Nifty50", `StockMarket${year}`, "StockMarketIndia"], cta: `${year} in one minute, with the best and worst stocks and sectors:`,
+    tags: ["Nifty50", `StockMarket${year}`, "ShareMarket", "StockMarketIndia", "Nifty"],
+    words: [`Nifty returns ${year}`, `stock market ${year}`, `stock market ${year} India`, `share market ${year}`, "nifty 50 yearly returns", `top gainers ${year}`], cta: `${year} in one minute, with the best and worst stocks and sectors:`,
     stat: { label: `Nifty 50 in ${year}`, value: `${down ? "−" : "+"}${plain(broke.pct)}%`, tone: down ? "down" : "up" },
     fine: `Closing levels up to ${shortDay(date)}, from the exchange`,
   };

@@ -129,6 +129,17 @@ How it behaves:
 - **Learning from results:** every post that goes out is remembered with its opening and topic. From the next day the engine reads its likes, comments, shares and views where the network allows it (`lib/marketing/results.ts`), compares it with that network's usual post, and makes the better choices more often. Each run's summary shows the table. A new account has little to learn from: expect the first few weeks to be mostly trying things out. YouTube needs the wider permission in step 3 below, and Instagram's views, shares and saves need `instagram_manage_insights` on the token; without it only likes and comments are read.
 - **Dry run until you say so.** Scheduled runs only write posts until the repository variable `MARKETING_POST` is `on`. Read them on the run's page (the summary lists every post for every channel) or download the `posts-...` artifact, which has the pictures.
 
+### Titles, hashtags and search words
+
+New accounts are found by search and by topic, not by followers, so every post says what people type:
+
+- **Titles** start with the searched words: "Cupid share price falls 23% today", "Why did the stock market fall today?", "Gold price is down 31% from its January high". A video title then closes with the most usual search and the day ("| Cupid share news, 30 Dec"). "Why" is only used when the papers give a reason.
+- **Company names** are the short ones people type (SBI, LIC, L&T, Zomato), listed in `TYPED_AS` in `lib/marketing/short.ts`.
+- **Five hashtags per topic**, its own first (#CupidShare, never a bare #Cupid), then #ShareMarket and #StockMarketIndia. Instagram and YouTube get five, Facebook, LinkedIn and Mastodon three, X and Bluesky two.
+- **Hidden search words** go to YouTube with each video (`words` on each story and feature).
+
+The words come from YouTube's and Google's own suggestions for India and from the most-watched Shorts of the last ten days, read on 30 December 2026. Look again every couple of months. Never add a tag for something the post is not about: YouTube can take a video down for it.
+
 ### Step 1: create the accounts
 
 Use the same name and picture everywhere, and stockaarin@gmail.com as the sign-up address.

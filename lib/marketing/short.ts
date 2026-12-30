@@ -4,7 +4,7 @@
 import { BRAND, VOICE } from "./brand";
 import type { MarketingInputs } from "./inputs";
 import type { Step } from "./takes";
-import { problems, shortDay } from "./text";
+import { problems, shortDay, tag } from "./text";
 import { plainSay, type Shot, type Tone } from "./timeline";
 import type { Story } from "./types";
 import type { Topic } from "./buzz";
@@ -25,6 +25,8 @@ export type ShortPlan = {
   /** Small print over the figures: whose prices, and up to when. */
   fine?: string;
   date: string; symbol: string; kind: Topic["kind"]; name: string; hook: Hook | "talk"; title: string; shots: Shot[]; /** Where the pictures of our own page are taken. */ tour: Step[]; path: string; facts: string[]; tags: string[];
+  /** What people type to find this story, the most usual first. */
+  words: string[];
 };
 
 /** Said last in every news video, after a question. */
@@ -33,6 +35,12 @@ export const FOLLOW = "*follow* for a new story every day!";
 /** What people call a company, where its listed name would puzzle them. */
 const KNOWN_AS: Record<string, string> = { PAYTM: "Paytm", ETERNAL: "Eternal, the owner of Zomato,", NYKAA: "Nykaa", HINDUNILVR: "Hindustan Unilever", LT: "Larsen & Toubro", SBIN: "State Bank of India", M_M: "Mahindra", POLICYBZR: "Policybazaar", DMART: "DMart", INDIGO: "IndiGo", TMPV: "Tata Motors" };
 export const calledName = (symbol: string, listed: string) => KNOWN_AS[symbol.replace(/&/g, "_")] ?? listed.replace(/\s+(?:Ltd|Limited|Company|Corporation)\.?$/i, "");
+
+/** What people type before "share" (checked against YouTube's and Google's own suggestions, December 2026). Others are typed as they are called. */
+const TYPED_AS: Record<string, string> = { SBIN: "SBI", LICI: "LIC", TCS: "TCS", LT: "L&T", HINDUNILVR: "HUL", ETERNAL: "Zomato", HAL: "HAL", BEL: "BEL", BHEL: "BHEL", IRFC: "IRFC", IREDA: "IREDA", ONGC: "ONGC", IOC: "IOC", BPCL: "BPCL", HINDPETRO: "HPCL", RVNL: "RVNL", PFC: "PFC", RECLTD: "REC", IRCTC: "IRCTC", CDSL: "CDSL", PNB: "PNB", SAIL: "SAIL", BSE: "BSE", MAZDOCK: "Mazagon Dock", ADANIPORTS: "Adani Ports", SUNPHARMA: "Sun Pharma", DRREDDY: "Dr Reddy's" };
+export const typedName = (symbol: string, listed: string) => TYPED_AS[symbol] ?? calledName(symbol, listed);
+/** #CupidShare: the bare name of a company is often a word for something else. */
+export const shareTag = (symbol: string, listed: string) => `${tag(typedName(symbol, listed))}Share`;
 
 /** 9.24 → "9.2", 9.0 → "9". */
 export const plain = (n: number) => Math.abs(n).toFixed(1).replace(/\.0$/, "");
@@ -71,6 +79,10 @@ export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }
   const big = { value: Math.abs(f.dayPct), digits: day.includes(".") ? 1 : 0, unit: "%", tone };
   const subject = f.name.replace(/,$/, "");
   const talk = hook === "talk";
+  // The title is for search: "Cupid share price falls" is what people type.
+  const typed = typedName(f.symbol, f.name).replace(/,$/, "");
+  const titled = typed === "Zomato" ? "Eternal (Zomato)" : typed;
+  const move = f.dayPct >= 4 ? "jump" : f.dayPct > 0 ? "rise" : "fall";
   const opening: Record<Hook | "talk", string> = {
     talk: `Everybody is talking about *${subject}* today. Here is why.`,
     question: `Why did ${f.name} ${now} *${day}%* today?`,
@@ -96,7 +108,7 @@ export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }
     date: f.date, symbol: f.symbol, kind: "company", name: subject, hook, shots, path: page,
     tour: [{ do: "goto", path: page }, { do: "take", as: "page", marks: { growing: { text: /Is the business growing\?/, card: true }, high: { text: /Is the price high\?/, card: true } } }],
     stat: { label: "Move today", value: `${f.dayPct > 0 ? "+" : "−"}${day}%`, tone },
-    title: talk ? `Why everybody is talking about ${subject} today` : cause ? `Why did ${subject} ${now} ${day}% today?` : `${subject} ${past} ${day}% today. What the past year shows`,
+    title: talk ? `${titled} share news today: why everybody is talking about it` : cause ? `Why did the ${titled} share price ${move} ${day}% today?` : `${titled} share price ${move}s ${day}% today. What the past year shows`,
     facts: [
       `${subject} shares ${past} ${day}% on ${shortDay(f.date)}.`,
       ...(news ? [`In the news: ${news}`] : []),
@@ -104,7 +116,8 @@ export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }
       ...(pe ? [`Its price is about ${pe} times what it earned per share in the last year.`] : []),
       "A big move says nothing about what comes next.",
     ],
-    tags: [subject, "StockMarketIndia", "NSE"],
+    tags: [shareTag(f.symbol, f.name), "ShareMarket", "StockMarketIndia", "StockMarket", "Nifty"],
+    words: [`${typed} share news`, `${typed} share`, `${typed} share price`, `${typed} share latest news today`, ...(cause ? [`why ${typed} share ${move} today`] : []), "share market news", "stock market India"],
   };
 }
 
@@ -143,7 +156,7 @@ export function marketPlan(f: MarketFacts, topic: Topic, { text: news, cause }: 
     date: f.date, symbol: "MARKET", kind: "market", name: "Market", hook, shots, path: "/map",
     tour: [{ do: "goto", path: "/map" }, { do: "wait", ms: 1500 }, { do: "take", as: "page", marks: { one: { text: /^RELIANCE/ } } }],
     stat: { label: "Nifty 50, points", value: `${down ? "−" : "+"}${points}`, tone: down ? "down" : "up" },
-    title: f.turn ? `The Nifty was ${down ? "up" : "down"} ${f.turn} points today, and ended ${down ? "down" : "up"} ${points}` : cause ? `Why was the Nifty ${down ? "down" : "up"} ${points} points today?` : `The Nifty ${down ? "lost" : "gained"} ${points} points today. How wide was the ${down ? "fall" : "rise"}?`,
+    title: f.turn ? `Stock market today: the Nifty was ${down ? "up" : "down"} ${f.turn} points, then ended ${down ? "down" : "up"} ${points}` : cause ? `Why did the stock market ${down ? "fall" : "rise"} today? Nifty ${down ? "down" : "up"} ${points} points` : `Stock market today: Nifty ${down ? "falls" : "rises"} ${points} points. How wide was the ${down ? "fall" : "rise"}?`,
     facts: [
       `The Nifty 50 ${down ? "lost" : "gained"} ${points} points (${plain(pct)}%) on ${shortDay(f.date)}.`,
       ...(news ? [`In the news: ${news}`] : []),
@@ -151,7 +164,8 @@ export function marketPlan(f: MarketFacts, topic: Topic, { text: news, cause }: 
       ...(year && Math.abs(year.pct) >= 1 ? [`Over the past year the Nifty 50 is ${year.pct > 0 ? "up" : "down"} ${plain(year.pct)}%.`] : []),
       "One day says nothing about the next.",
     ],
-    tags: ["Nifty", "Nifty50", "StockMarketIndia"],
+    tags: ["Nifty", "ShareMarket", "StockMarketIndia", "Sensex", "StockMarket"],
+    words: ["Share market news", "stock market today", "nifty today", "sensex today", "share market today", ...(cause ? [`why market ${down ? "fell" : "rose"} today`] : []), "stock market India"],
   };
 }
 
@@ -167,11 +181,14 @@ export const planProblems = (p: ShortPlan): string[] => [p.title, ...p.shots.map
 /** The words that go out with the video. */
 export function shortStory(p: ShortPlan): Story {
   const slot = p.slot ?? "short";
+  // The title already gives a company's move, so the first fact would only say it again.
+  const points = p.kind === "company" && p.facts.length > 2 && p.stat && p.title.includes(p.stat.value.slice(1)) ? p.facts.slice(1) : p.facts;
   return {
     id: slot, slot, date: p.date, path: p.path, hook: p.title,
-    headline: plainSay(p.shots[0].say), points: p.facts, cta: p.cta ?? (p.kind === "company" ? "The chart, the numbers and the last earnings call:" : "Every stock on one map:"),
+    // Search reads the first line of a caption, so it is the title and not the first spoken words.
+    headline: p.title, points, cta: p.cta ?? (p.kind === "company" ? "The chart, the numbers and the last earnings call:" : "Every stock on one map:"),
     method: ["Prices can be 15 minutes late. The news line sums up the day's headlines; read the reports before you act on them. The voice is computer-made."],
-    tags: p.tags,
+    tags: p.tags, words: p.words,
     card: {
       kicker: `${p.kind === "theme" ? "Everybody is talking about" : "In the news"} · ${shortDay(p.date)}`, title: p.title,
       facts: p.stat ? [p.stat] : undefined,

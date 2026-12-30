@@ -3,6 +3,7 @@
 // passed in, already checked. Every line here is a number the linked page shows.
 import { BRAND } from "./brand";
 import type { CallSummary, MarketingInputs, OutlookChange, RecordFacts, ScanSummary, StockFacts } from "./inputs";
+import { shareTag } from "./short";
 import { clip, crore, groupNum, isClean, longDay, monthName, moved, shortDay, signed, tidyQuote, weekday } from "./text";
 import type { CardSpec, Story, Tone } from "./types";
 
@@ -75,7 +76,7 @@ export function wrapStory(inp: MarketingInputs): Story | null {
       `Closing figures for ${longDay(inp.session)}. Prices come from public exchange data and can be up to 15 minutes late.`,
       `"Stocks we cover" means the companies in the Nifty Total Market index that had a price on the day. A sector's move is the plain average of its stocks.`,
     ],
-    tags: ["Nifty", "Sensex", "StockMarketIndia"],
+    tags: ["Nifty", "ShareMarket", "StockMarketIndia", "Sensex", "StockMarket"],
     card,
   });
 }
@@ -145,7 +146,7 @@ export function stockStory(inp: MarketingInputs, raw: StockFacts, intro: string 
       "A company is chosen for an unusual move or a recent earnings call, not because it is a good or bad investment. The same company is not featured twice within twenty posts.",
       `"Typical for its sector" is the middle P/E of the companies we cover in ${s.sector}. Figures can be up to a day old.`,
     ],
-    tags: [s.symbol.replace(/[^A-Z0-9]/gi, ""), "NSE", "StockMarketIndia"],
+    tags: [shareTag(s.symbol, s.name), "ShareMarket", "StockMarketIndia", "StockAnalysis", "NSE"],
     card,
     covers: { stock: s.symbol },
   });
@@ -200,7 +201,7 @@ export function scansStory(inp: MarketingInputs): Story | null {
       `Each price scan is replayed on a year of prices, a week at a time${inp.recordFrom && inp.recordTo ? ` (${longDay(inp.recordFrom)} to ${longDay(inp.recordTo)})` : ""}. "Beat the Nifty" means the stock did better than the Nifty over the next 21 sessions.`,
       "Today's list of companies is used throughout, weekly samples overlap and costs are ignored. Past results do not predict future ones.",
     ],
-    tags: ["NSE", "StockScreener", "Investing"],
+    tags: ["StockScreener", "ShareMarket", "StockMarketIndia", "NSE", "Investing"],
     card,
   });
 }
@@ -271,7 +272,7 @@ export function callsStory(inp: MarketingInputs, memory: MemoryForStories): Stor
       "An AI model summarises each company's own transcript or presentation, and every line keeps the sentences it came from, so you can check it against the company's words.",
       "\"Raised\" and \"cut\" compare a goal with what management said about it before. A company can raise one goal and miss or delay another, so read the whole summary. Goals are the company's own, never a view on its share price.",
     ],
-    tags: ["EarningsCall", "Results", "NSE"],
+    tags: ["Concall", "QuarterlyResults", "ShareMarket", "StockMarketIndia", "NSE"],
     card,
     covers: { calls: Object.fromEntries(fresh.map((c) => [c.symbol, c.at])) },
   });
@@ -296,7 +297,7 @@ export function weekStory(inp: MarketingInputs): Story | null {
     headline, points,
     cta: "The week in one page:",
     method: [`Five sessions to ${longDay(w.asOf)}, across the companies in the Nifty Total Market index. Moves under ₹5,000 crore of market value are left out of the lists.`],
-    tags: ["Nifty", "StockMarketIndia", "WeekInReview"],
+    tags: ["Nifty", "ShareMarket", "StockMarketIndia", "Sensex", "StockMarket"],
     card: {
       kicker: `The week · to ${shortDay(w.asOf)}`,
       title: `Nifty ${signed(w.nifty)}, ${w.rose}% of stocks up`,
@@ -336,7 +337,7 @@ export function trackRecordStory(inp: MarketingInputs): Story | null {
       `Each scan was replayed a week at a time${inp.recordFrom && inp.recordTo ? ` from ${longDay(inp.recordFrom)} to ${longDay(inp.recordTo)}` : ""}, and each stock it found was followed for the next 21 sessions.`,
       "Today's list of companies is used throughout, weekly samples overlap and costs are ignored. Past results do not predict future ones.",
     ],
-    tags: ["NSE", "Backtest", "Investing"],
+    tags: ["StockScreener", "ShareMarket", "StockMarketIndia", "NSE", "Investing"],
     card: {
       kicker: `Scan track record · ${monthName(inp.session)}`,
       title: "Which scans beat a random stock?",
@@ -385,7 +386,7 @@ export function buzzStory(inp: MarketingInputs): Story | null {
     points: [...top.map(line), "Being talked about says nothing about whether a company is a good investment. Read the posts and the company's own filings."],
     cta: "See the posts and headlines behind each count:",
     method: ["Counted from public posts on r/IndianStockMarket, r/IndiaInvestments, r/DalalStreetTalks and r/StockMarketIndia, and from market headlines, over about a day. A mention is a post or headline that names the company."],
-    tags: ["StockMarketIndia", "NSE", "Trending"],
+    tags: ["ShareMarket", "StockMarketIndia", "TrendingStocks", "StockMarket", "NSE"],
     card: {
       kicker: `Most discussed · ${shortDay(inp.session)}`,
       title: "What investors talked about today",

@@ -20,7 +20,7 @@ import { OFFERINGS, offeringFor, offeringStory } from "../lib/marketing/offering
 import { buildOffering } from "../lib/marketing/compose";
 import { CARD_FORMATS } from "../lib/marketing/card";
 import { BANNERS } from "../lib/marketing/banner";
-import { shortTitle, storyProblems } from "../lib/marketing/channels";
+import { shortTitle, storyProblems, videoTags, videoTitle } from "../lib/marketing/channels";
 import { addDays } from "../lib/marketing/text";
 import { emptyMemory } from "../lib/marketing/store";
 import { businessLines, callsStory, pickStock, scansStory } from "../lib/marketing/stories";
@@ -36,7 +36,7 @@ import { fit } from "../lib/marketing/film";
 import { compose, effects, seedOf } from "../lib/marketing/sound";
 import type { Takes } from "../lib/marketing/takes";
 import { layOut, parseSay, plainSay, type Shot } from "../lib/marketing/timeline";
-import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shortStory, thin } from "../lib/marketing/short";
+import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shareTag, shortStory, thin, typedName } from "../lib/marketing/short";
 import { aloud, inWords, speak, spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
 
@@ -338,11 +338,24 @@ for (let i = 0; i < OFFERINGS.length; i++) {
   const p = b.posts[0];
   assert.deepEqual(storyProblems(p), []);
   assert.deepEqual(postProblems(p), [], `${p.id}: ${postProblems(p).join("; ")}`);
-  assert(p.channels.youtube.title!.endsWith("#Shorts") && p.channels.youtube.title!.length <= 100, p.channels.youtube.title);
+  assert([...p.channels.youtube.title!].length <= 100 && p.channels.youtube.text.endsWith("#Shorts"), p.channels.youtube.title);
+  assert(p.words!.length >= 3 && p.channels.youtube.title!.toLowerCase().includes(p.words![0].toLowerCase()), `the title says what people type: ${p.channels.youtube.title}`);
+  assert.equal(new Set(p.tags.map((t) => t.toLowerCase())).size, 5, `${p.id}: five hashtags of its own`);
+  assert.equal(p.channels.instagram.text.match(/#\w+/g)!.length, 5, "Instagram gets five, no more");
   assert(!p.channels.youtube.title!.includes("…"), `title stops mid-sentence: ${p.channels.youtube.title}`);
   assert(p.channels.youtube.text.includes(DISCLAIMER));
 }
 assert.equal(seen.size, OFFERINGS.length, "every feature is posted once per cycle");
+
+// --- titles and search words
+assert.equal(videoTitle("Cupid share price falls 23% today", ["Cupid share news"], "2026-12-30", 100), "Cupid share price falls 23% today | Cupid share news, 30 Dec");
+assert.equal(videoTitle("Cupid share price falls 23% today", ["Cupid share news"], "2026-12-30", 52), "Cupid share price falls 23% today | Cupid share news", "the day goes first when room is short");
+assert.equal(videoTitle("Cupid share price falls 23% today", ["Cupid share news"], "2026-12-30", 40), "Cupid share price falls 23% today");
+assert.equal(videoTitle("Stock market today: Nifty falls 95 points", ["Stock market today"], "2026-12-30", 100), "Stock market today: Nifty falls 95 points", "nothing is said twice");
+assert.equal(typedName("SBIN", "State Bank of India"), "SBI");
+assert.equal(shareTag("LT", "Larsen & Toubro Limited"), "LTShare");
+assert.equal(shareTag("CUPID", "Cupid Ltd"), "CupidShare", "#Cupid alone is somebody else");
+assert(videoTags({ words: Array.from({ length: 80 }, (_, i) => `a search phrase ${i}`), tags: [] }).join(",").length < 500, "YouTube takes 500 characters");
 assert.equal(shortTitle("Step-up SIP calculator", "What does a monthly SIP that rises every year add up to? Change the numbers and see.", 91), "Step-up SIP calculator: What does a monthly SIP that rises every year add up to?");
 assert.equal(shortTitle("Capital gains", "A very long first sentence that goes on and on well past any sensible length for a title. Short.", 40), "Capital gains");
 for (const o of OFFERINGS) {
@@ -504,7 +517,11 @@ for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_sourc
       const story = shortStory(p);
       assert.deepEqual(storyProblems(story), []);
       assert.deepEqual(postProblems(toPost(story)), []);
-      if (!text) assert(!/^Why/.test(p.title), "no 'why' in the title without a reason");
+      if (!text) assert(!/^Why/.test(p.title) && !p.words.some((w) => /^why/.test(w)), "no 'why' in the title or the search words without a reason");
+      const yt = toPost(story).channels.youtube;
+      assert([...yt.title!].length <= 100 && /share price|share news|stock market/i.test(yt.title!), yt.title);
+      assert.equal(story.tags.length, 5);
+      if (p.kind === "company" && p.facts.length > 2) assert(!story.points.some((x) => x.includes(p.stat!.value.slice(1))), `the move is said once: ${story.points[0]}`);
     }
     assert(plans[2].shots[0].say.includes("246") || hook === "question", "the Nifty's points, as the exchange gives them");
     assert(!plans[1].shots.some((s) => s.show === "line" || s.show === "coins"), "no year chart for a new listing, no P/E without one");
@@ -515,7 +532,7 @@ for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_sourc
   assert(isTalkedAbout(crowd) && topicScore(crowd) > 0, "four papers are a story by themselves");
   const talk = companyPlan({ ...facts, dayPct: 0.4 }, crowd, { text: "SMFG keeps the door open to a higher stake." }, "talk");
   assert.deepEqual([...planProblems(talk), ...storyProblems(shortStory(talk)), ...postProblems(toPost(shortStory(talk)))], []);
-  assert(talk.title.startsWith("Why everybody is talking about Yes Bank"));
+  assert.equal(talk.title, "Yes Bank share news today: why everybody is talking about it");
 
   // A day that turned: up 222 points at its best, down 95 at the end.
   const turned = turnOf({ previousClose: 25274, lastPrice: 25179, dayHigh: 25496, dayLow: 25130 })!;

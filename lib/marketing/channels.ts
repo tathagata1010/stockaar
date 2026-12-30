@@ -3,7 +3,7 @@
 // (and the picture on the first post carries it too).
 import { BRAND } from "./brand";
 import { campaignFor, displayLink, utmLink } from "./links";
-import { DISCLAIMER, clip, graphemes, mastodonLength, problems, tag, xLength } from "./text";
+import { DISCLAIMER, clip, graphemes, mastodonLength, problems, shortDay, tag, xLength } from "./text";
 import { CHANNELS, type Channel, type ChannelPost, type Post, type Story } from "./types";
 
 /**
@@ -21,6 +21,27 @@ export function shortTitle(name: string, headline: string, max: number): string 
     else break;
   }
   return best || ([...name].length <= max ? name : clip(name, max));
+}
+
+/** A video's title: what happened, then the words people type for it, with the day if it is news. */
+export function videoTitle(title: string, words: string[] | undefined, date: string, max: number): string {
+  const find = words?.[0];
+  if (!find || title.toLowerCase().includes(find.toLowerCase())) return title;
+  const day = shortDay(date).split(" ").slice(1, 3).join(" ");
+  const tails = /\b(?:news|today)\b/i.test(find) ? [`${find}, ${day}`, find] : [find];
+  return tails.map((t) => `${title} | ${t}`).find((t) => [...t].length <= max) ?? title;
+}
+
+/** YouTube's own search words. It takes 500 characters in all, and counts two more for each phrase with a space. */
+export function videoTags(s: Pick<Story, "words" | "tags">, max = 450): string[] {
+  const out: string[] = [];
+  let used = 0;
+  for (const t of new Set([...(s.words ?? []), ...s.tags].map((x) => x.replace(/[<>,"]/g, "").trim()).filter(Boolean))) {
+    used += [...t].length + 3;
+    if (used > max) break;
+    out.push(t);
+  }
+  return out;
 }
 
 export const LIMITS = { x: 280, bluesky: 300, mastodon: 500, telegram: 4096, telegramCaption: 1024, discord: 2000, linkedin: 3000, facebook: 5000, reddit: 40_000, redditTitle: 300, instagram: 2200, whatsapp: 1500, youtubeTitle: 100, youtube: 5000 } as const;
@@ -126,13 +147,13 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
     case "instagram":
       // Instagram does not link captions, so point at the profile link and name the page. It takes
       // five hashtags at most, so the topic's own come first.
-      return { text: linesWithin(s.headline, plain, `Link in bio, then ${displayLink(link)}\n\n${DISCLAIMER}\n\n${hashtags([...s.tags, "StockMarketIndia", "PersonalFinance", "Investing", "Nifty50"], 5)}`, LIMITS.instagram, count), link };
+      return { text: linesWithin(s.headline, plain, `Link in bio, then ${displayLink(link)}\n\n${DISCLAIMER}\n\n${hashtags([...s.tags, "ShareMarket", "StockMarketIndia", "StockMarket", "Nifty50", "Investing"], 5)}`, LIMITS.instagram, count), link };
     case "whatsapp":
       return { text: linesWithin(`*${s.headline}*`, plain.slice(0, 3), `${s.cta} ${link}\n\n_${DISCLAIMER}_`, LIMITS.whatsapp, count), link };
     case "youtube": {
-      // Shorts: a short title that carries #Shorts, and a description with the link and the disclaimer.
-      const title = `${s.hook && [...s.hook].length <= LIMITS.youtubeTitle - 9 ? s.hook : shortTitle(s.card.title, s.headline, LIMITS.youtubeTitle - 9)} #Shorts`;
-      const text = linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${s.method.join(" ")}\n\n${DISCLAIMER}\n\n${hashtags(["Shorts", ...s.tags, "StockMarketIndia"], 6)}`, LIMITS.youtube, count);
+      // The title is what search reads first; #Shorts goes last in the description, as the first three hashtags show over the title.
+      const title = videoTitle(s.hook && [...s.hook].length <= LIMITS.youtubeTitle ? s.hook : shortTitle(s.card.title, s.headline, LIMITS.youtubeTitle), s.words, s.date, LIMITS.youtubeTitle);
+      const text = linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${s.method.join(" ")}\n\n${DISCLAIMER}\n\n${hashtags([...s.tags.slice(0, 5), "Shorts"], 6)}`, LIMITS.youtube, count);
       // YouTube refuses angle brackets, which a company's own words may hold ("<5% of sales").
       const allowed = (t: string) => t.replace(/</g, "‹").replace(/>/g, "›");
       return { title: allowed(title), text: allowed(text), link };
