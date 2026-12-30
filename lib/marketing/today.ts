@@ -103,8 +103,8 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
     const days = theme ? themes.get(theme.id)! : [];
     // A theme's figure is about the year; the news is about the day.
     const today = theme ? days[days.length - 1].p - days[days.length - 2].p : topic.dayPct ?? 0;
-    // On a day without trading there is no move for the papers to explain.
-    const news: Awaited<ReturnType<typeof sumUpNews>> = traded ? await sumUpNews(about, today >= 0 ? "up" : "down", newsworthy(topic.headlines), { ai: opts.ai }) : { text: null, called: false };
+    // What gold did to the market is not what moved gold. On a day without trading there is no move for the papers to explain.
+    const news: Awaited<ReturnType<typeof sumUpNews>> = traded ? await sumUpNews(about, today >= 0 ? "up" : "down", newsworthy(theme ? topic.headlines.filter((h) => !/sensex|nifty/i.test(h.title)) : topic.headlines), { ai: opts.ai }) : { text: null, called: false };
     if (news.called) modelCalls++;
     if (news.why) notes.push(`${topic.symbol} news line left out: ${news.why}`);
 

@@ -27,8 +27,8 @@ export type Shot = { say: string; look?: Look; /** A big moment: the drums stop 
   /** Parts of the page lifted out and shown large, one with each starred word. */
   | { show: "cards"; take: string; marks: string[] }
   | { show: "versus"; title: string; a: { name: string; value: number }; b: { name: string; value: number }; unit: string }
-  /** Large tags, one after the other. */
-  | { show: "tags"; items: string[] }
+  /** Large tags, one after the other, over a tick when there are few. `sign`: another sign made of dots, or none when empty. */
+  | { show: "tags"; items: string[]; sign?: string }
   /** A figure that counts up. With `of`, it lights that many dots out of `of` (up to 1,000). */
   | { show: "count"; value: number; before?: string; after?: string; digits?: number; under: string; of?: number }
   | { show: "news"; count: number; outlets: string[] }

@@ -28,7 +28,7 @@ import { DISCLAIMER, graphemes, isClean, moved, previousWeekday, problems, signe
 import { CHANNELS } from "../lib/marketing/types";
 import { aboutSister, companyTopics, isTalkedAbout, marketTopic, newsworthy, rankTopics, topicScore, turnOf } from "../lib/marketing/buzz";
 import { toPost } from "../lib/marketing/channels";
-import { copies, inPlainWords, looksAhead, namesFrom, onlyRestates, tellsMove } from "../lib/marketing/explain";
+import { copies, givesReason, inPlainWords, looksAhead, namesFrom, onlyRestates, tellsMove, turnsAround } from "../lib/marketing/explain";
 import { THEMES, brokeRun, inRupees, readYearPage, statOf, themePlan, themeTopic, yearBack, yearDue, yearMoves, yearPlan, type Day } from "../lib/marketing/hot";
 import { choose, leanOf, learn, readResults, type Sent } from "../lib/marketing/results";
 import { BRAND, wordmark } from "../lib/marketing/brand";
@@ -525,8 +525,9 @@ delete process.env.BUFFER_API_KEY;
   assert(topicScore(goldTopic) > 0 && topicScore({ ...goldTopic, outlets: ["Mint", "ET"] }) === 0, "a theme needs three papers");
   assert.deepEqual(rankTopics([goldTopic], { recent: ["GOLD"] }), [], "not gold twice in a week");
   for (const theme of THEMES) for (const days of [goldDays, slope(100, 72, 107), slope(89.9, 96.9, 93.6)]) for (const text of [null, "The dollar got stronger."]) {
-    const p = themePlan(theme, "2026-12-30", days, { ...goldTopic, symbol: theme.id }, { text });
+    const p = themePlan(theme, "2026-12-30", days, { ...goldTopic, symbol: theme.id }, { text, cause: !!text });
     if (!p) continue;
+    assert(p.shots.some((x) => x.show === "news" && (text ? x.say === text : x.say.includes("3 headlines"))), "the reason when there is one, else how much is written");
     const story = shortStory({ ...p, slot: "talk" });
     assert.deepEqual([...planProblems(p), ...storyProblems(story), ...postProblems(toPost(story))], []);
     assert.equal(story.id, "talk", "kept apart from the day's other video");
@@ -552,7 +553,12 @@ delete process.env.BUFFER_API_KEY;
   // The news line: no guesses about tomorrow, no paper's own sentence, no empty one.
   assert(looksAhead("Fed rate path to shape commodities in 2027") && looksAhead("Gold is likely to stay high") && !looksAhead("The price fell after the dollar got stronger."));
   assert(copies("Gold slips to a two-month low as dollar firms today.", ["Gold slips to a two-month low as dollar firms today"]) && !copies("Gold got cheaper because the dollar got stronger.", ["Gold slips to a two-month low as dollar firms"]));
+  assert(onlyRestates("Gold fell today, as noted in the commodity market review."));
   assert(onlyRestates("The gold price fell sharply in 2026.") && !onlyRestates("The price fell after a cyber incident at its bank."));
+  assert(givesReason(["Laurus Labs shares fall 9% after FDA letter"]) && !givesReason(["Jio Financial flags cyber incident at Jio Payments Bank unit"]), "an event on the same day is not a reason");
+  const strikes = ["Oil slips despite fresh Houthi strikes on Saudi energy facilities"];
+  assert(turnsAround("Houthi strikes on Saudi energy facilities caused crude oil prices to slip.", strikes), "a cause must not be turned around");
+  assert(!turnsAround("Crude oil slipped despite Houthi strikes on Saudi energy sites.", strikes) && !turnsAround("Oil fell because a surplus of crude is building.", strikes));
   assert.equal(inPlainWords("The Fed kept its rates."), "The US central bank kept its rates.");
 
   // Hashtags: Instagram takes five, X gets two when the message still fits.

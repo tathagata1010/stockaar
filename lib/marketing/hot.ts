@@ -104,7 +104,7 @@ const since = (s: Stat) => (s.kind === "high" ? `from its ${s.month} high` : s.k
 const about = (pct: number) => (Math.abs(pct) >= 10 ? String(Math.round(Math.abs(pct))) : plain(pct));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic, { text: news }: News): ShortPlan | null {
+export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic, { text, cause }: News): ShortPlan | null {
   const stat = statOf(days);
   if (!stat) return null;
   const now = days[days.length - 1];
@@ -118,7 +118,10 @@ export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic,
   const shots: Shot[] = [dollar
     ? { say: `One dollar now costs *₹${plain(now.p)}!* What does that do to you?`, show: "title", big: { value: Number(now.p.toFixed(1)), digits: plain(now.p).includes(".") ? 1 : 0, unit: "", tone: null } }
     : { say: `${cap(said)} ${since(stat)}. That is *${theme.name}!*`, show: "title", big: { value: Number(p), digits: p.includes(".") ? 1 : 0, unit: "%", tone: down ? "down" : "up" }, skip: 2 }];
-  if (news) shots.push({ say: news, show: "news", count: topic.headlines.length, outlets: topic.outlets });
+  // Only a reason is worth a sentence here; how much is written about it says the rest.
+  const news = cause && text && (theme.re.test(text) || /\bdollar\b/i.test(text)) ? text : null;
+  const many = topic.headlines.length;
+  shots.push({ say: news ?? `${dollar ? "The rupee" : Name} made *${many} headlines* today, in ${topic.outlets.length} papers.`, show: "news", count: many, outlets: topic.outlets });
   const turn = Math.abs(year) < 1 ? "about where it started" : `*${year > 0 ? "up" : "down"} ${about(year)}%*`;
   shots.push({
     say: `Zoom out. Over the past year it is ${turn}${theme.dollars ? ", in rupees" : ""}.`,
@@ -130,7 +133,7 @@ export function themePlan(theme: Theme, date: string, days: Day[], topic: Topic,
   if (dollar) shots.push({ say: `A phone priced at 1,000 dollars is *₹${phone(now.p)}* now. A year ago it was ₹${phone(first.p)}.`, show: "count", value: Math.round(now.p * 10) * 100, before: "₹", under: "What 1,000 dollars cost" });
   if (theme.fund) shots.push({ say: `₹100 put in a ${theme.name} fund a year ago is now *₹${hundred}*.`, show: "count", value: hundred, before: "₹", under: `₹100 in a ${theme.name} fund, a year later` });
   const payers = theme.id === "OIL" ? MATERIALS.find((m) => m.feed === theme.feed)!.buyers.map((b) => b.who.toLowerCase()).slice(0, 3) : [];
-  if (payers.length > 1) shots.push({ say: `Who pays for it? ${payers.map((x, i) => `${i === payers.length - 1 ? "And " : ""}*${x}*`).join(", ").replace(", And", " and")}.`, show: "tags", items: payers.map(cap) });
+  if (payers.length > 1) shots.push({ say: `Who pays for it? ${payers.map((x, i) => `${i === payers.length - 1 ? "And " : ""}*${x}*`).join(", ").replace(", And", " and")}.`, show: "tags", items: payers.map(cap), sign: "₹" });
   shots.push(theme.fund
     ? { say: `See every *gold and silver* fund, side by side. Free on ${BRAND}!`, show: "phone", take: "all", from: { zoom: 1.02 }, tap: { mark: "tab", at: 0.3 }, then: { take: "page", view: { mark: "row", zoom: 1.12 } } }
     : { say: `See which stocks *${theme.name}* touches. Free on ${BRAND}, with no login!`, show: "phone", take: "page", from: { zoom: 1.02 }, moves: [{ at: 0.25, to: { mark: "card", zoom: 1.14 } }] });
@@ -208,7 +211,7 @@ export function yearPlan(date: string, year: number, moves: YearMoves, counts: Y
     { say: `For ${run} years in a row it *${usual}*. In ${year} it ${did} *${plain(broke.pct)}%*.`, show: "bars", title: "Nifty 50, year by year", rows, reveal: true },
   ];
   if (fell !== undefined) shots.push({ say: `Out of every 100 companies, *${fell} fell*.`, show: "dots", up: 100 - fell, down: fell });
-  if (doubled !== undefined && halved !== undefined) shots.push({ say: `But *${doubled} companies doubled*. And *${halved} halved*.`, show: "tags", items: [`${doubled} doubled`, `${halved} halved`] });
+  if (doubled !== undefined && halved !== undefined) shots.push({ say: `But *${doubled} companies doubled*. And *${halved} halved*.`, show: "tags", items: [`${doubled} doubled`, `${halved} halved`], sign: "" });
   shots.push({ say: `See the whole year in *one minute*. Free on ${BRAND}!`, show: "phone", take: "page", from: { zoom: 1.02 }, moves: [{ at: 0.4, to: { y: 330, zoom: 1.12 } }] });
   shots.push({ say: `Did *your stocks* beat the Nifty? Tell us, and ${FOLLOW}`, show: "end", path: `/${year}` });
   const title = `${year}: the first year the Nifty ${did} since ${broke.last}`;
