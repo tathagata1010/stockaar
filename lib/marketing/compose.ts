@@ -13,9 +13,9 @@ import { BUNDLE_VERSION, type Bundle, type Post, type Story } from "./types";
 
 type Opts = { ai?: boolean };
 
-/** The day's video, written out for each network. The video itself is made from the plan by film.ts. */
+/** A news video, written out for each network. The video itself is made from the plan by film.ts. */
 export function buildShort(today: Today): Bundle {
-  return { ...finish("short", today.plan.date, [shortStory(today.plan)], today.notes, today.modelCalls), film: { plan: today.plan } };
+  return { ...finish(today.plan.slot ?? "short", today.plan.date, [shortStory(today.plan)], today.notes, today.modelCalls), film: { plan: today.plan } };
 }
 
 function finish(task: string, date: string, stories: (Story | null)[], notes: string[], modelCalls: number): Bundle {

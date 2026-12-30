@@ -15,10 +15,10 @@ on:
       slot:
         description: Which posts
         type: choice
-        options: [morning, midday, evening, short, weekly, whats-new, monthly]
+        options: [morning, midday, evening, short, talk, weekly, whats-new, monthly]
         default: morning
       topic:
-        description: "Short: an NSE symbol in today's news, or MARKET. Midday: a feature's id, such as hindi-search (empty: picked)"
+        description: "Short, talk: an NSE symbol in today's news, MARKET, GOLD, SILVER, OIL, DOLLAR or YEAR2026. Midday: a feature's id, such as hindi-search (empty: picked)"
         type: string
         default: ""
       post:
@@ -119,11 +119,32 @@ jobs:
       - run: npm ci
         if: steps.pick.outputs.slots != ''
 
-      # The midday and evening videos are drawn picture by picture in Playwright's browser, with
+      # What the videos are about is settled first, so that a day with nothing to tell does not
+      # install the browser and the voice for it. The posts written here are used below.
+      - name: Choose what the videos are about
+        id: plan
+        if: steps.pick.outputs.slots != ''
+        env:
+          SLOTS: ${{ steps.pick.outputs.slots }}
+          FLAGS: ${{ steps.pick.outputs.flags }}
+        run: |
+          nothing=""
+          for slot in $SLOTS; do
+            code=0
+            case "$slot" in
+              midday) echo "film=true" >> "$GITHUB_OUTPUT" ;;
+              short|talk) node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" ${FLAGS/--post/} --plan-only --keep-run || code=$? ;;
+            esac
+            # 3 means there is no topic yet. Any other trouble shows itself again when posting.
+            if [ "$code" = 3 ]; then nothing="$nothing $slot"; fi
+          done
+          echo "nothing=$nothing" >> "$GITHUB_OUTPUT"
+
+      # The videos are drawn picture by picture in Playwright's browser, with
       # screens photographed on the live site. ffmpeg joins the pictures and the sound into an
       # MP4; GitHub's machines do not come with it.
       - name: Install the browser and ffmpeg for the videos
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        if: steps.plan.outputs.film == 'true'
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y --no-install-recommends ffmpeg
@@ -131,14 +152,14 @@ jobs:
 
       # The voice does not take the newest Python yet.
       - uses: actions/setup-python@v5
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        if: steps.plan.outputs.film == 'true'
         with:
           python-version: "3.12"
       # The videos' voice: Siddhant, made by Maya 2 Native, a free model (Apache 2.0, about 5 GB) that runs
       # here on the CPU. Not kept in the cache: it would push out the engine's memory. Everything is
       # pinned, and installed and run without this job's keys in sight.
       - name: Install the voice
-        if: contains(steps.pick.outputs.slots, 'midday') || contains(steps.pick.outputs.slots, 'short')
+        if: steps.plan.outputs.film == 'true'
         # Without it the day does not stop: the post goes out with its picture, and the silent video is not posted.
         continue-on-error: true
         timeout-minutes: 15
@@ -194,12 +215,16 @@ jobs:
           SLOTS: ${{ steps.pick.outputs.slots }}
           FLAGS: ${{ steps.pick.outputs.flags }}
           MODE: ${{ steps.pick.outputs.mode }}
+          NOTHING: ${{ steps.plan.outputs.nothing }}
         run: |
           failed=0
           keep=""
           for slot in $SLOTS; do
             code=0
-            node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" $FLAGS $keep || code=$?
+            case " $NOTHING " in
+              *" $slot "*) code=3 ;;
+              *) node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" $FLAGS $keep || code=$? ;;
+            esac
             if [ -n "$SCHEDULE" ]; then node scripts/marketing/due.mjs --mode "$MODE" --record "$slot" --code "$code"; fi
             # 3 means the data was not there yet: the next wake-up tries again.
             if [ "$code" != 0 ] && [ "$code" != 3 ]; then failed=1; fi

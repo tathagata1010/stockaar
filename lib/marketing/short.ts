@@ -1,4 +1,4 @@
-// The daily short video: what it is about, what is said and what is on the screen. Every
+// The daily news videos: what each is about, what is said and what is on the screen. Every
 // figure comes from our own data; the news line comes from the day's headlines and is
 // checked against them. Laid out by timeline.ts, drawn by film.ts and stage.js.
 import { BRAND, VOICE } from "./brand";
@@ -12,7 +12,23 @@ import type { Topic } from "./buzz";
 export type Hook = "question" | "number" | "contrast";
 export const HOOKS: Hook[] = ["question", "number", "contrast"];
 
-export type ShortPlan = { date: string; symbol: string; kind: Topic["kind"]; name: string; hook: Hook; title: string; shots: Shot[]; /** Where the pictures of our own page are taken. */ tour: Step[]; path: string; facts: string[]; tags: string[] };
+/** The two news videos of a day: "short" soon after the close, "talk" in the evening. */
+export type NewsSlot = "short" | "talk";
+
+export type ShortPlan = {
+  /** Which of the day's videos it is; "short" when left out. */
+  slot?: NewsSlot;
+  /** Words before the link. */
+  cta?: string;
+  /** The figure on the picture. */
+  stat?: { label: string; value: string; tone: Tone };
+  /** Small print over the figures: whose prices, and up to when. */
+  fine?: string;
+  date: string; symbol: string; kind: Topic["kind"]; name: string; hook: Hook | "talk"; title: string; shots: Shot[]; /** Where the pictures of our own page are taken. */ tour: Step[]; path: string; facts: string[]; tags: string[];
+};
+
+/** Said last in every news video, after a question. */
+export const FOLLOW = "*follow* for a new story every day!";
 
 /** What people call a company, where its listed name would puzzle them. */
 const KNOWN_AS: Record<string, string> = { PAYTM: "Paytm", ETERNAL: "Eternal, the owner of Zomato,", NYKAA: "Nykaa", HINDUNILVR: "Hindustan Unilever", LT: "Larsen & Toubro", SBIN: "State Bank of India", M_M: "Mahindra", POLICYBZR: "Policybazaar", DMART: "DMart", INDIGO: "IndiGo", TMPV: "Tata Motors" };
@@ -46,19 +62,22 @@ export function hooksFor(day: number, year: number | null, answered: boolean): H
   return HOOKS.filter((h) => (h === "question" ? answered : h === "contrast" ? turned : true));
 }
 
-export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }: News, hook: Hook): ShortPlan {
+/** `talk`: the papers are full of it but the price hardly moved, so the news is the story. Needs a news line. */
+export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }: News, hook: Hook | "talk"): ShortPlan {
   const [now, past] = verb(f.dayPct);
   const day = plain(f.dayPct);
   const year = yearOf(f);
   const tone: Tone = f.dayPct > 0 ? "up" : "down";
   const big = { value: Math.abs(f.dayPct), digits: day.includes(".") ? 1 : 0, unit: "%", tone };
   const subject = f.name.replace(/,$/, "");
-  const opening: Record<Hook, string> = {
+  const talk = hook === "talk";
+  const opening: Record<Hook | "talk", string> = {
+    talk: `Everybody is talking about *${subject}* today. Here is why.`,
     question: `Why did ${f.name} ${now} *${day}%* today?`,
     number: `${f.dayPct > 0 ? "Up" : "Down"} ${day}% in one day. That is *${subject}!*`,
     contrast: `${subject} ${past} ${day}% today. Now look at *the whole year*.`,
   };
-  const shots: Shot[] = [{ say: opening[hook], show: "title", big, skip: hook === "number" ? 2 : 0 }];
+  const shots: Shot[] = [talk ? { say: opening.talk, show: "title", sign: "?" } : { say: opening[hook], show: "title", big, skip: hook === "number" ? 2 : 0 }];
   if (news) shots.push({ say: news, show: "news", count: topic.headlines.length, outlets: topic.outlets });
   if (year) {
     const near = year.belowHigh < 1.5 ? "That is about *as high* as it has been all year." : `It is ${plain(year.belowHigh)}% below its highest close of the year.`;
@@ -72,11 +91,12 @@ export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }
   if (pe) shots.push({ say: `At this price, people pay *₹${pe}* for every ₹1 it earned in the last year.`, show: "coins", count: pe, title: "Price for each ₹1 of yearly profit" });
   const page = `/stock/${encodeURIComponent(f.symbol)}`;
   shots.push({ say: `Check all of this *yourself* on ${BRAND}. Free, with no login!`, show: "phone", take: "page", moves: [{ at: 0.3, to: { mark: "growing", zoom: 1.12 } }, { at: 0.68, to: { mark: "high", zoom: 1.12 } }] });
-  shots.push({ say: `Do you own ${subject}? *Tell us why!*`, show: "end", path: page });
+  shots.push({ say: `Do you own *${subject}?* Tell us, and ${FOLLOW}`, show: "end", path: page });
   return {
     date: f.date, symbol: f.symbol, kind: "company", name: subject, hook, shots, path: page,
     tour: [{ do: "goto", path: page }, { do: "take", as: "page", marks: { growing: { text: /Is the business growing\?/, card: true }, high: { text: /Is the price high\?/, card: true } } }],
-    title: cause ? `Why did ${subject} ${now} ${day}% today?` : `${subject} ${past} ${day}% today. What the past year shows`,
+    stat: { label: "Move today", value: `${f.dayPct > 0 ? "+" : "−"}${day}%`, tone },
+    title: talk ? `Why everybody is talking about ${subject} today` : cause ? `Why did ${subject} ${now} ${day}% today?` : `${subject} ${past} ${day}% today. What the past year shows`,
     facts: [
       `${subject} shares ${past} ${day}% on ${shortDay(f.date)}.`,
       ...(news ? [`In the news: ${news}`] : []),
@@ -89,7 +109,7 @@ export function companyPlan(f: CompanyFacts, topic: Topic, { text: news, cause }
 }
 
 /** The Nifty, not the Sensex: Yahoo's Sensex misses the closing auction (24 December 2026: 824 points down, when it closed 786 down). */
-export type MarketFacts = { date: string; nifty: { price: number; changePct: number }; closes: number[]; inputs: Pick<MarketingInputs, "breadth" | "sectors"> };
+export type MarketFacts = { date: string; nifty: { price: number; changePct: number }; closes: number[]; inputs: Pick<MarketingInputs, "breadth" | "sectors">; /** Points up at its best (or down at its worst) on a day that ended the other way. */ turn?: number };
 
 export function marketPlan(f: MarketFacts, topic: Topic, { text: news, cause }: News, hook: Hook): ShortPlan {
   const pct = f.nifty.changePct;
@@ -103,7 +123,7 @@ export function marketPlan(f: MarketFacts, topic: Topic, { text: news, cause }: 
   const opening: Record<Hook, string> = {
     question: `Why was the market *${down ? "down" : "up"}* today?`,
     number: `${points} points. That is what the Nifty *${down ? "lost" : "gained"}* today!`,
-    contrast: against ? `The Nifty ${down ? "lost" : "gained"} ${points} points today. But *${against} of every 100* stocks still ${down ? "rose" : "fell"}!` : `The Nifty ${down ? "lost" : "gained"} ${points} points today.`,
+    contrast: f.turn ? `The Nifty was ${down ? "up" : "down"} ${f.turn} points today. Then it ended *${down ? "down" : "up"} ${points}!*` : against ? `The Nifty ${down ? "lost" : "gained"} ${points} points today. But *${against} of every 100* stocks still ${down ? "rose" : "fell"}!` : `The Nifty ${down ? "lost" : "gained"} ${points} points today.`,
   };
   const shots: Shot[] = [{ say: opening[hook], show: "title", big: { value: points, digits: 0, unit: "", tone: down ? "down" : "up" }, skip: hook === "number" ? 1 : 0 }];
   if (news) shots.push({ say: news, show: "news", count: topic.headlines.length, outlets: topic.outlets });
@@ -118,11 +138,12 @@ export function marketPlan(f: MarketFacts, topic: Topic, { text: news, cause }: 
   const year = yearOf({ closes: f.closes, price: f.nifty.price });
   if (year) shots.push({ say: `Zoom out. Over the past year the Nifty is ${Math.abs(year.pct) < 1 ? "about where it started" : `*${year.pct > 0 ? "up" : "down"} ${plain(year.pct)}%*`}.`, show: "line", title: "Nifty 50, one year", points: thin([...f.closes, f.nifty.price], 120), from: "A year ago", to: "Now", pct: year.pct });
   shots.push({ say: `See how every stock did, on *one map*. Free on ${BRAND}!`, show: "phone", take: "page", from: { mark: "one", zoom: 2 }, moves: [{ at: 0.3, to: { y: 640, zoom: 1 } }] });
-  shots.push({ say: "How did *your stocks* do today? Tell us below!", show: "end", path: "/map" });
+  shots.push({ say: `How did *your stocks* do today? Tell us, and ${FOLLOW}`, show: "end", path: "/map" });
   return {
     date: f.date, symbol: "MARKET", kind: "market", name: "Market", hook, shots, path: "/map",
     tour: [{ do: "goto", path: "/map" }, { do: "wait", ms: 1500 }, { do: "take", as: "page", marks: { one: { text: /^RELIANCE/ } } }],
-    title: cause ? `Why was the Nifty ${down ? "down" : "up"} ${points} points today?` : `The Nifty ${down ? "lost" : "gained"} ${points} points today. How wide was the ${down ? "fall" : "rise"}?`,
+    stat: { label: "Nifty 50, points", value: `${down ? "−" : "+"}${points}`, tone: down ? "down" : "up" },
+    title: f.turn ? `The Nifty was ${down ? "up" : "down"} ${f.turn} points today, and ended ${down ? "down" : "up"} ${points}` : cause ? `Why was the Nifty ${down ? "down" : "up"} ${points} points today?` : `The Nifty ${down ? "lost" : "gained"} ${points} points today. How wide was the ${down ? "fall" : "rise"}?`,
     facts: [
       `The Nifty 50 ${down ? "lost" : "gained"} ${points} points (${plain(pct)}%) on ${shortDay(f.date)}.`,
       ...(news ? [`In the news: ${news}`] : []),
@@ -145,15 +166,15 @@ export const planProblems = (p: ShortPlan): string[] => [p.title, ...p.shots.map
 
 /** The words that go out with the video. */
 export function shortStory(p: ShortPlan): Story {
-  const day = p.shots[0].show === "title" ? p.shots[0].big : undefined;
+  const slot = p.slot ?? "short";
   return {
-    id: "short", slot: "short", date: p.date, path: p.path, hook: p.title,
-    headline: plainSay(p.shots[0].say), points: p.facts, cta: p.kind === "company" ? "The chart, the numbers and the last earnings call:" : "Every stock on one map:",
-    method: ["Prices are from the exchange, and can be 15 minutes late. The news line sums up the day's headlines; read the reports before you act on them. The voice is computer-made."],
+    id: slot, slot, date: p.date, path: p.path, hook: p.title,
+    headline: plainSay(p.shots[0].say), points: p.facts, cta: p.cta ?? (p.kind === "company" ? "The chart, the numbers and the last earnings call:" : "Every stock on one map:"),
+    method: ["Prices can be 15 minutes late. The news line sums up the day's headlines; read the reports before you act on them. The voice is computer-made."],
     tags: p.tags,
     card: {
-      kicker: `In the news · ${shortDay(p.date)}`, title: p.title,
-      facts: day ? [{ label: p.kind === "company" ? "Move today" : "Nifty 50, points", value: `${day.tone === "up" ? "+" : "−"}${day.value.toFixed(day.digits)}${day.unit}`, tone: day.tone }] : undefined,
+      kicker: `${p.kind === "theme" ? "Everybody is talking about" : "In the news"} · ${shortDay(p.date)}`, title: p.title,
+      facts: p.stat ? [p.stat] : undefined,
       table: { head: ["In short"], align: ["left"], rows: p.facts.slice(1, -1).map((f) => ({ cells: [f] })) },
     },
     alt: `${p.title} ${p.facts.join(" ")}`,
