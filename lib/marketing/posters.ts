@@ -3,6 +3,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { usesBuffer } from "./buffer";
+import { videoTags } from "./channels";
 import { displayLink } from "./links";
 import type { AutoChannel, Post } from "./types";
 
@@ -269,7 +270,7 @@ export async function postYouTube(post: Post, video: NonNullable<Video>): Promis
       method: "POST",
       headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": video.mime, "X-Upload-Content-Length": String(bytes.length) },
       body: JSON.stringify({
-        snippet: { title: v.title, description: v.text, tags: post.tags.slice(0, 10), categoryId: "27", defaultLanguage: "en" },
+        snippet: { title: v.title, description: v.text, tags: videoTags(post), categoryId: "27", defaultLanguage: "en" },
         status: { privacyStatus: env("YOUTUBE_PRIVACY") || "public", selfDeclaredMadeForKids: false },
       }),
     });

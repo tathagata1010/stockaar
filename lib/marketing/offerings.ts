@@ -24,6 +24,8 @@ export type Offering = {
   points: string[];
   cta: string;
   tags: string[];
+  /** What people type to find it, the most usual first. */
+  words: string[];
   /** Where the pictures for the film are taken. */
   tour: Step[];
   /** The film: about twenty seconds, sixty spoken words or so. */
@@ -64,7 +66,8 @@ export const OFFERINGS: Offering[] = [
     ],
     cardPoints: ["Type a sentence in Hindi, and see the filters it becomes.", "Change any filter you like.", "Works in English, Hindi and Hinglish, for about 750 NSE companies."],
     cta: "Try your own sentence:",
-    tags: ["StockScreener", "NSE", "Hindi"],
+    tags: ["StockScreener", "ShareMarket", "StockMarketIndia", "StockMarketHindi", "NSE"],
+    words: ["Stock screener in Hindi", "stock screener India", "free stock screener", "share market in Hindi"],
     tour: search("कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है", /^Debt, as % of equity/),
     film: (f) => [
       { say: "This stock screener understands *Hindi!*", show: "ask", text: "कम कर्ज़ वाली छोटी कंपनियाँ जिनका मुनाफ़ा बढ़ रहा है" },
@@ -85,7 +88,8 @@ export const OFFERINGS: Offering[] = [
       "Free, and no login needed.",
     ],
     cta: "Try your own sentence:",
-    tags: ["StockScreener", "NSE", "Investing"],
+    tags: ["StockScreener", "DefenceStocks", "ShareMarket", "StockMarketIndia", "NSE"],
+    words: ["Stock screener India", "free stock screener", "defence stocks", "AI stock screener"],
     tour: search("defence stocks where management expects strong growth", /^Defence$/),
     film: (f) => [
       { say: "Tired of setting stock filters? *Just say* what you want!", show: "wall", items: ["Market cap", "P/E below 25", "ROE above 15%", "Debt to equity", "Sales growth", "Sector", "Dividend yield", "Promoter holding", "52-week high", "Operating margin", "EPS growth", "Price to book", "Free cash flow", "Beta", "Interest cover", "Volume"], into: "Just say it." },
@@ -106,7 +110,8 @@ export const OFFERINGS: Offering[] = [
       "Free, and no login needed.",
     ],
     cta: "Try your own sentence:",
-    tags: ["StockScreener", "NSE", "BankNifty"],
+    tags: ["StockScreener", "BankStocks", "ShareMarket", "StockMarketIndia", "NSE"],
+    words: ["Stock screener India", "free stock screener", "bank stocks", "stock screener in Hindi"],
     tour: search("sasti bank stocks jinka profit badh raha hai", /^P\/E/),
     film: (f) => [
       { say: "Search for stocks the way you *actually talk!*", show: "ask", text: "sasti bank stocks jinka profit badh raha hai" },
@@ -127,7 +132,8 @@ export const OFFERINGS: Offering[] = [
       "On your own website, the picture keeps itself up to date.",
     ],
     cta: "Take today's pictures:",
-    tags: ["StockMarketIndia", "WhatsAppStatus", "Nifty"],
+    tags: ["ShareMarket", "StockMarketIndia", "Nifty", "Sensex", "WhatsAppStatus"],
+    words: ["Share market status", "stock market status", "share market photo", "nifty chart"],
     tour: [
       { do: "goto", path: "/pictures" },
       { do: "take", as: "page", marks: { one: { css: "main ul > li:nth-child(1)" }, two: { css: "main ul > li:nth-child(3)" }, three: { css: "main ul > li:nth-child(4)" }, share: { button: "Share" } } },
@@ -154,7 +160,8 @@ export const OFFERINGS: Offering[] = [
       "See which stocks are new on each list this week.",
     ],
     cta: "See the scans and their records:",
-    tags: ["NSE", "StockScreener", "Backtest"],
+    tags: ["52WeekHigh", "StockScreener", "ShareMarket", "StockMarketIndia", "NSE"],
+    words: ["52 week high stocks", "52 week high", "stock scanner", "stock screener India"],
     tour: [
       { do: "goto", path: "/scans/fresh-52-week-highs" },
       { do: "take", as: "scan", marks: { rule: { text: /^The rule/, card: true }, record: { text: /How often it beat the Nifty/, card: true } }, facts: { a: /How often it beat the Nifty over the next month This scan (\d+)%/, b: /How often it beat the Nifty over the next month This scan \d+% Any stock (\d+)%/ } },
@@ -179,7 +186,8 @@ export const OFFERINGS: Offering[] = [
       "Eight a day. Free, and no login needed.",
     ],
     cta: "Play today's cards:",
-    tags: ["PersonalFinance", "Quiz", "Investing"],
+    tags: ["FinanceQuiz", "PersonalFinance", "ShareMarket", "StockMarketIndia", "Investing"],
+    words: ["Finance quiz", "money quiz", "stock market quiz"],
     tour: [
       { do: "goto", path: "/today" }, { do: "wait", ms: 1500 },
       { do: "take", as: "ask", marks: { card: { text: /\?$/, card: true }, answer: { css: "main button.btn-brand" } } },
@@ -204,7 +212,8 @@ export const OFFERINGS: Offering[] = [
       "Summaries are written with AI and checked against the company's own transcript.",
     ],
     cta: "Read the latest calls:",
-    tags: ["EarningsCall", "Results", "NSE"],
+    tags: ["Concall", "EarningsCall", "QuarterlyResults", "ShareMarket", "StockMarketIndia"],
+    words: ["Concall summary", "concall", "earnings call India", "quarterly results"],
     tour: [
       { do: "goto", path: "/concalls" },
       { do: "take", as: "calls", marks: { call: { text: /Results: (?:excellent|strong|average|weak|poor)/, card: true }, n: { text: /of [\d,]+ calls read/ } }, facts: { n: /([\d,]+) of [\d,]+ calls read/ } },
@@ -227,7 +236,8 @@ export const OFFERINGS: Offering[] = [
       "A new pair every day, or start from any company and look around.",
     ],
     cta: "Try today's pair:",
-    tags: ["StockMarketIndia", "Puzzle", "NSE"],
+    tags: ["StockMarketQuiz", "ShareMarket", "StockMarketIndia", "Puzzle", "NSE"],
+    words: ["Stock market quiz", "Indian companies quiz", "share market game"],
     tour: [
       { do: "goto", path: "/dots" }, { do: "wait", ms: 2000 },
       { do: "take", as: "pair", marks: { web: { text: /Tap a circle to see who is in it/, card: true }, around: { button: "Look around" } }, facts: { from: /around Connect (.+?) to .+? No\. \d/, to: /around Connect .+? to (.+?) No\. \d/, best: /The fewest is (\d+) links?/ } },
@@ -252,7 +262,8 @@ export const OFFERINGS: Offering[] = [
       "Tap any box to open the company.",
     ],
     cta: "Open the map:",
-    tags: ["Nifty", "StockMarketIndia", "Heatmap"],
+    tags: ["Nifty", "NiftyHeatmap", "ShareMarket", "StockMarketIndia", "Sensex"],
+    words: ["Nifty heatmap", "nifty 50 heatmap", "stock market heatmap India", "nifty today"],
     tour: [
       { do: "goto", path: "/map" }, { do: "wait", ms: 1500 },
       { do: "take", as: "map", marks: { one: { text: /^RELIANCE/ }, banks: { text: /^Banks$/ }, year: { button: "1 year" } }, facts: { n: /The (\d+) largest companies/ } },
@@ -276,7 +287,8 @@ export const OFFERINGS: Offering[] = [
       "Mutual fund investments are subject to market risks, read all scheme related documents carefully.",
     ],
     cta: "Look up your fund:",
-    tags: ["MutualFunds", "SIP", "PersonalFinance"],
+    tags: ["MutualFunds", "SIP", "MutualFundSIP", "PersonalFinance", "Investing"],
+    words: ["Mutual fund comparison", "mutual fund", "mutual fund returns", "mutual fund SIP"],
     tour: [
       { do: "goto", path: "/funds" }, { do: "wait", ms: 1500 },
       { do: "take", as: "all", marks: { chart: { text: /open funds\. In/, card: true }, beat: { button: "Against their index" } }, facts: { all: /India has ([\d,]+) open funds/ } },
@@ -304,7 +316,8 @@ export const OFFERINGS: Offering[] = [
       "No login needed to read any of it.",
     ],
     cta: "See it for any company:",
-    tags: ["NSE", "StockAnalysis", "TCS"],
+    tags: ["TCSShare", "StockAnalysis", "FundamentalAnalysis", "ShareMarket", "StockMarketIndia"],
+    words: ["TCS share analysis", "TCS share", "fundamental analysis", "how to check a stock"],
     tour: [
       { do: "goto", path: "/stock/TCS" },
       { do: "take", as: "tcs", marks: { top: { text: /TCS on NSE/, card: true }, growing: { text: /Is the business growing\?/, card: true }, real: { text: /Is the profit real\?/, card: true }, high: { text: /Is the price high\?/, card: true }, said: { text: /What did management say last\?/, card: true }, owes: { text: /Does it owe too much\?/, card: true } } },
@@ -328,7 +341,8 @@ export const OFFERINGS: Offering[] = [
       "What you type stays on your device. Free, and no login needed.",
     ],
     cta: "Try your own numbers:",
-    tags: ["HomeLoan", "PersonalFinance", "EMI"],
+    tags: ["HomeLoan", "EMI", "HomeLoanEMI", "PersonalFinance", "MoneyTips"],
+    words: ["Home loan EMI calculator", "home loan EMI", "home loan interest", "50 lakh home loan EMI"],
     tour: [
       { do: "goto", path: "/calculators" }, { do: "wait", ms: 1500 },
       { do: "click", role: "button", name: "A ₹50 lakh home loan", maybe: true }, { do: "wait", ms: 2500 },
@@ -353,7 +367,8 @@ export const OFFERINGS: Offering[] = [
       "Shows the working, not just the total.",
     ],
     cta: "Work out yours:",
-    tags: ["CapitalGains", "Tax", "PersonalFinance"],
+    tags: ["CapitalGainsTax", "IncomeTax", "ShareMarket", "StockMarketIndia", "PersonalFinance"],
+    words: ["Capital gains tax on shares", "capital gains tax calculator", "capital gains tax", "tax on shares India"],
     tour: [
       { do: "goto", path: "/tools/capital-gains-tax-calculator" },
       { do: "take", as: "form", marks: { buy: { label: "Buy price" } } },
@@ -381,7 +396,8 @@ export const OFFERINGS: Offering[] = [
       "Picked by fixed rules from the day's moves and lists, not by anyone's opinion.",
     ],
     cta: "Watch today's twelve:",
-    tags: ["StockMarketIndia", "NSE", "Investing"],
+    tags: ["BusinessStory", "IndianCompanies", "ShareMarket", "StockMarketIndia", "Investing"],
+    words: ["Indian company stories", "business case study India", "company analysis"],
     tour: [
       { do: "goto", path: "/watch" }, { do: "wait", ms: 1500 },
       { do: "take", as: "list", marks: { play: { button: "Play silently" }, voice: { button: "Play with voice" }, first: { css: "main ol li:nth-child(1)" } } },
@@ -409,7 +425,8 @@ export const OFFERINGS: Offering[] = [
       "The return is your assumption, not a promise.",
     ],
     cta: "Try your numbers:",
-    tags: ["SIP", "MutualFunds", "PersonalFinance"],
+    tags: ["SIP", "StepUpSIP", "SIPCalculator", "MutualFunds", "PersonalFinance"],
+    words: ["Step up SIP calculator", "SIP calculator", "step up SIP", "mutual fund SIP"],
     tour: [
       { do: "goto", path: "/tools/sip-calculator" },
       { do: "take", as: "form", marks: { monthly: { label: "Monthly SIP" } } },
@@ -441,7 +458,8 @@ export const OFFERINGS: Offering[] = [
       "Past returns do not predict future ones.",
     ],
     cta: "Check a stock:",
-    tags: ["NSE", "Investing", "Returns"],
+    tags: ["StockReturns", "LongTermInvesting", "ShareMarket", "StockMarketIndia", "Investing"],
+    words: ["Stock return calculator", "stock returns", "SIP in stocks", "long term investment"],
     tour: [
       { do: "goto", path: "/tools/returns" }, { do: "wait", ms: 2500 },
       { do: "take", as: "three", marks: { five: { button: "5 years" } } },
@@ -466,7 +484,8 @@ export const OFFERINGS: Offering[] = [
       "Free, with no key to manage.",
     ],
     cta: "Set it up in a minute:",
-    tags: ["AI", "Claude", "NSE"],
+    tags: ["AI", "ChatGPT", "Claude", "ShareMarket", "StockMarketIndia"],
+    words: ["AI stock analysis", "ChatGPT for stock market", "Claude AI", "AI stock screener"],
     tour: [
       { do: "goto", path: "/connect" },
       { do: "take", as: "page", marks: { address: { text: /api\/mcp/, card: true }, example: { text: /^For example/, card: true }, lists: { text: /^List scans/, card: true } } },
@@ -503,7 +522,7 @@ export function offeringStory(o: Offering, date: string): Story {
     points: o.points,
     cta: o.cta,
     method: [`${BRAND} is a free research site for NSE stocks, built by one person in India. It shows the rule behind every list and how each scan did before, including when it did no better than chance.`],
-    tags: o.tags,
+    tags: o.tags, words: o.words,
     card,
     alt: `${card.kicker}. ${o.name}. ${o.headline}`,
     covers: { offering: o.id },

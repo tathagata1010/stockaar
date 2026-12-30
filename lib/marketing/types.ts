@@ -45,7 +45,10 @@ export type Story = {
   cta: string;
   /** Longer paragraphs for Reddit and LinkedIn: how the numbers are worked out and their limits. */
   method: string[];
+  /** Hashtags, the topic's own first: X takes two, most others three, Instagram and YouTube five. */
   tags: string[];
+  /** What people type to find this, the most usual first. The first one closes the video's title; YouTube gets them all as search words. */
+  words?: string[];
   card: CardSpec;
   /** Describes the card for screen readers. */
   alt: string;
@@ -69,7 +72,7 @@ export type ChannelPost = {
 export type Post = Story & { channels: Record<Channel, ChannelPost> };
 
 /** Raise this when the posts' wording or channels change, so saved ones are written again. */
-export const BUNDLE_VERSION = 3;
+export const BUNDLE_VERSION = 4;
 
 export type Bundle = {
   version: number;
