@@ -14,13 +14,13 @@ on:
   workflow_dispatch:
     inputs:
       minutes:
-        description: How long each machine may record
+        description: How long each part may record
         type: string
-        default: "240"
-      machines:
-        description: The most machines at once
+        default: "60"
+      parts:
+        description: The most parts, 16 at a time
         type: string
-        default: "14"
+        default: "60"
       only:
         description: "Only sentences starting with these words, such as: This is the story of"
         type: string
@@ -34,9 +34,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MINUTES: ${{ inputs.minutes || '7' }}
-  MACHINES: ${{ inputs.machines || '4' }}
-  ONLY: ${{ inputs.only || 'This is the story of' }}
+  MINUTES: ${{ inputs.minutes || '60' }}
+  PARTS: ${{ inputs.parts || '60' }}
+  ONLY: ${{ inputs.only }}
 
 jobs:
   plan:
@@ -59,8 +59,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/had"
           if git fetch -q --depth=1 origin voice 2>/dev/null; then git show FETCH_HEAD:list.json > "$RUNNER_TEMP/had/list.json"; else echo "No recordings yet"; fi
           # Whole numbers only, since they end up on a command line.
-          minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"; machines="$(printf '%s' "$MACHINES" | tr -cd '0-9')"
-          npx tsx scripts/voice/plan.mts "$RUNNER_TEMP/had/list.json" parts "${machines:-14}" "${minutes:-240}" "$ONLY"
+          minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"; parts="$(printf '%s' "$PARTS" | tr -cd '0-9')"
+          npx tsx scripts/voice/plan.mts "$RUNNER_TEMP/had/list.json" parts "${parts:-60}" "${minutes:-60}" "$ONLY"
       - uses: actions/upload-artifact@v4
         with:
           name: parts
@@ -73,8 +73,10 @@ jobs:
     if: needs.plan.outputs.parts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    # Many short parts: the model nearly fills a machine, and one that is lost takes its part with it.
     strategy:
       fail-fast: false
+      max-parallel: 16
       matrix:
         part: ${{ fromJson(needs.plan.outputs.parts) }}
     steps:
@@ -119,9 +121,26 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"
-          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 PYTHONWARNINGS=ignore MARKETING_VOICE_DIR="$RUNNER_TEMP/voice" \
-            "$RUNNER_TEMP/voice/python/bin/python" scripts/voice/record.py "parts/part-$PART.json" clips "${minutes:-240}" | tee record.log
+          # Last in line for the processor, and first to go if memory runs out, so the machine itself stays up.
+          nice -n 10 choom -n 900 -- env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 PYTHONWARNINGS=ignore MARKETING_VOICE_DIR="$RUNNER_TEMP/voice" \
+            "$RUNNER_TEMP/voice/python/bin/python" scripts/voice/record.py "parts/part-$PART.json" clips "${minutes:-60}" "$GITHUB_RUN_NUMBER" | tee record.log
           tail -1 record.log >> "$GITHUB_STEP_SUMMARY"
+      # Someone who did not choose the clips writes down what they hear. Reported, never decided here.
+      - name: Listen again
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          [ -f clips/list.json ] || exit 0
+          clean() { env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 HF_HUB_DISABLE_TELEMETRY=1 "$@"; }
+          ears="$RUNNER_TEMP/ears"
+          clean python -m venv "$ears/python"
+          clean "$ears/python/bin/pip" install -q faster-whisper==1.2.1
+          clean "$ears/python/bin/python" -c 'import sys; from huggingface_hub import snapshot_download as get; get("Systran/faster-whisper-small.en", revision="d1d751a5f8271d482d14ca55d9e2deeebbae577f", local_dir=sys.argv[1])' "$ears/small"
+          clean "$ears/python/bin/python" scripts/voice/listen.py "parts/part-$PART.json" clips "$ears/small" | tee heard.log
+          { echo '```'; cat heard.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

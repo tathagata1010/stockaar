@@ -1,5 +1,5 @@
 // What Siddhant still has to record: every sentence the site can say, less the ones he has said.
-//   npx tsx scripts/voice/plan.mts <list.json he has, or -> <folder for the lists> [most machines] [minutes each] [only sentences starting with]
+//   npx tsx scripts/voice/plan.mts <list.json he has, or -> <folder for the lists> [most parts] [minutes each] [only sentences starting with]
 // Reads the same public data as the pages (SNAPSHOT_URL), needs no keys. The sentences that most
 // stories use, and the names of the largest companies, come first, so a run that is cut short has
 // done the most useful part.
@@ -17,7 +17,7 @@ import { getIndexFile, getStockDays } from "../../lib/market-days";
 import { yearFilm } from "../../lib/year-film";
 import { sounds } from "./sounds";
 
-const [have = "-", out = "voice-out", machines = "14", minutes = "240", only = ""] = process.argv.slice(2);
+const [have = "-", out = "voice-out", parts = "60", minutes = "60", only = ""] = process.argv.slice(2);
 /** Seconds of work for a second of speech on GitHub's machine, second takes included. */
 const SLOW = 14;
 
@@ -43,10 +43,10 @@ library(QUESTIONS).forEach((l) => add(l, 0.2));
 const missing = [...uses].filter(([l]) => !known[clipId(l)] && l.startsWith(only)).sort((a, b) => b[1] - a[1]).map(([line]) => ({ id: clipId(line), line, ...sounds(line), name: /^This is the story of /.test(line) || undefined }));
 const ids = new Set(missing.map((m) => m.id));
 if (ids.size !== missing.length) throw new Error("two sentences share a name");
-const seconds = takes(missing.map((m) => m.line)) / 1000, count = missing.length ? Math.min(Number(machines), Math.max(1, Math.ceil((seconds * SLOW) / 60 / Number(minutes)))) : 0;
+const seconds = takes(missing.map((m) => m.line)) / 1000, count = missing.length ? Math.min(Number(parts), Math.max(1, Math.ceil((seconds * SLOW) / 60 / Number(minutes)))) : 0;
 fs.mkdirSync(out, { recursive: true });
 for (let k = 0; k < count; k++) fs.writeFileSync(path.join(out, `part-${k}.json`), JSON.stringify(missing.filter((_, i) => i % count === k)));
-const line = `${uses.size} sentences in all, ${missing.length} to record: about ${Math.round(seconds / 60)} minutes of speech on ${count} machines`;
+const line = `${uses.size} sentences in all, ${missing.length} to record: about ${Math.round(seconds / 60)} minutes of speech in ${count} parts`;
 console.log(line);
 if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `parts=${JSON.stringify([...Array(count).keys()])}\n`);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
