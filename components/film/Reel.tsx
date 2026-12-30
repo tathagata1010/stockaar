@@ -11,7 +11,7 @@ import { VoiceButton } from "@/components/film/VoiceButton";
 import { StockLogo } from "@/components/StockLogo";
 import { asHive, listTop, type Look } from "@/lib/dots";
 import { useSwipe } from "@/lib/hooks/useSwipe";
-import { script, takes } from "@/lib/spoken";
+import { script } from "@/lib/spoken";
 import { DOTS, type Scene } from "@/lib/story";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,7 @@ export function Reel({ id, scenes, count = 5, none = "Nothing to show yet", head
   none?: string;
   /** Who or what it is about, above the pictures. */
   head?: ReactNode;
-  /** Said before the first picture. */
+  /** Said before the first picture, one sentence to a line. */
   intro?: string;
   /** Go on to `next` by itself after the last picture. */
   flow?: boolean;
@@ -99,8 +99,8 @@ export function Reel({ id, scenes, count = 5, none = "Nothing to show yet", head
   };
 
   const key = scene ? `${id}:${i}` : `wait:${id}`, going = playing && active && !held && !away && !!scene, running = going && !stops;
-  const voice = useVoiceChoice() === "on", lines = useMemo(() => (scene ? script(scene, i === 0 ? intro : undefined) : null), [scene, i, intro]);
-  const { speaking, trouble } = useNarrator({ id: key, lines, on: voice, go: going, done: () => { if (running) later.current = window.setTimeout(() => go(1), 500); } });
+  const voice = useVoiceChoice() === "on", lines = useMemo(() => (scene ? script(scene, i === 0 ? intro : undefined) : null), [scene, i, intro]), ahead = useMemo(() => (scenes?.[i + 1] ? script(scenes[i + 1]) : null), [scenes, i]);
+  const { speaking, trouble, ms } = useNarrator({ id: key, lines, ahead, on: voice, go: going, done: () => { if (running) later.current = window.setTimeout(() => go(1), 500); } });
   // The voice says when a picture is done. Without one, or where it cannot be heard, the bar does.
   const later = useRef(0), told = voice && !trouble && !!lines;
   useEffect(() => () => window.clearTimeout(later.current), [key, running]);
@@ -128,7 +128,7 @@ export function Reel({ id, scenes, count = 5, none = "Nothing to show yet", head
         {Array.from({ length: scenes?.length ?? count }, (_, k) => (
           <span key={k} className="h-1 flex-1 overflow-hidden rounded-full bg-bg-2">
             {scene && k < i && <span className="block h-full bg-mark" />}
-            {scene && k === i && <span key={`${key}:${told}`} className={cn("block h-full bg-mark", !stops && !calm && "fill-up")} style={stops || calm ? undefined : { animationDuration: `${told ? takes(lines) : lasts(scene) + (last ? 2_500 : 0)}ms`, animationPlayState: running ? "running" : "paused" }} onAnimationEnd={() => { if (!told && !calm) go(1); }} />}
+            {scene && k === i && <span key={`${key}:${told}`} className={cn("block h-full bg-mark", !stops && !calm && "fill-up")} style={stops || calm ? undefined : { animationDuration: `${told ? ms : lasts(scene) + (last ? 2_500 : 0)}ms`, animationPlayState: running ? "running" : "paused" }} onAnimationEnd={() => { if (!told && !calm) go(1); }} />}
           </span>
         ))}
       </div>

@@ -12,7 +12,9 @@ import { asFigure, figureFits, spell } from "../lib/dot-type";
 import type { Filed } from "../lib/filed-results";
 import type { Concall } from "../lib/guidance/concall";
 import type { Owners } from "../lib/owners";
-import { script, spoken, takes } from "../lib/spoken";
+import { atAGlance, QUESTIONS } from "../lib/at-a-glance";
+import { clipId, introOf, library, said as aloud, script, spoken, takes } from "../lib/spoken";
+import { sounds } from "./voice/sounds";
 import { DOTS, lossScene, moneyScene, ownersScene, profitScene, salesScene, verdictScene, withPeaks, yearScene, type Scene } from "../lib/story";
 import { businessName, cashChapter, chaptersOf, debtChapter, figureOf, inPlainWords, placeChapter, priceChapter, quarterChapter, tell, todayChapter, upToNow, yearsChapter, type Facts } from "../lib/story-pick";
 import { seriesOf, type StockDay, type StockDays } from "../lib/stock-days";
@@ -121,7 +123,19 @@ assert.equal(spell("₹x"), null); assert(!figureFits("₹1,00,00,000"));
 // --- what a voice says
 assert.equal(spoken("Yearly profit grew from ₹308 Cr to ₹1.2 lakh Cr"), "Yearly profit grew from 308 crore rupees to 1.2 lakh crore rupees"); assert.equal(spoken("₹10,000 then would be ₹7,998 now"), "10000 rupees then would be 7998 rupees now");
 assert.equal(spoken("It sold in FY26"), "It sold in financial year 2026"); assert.equal(spoken("for each ₹1 it earns"), "for each 1 rupee it earns"); assert.equal(spoken("up 2.5% since 6 Jan 2025"), "up 2.5 percent since 6 January 2025"); assert.equal(spoken("-3% & P/E"), "down 3 percent and price to earnings");
-const lines = script(verdictScene(answers)!, "Titan. Jewellery."); assert.equal(lines[0], "Titan. Jewellery."); assert.match(lines.at(-1)!, /not advice/); assert(takes(lines) > 3_000 && takes(lines) < 20_000);
+const lines = script(verdictScene(answers)!, introOf("Titan Company", "Jewellery and watches")); assert.deepEqual(lines.slice(0, 2), ["This is the story of Titan Company.", "Its line of work: jewellery and watches."]); assert.match(lines.at(-1)!, /not advice/); assert(takes(lines) > 3_000 && takes(lines) < 20_000);
+assert.equal(takes(["One."], { [clipId("One.")]: 12 }), 1_460, "a recording's own length counts"); assert.match(clipId("One."), /^[a-z0-9]{6,11}$/);
+// Siddhant rounds, and is never far from what the screen shows.
+const figure = (line: string) => { const m = line.match(/([\d.]+)(?: (lakh crore|crore|lakh))? /), n = Number(m![1]); return n * (m![2] === "lakh crore" ? 1e5 : 1); }, only = (s: string) => { const all = aloud(s); assert.equal(all.length, 1, s); return all[0]; };
+for (let v = 1; v < 100; v++) for (const s of [`The price fell ${v}% in a year`, `It keeps ₹${v} of every ₹100 it sells, about double the usual`, `Its promoters own ${v} of every 100 shares`]) assert(Math.abs(figure(aloud(s)[0].replace("every 100 rupees of sales, it keeps ", "").replace("Out of ", "") + " ") - v) <= 2.5, `${s}: ${aloud(s)[0]}`);
+for (let v = 3; v < 1.4e5; v = Math.ceil(v * 1.03)) { const s = v < 1e5 ? `₹${v.toLocaleString("en-IN")} Cr` : `₹${(v / 1e5).toFixed(2)} lakh Cr`, [now, before] = aloud(`July to September brought a profit of ${s}, against a loss of ${s} a year before.`); assert(Math.abs(figure(now) / v - 1) < 0.09, `${s}: ${now}`); if (v < 9e4) assert(Math.abs(figure(before) / v - 1) < 0.19, `${s}: ${before}`); }
+for (let v = 700; v < 90_000; v += 137) assert(Math.abs(Number(only(`₹10,000 then would be ₹${v.toLocaleString("en-IN")} now, before dividends.`).match(/about (\d+)/)![1]) / v - 1) < 0.2, String(v));
+assert.deepEqual(aloud("Yet yearly profit grew from ₹620 Cr to ₹1,270 Cr"), ["But that is only half the story.", "Yearly profit grew to about 2 times what it was."]); assert.deepEqual(aloud("Each dot is about ₹43 Cr of profit."), []);
+assert.equal(only("Its debt grew from ₹1 Cr to ₹900 Cr"), "It used to owe next to nothing."); assert.equal(only("₹66 of every ₹100 it sells comes from OthersDomesticTradedProduct".replace("66", "80").replace("OthersDomesticTradedProduct", "iron ore")), "Most of its sales come from iron ore."); assert.deepEqual(aloud("Growing fastest: OthersDomesticTradedProductAgro, up 54% in a year."), []);
+assert.equal(sounds(introOf("H.E.G.")).text, "This is the story of H E G."); assert.equal(sounds(introOf("L&T Finance")).text, "This is the story of L and T Finance."); assert.equal(sounds("The price rose about 85 percent in a year.").text, "The price rose about eighty five percent in a year.");
+// The six answers are asked in the order he has recorded them.
+const asked = atAGlance({ f: null, m: undefined, t: undefined, lender: false } as unknown as Parameters<typeof atAGlance>[0]).map((a) => a.question); assert.deepEqual(asked, QUESTIONS.filter((q) => asked.includes(q)));
+const clips = library(QUESTIONS), sayable = (l: string) => assert.match(sounds(l).text, /^[A-Za-z][A-Za-z ,.:;'’?-]*[.?]$/, `cannot be said: ${l}`); assert(clips.length > 900 && clips.length < 1_600, `${clips.length} sentences`); clips.forEach(sayable); const his = new Set(clips);
 
 // --- the real files: every company, every picture
 const file = stockSeed as unknown as StockDays, index = indexSeed as unknown as IndexFile, nifty = { days: index.days, closes: index.rows["nifty-50"].d };
@@ -141,10 +155,13 @@ for (const e of NSE_SYMBOLS) {
   for (const s of scenes) {
     assert.doesNotMatch(s.says + s.note, /NaN|undefined|null|Infinity|Invalid|\s{2}| ,|\bcr\b/, `${e.symbol}: ${s.says}`); assert(s.says.length <= 90, `${e.symbol}: too long: ${s.says}`);
     if (s.kind === "split") assert.equal(total(s.parts.map((p) => p.n)), 100, `${e.symbol}: ${s.says}`); if (s.kind === "stacks") assert.equal(total(s.stacks.map((k) => k.n)), 100, `${e.symbol}: ${s.says}`); if (s.kind === "figure") assert(figureFits(s.text));
-    assert(script(s).every((l) => !/[₹%]|\bCr\b|\bFY\d/.test(l)), `${e.symbol}: a voice cannot read: ${script(s).join(" ")}`);
+    script(s).forEach((l) => { sayable(l); his.add(l); });
   }
+  introOf(e.name).split("\n").forEach((l) => { sayable(l); his.add(l); });
   if (scenes[0]) openings.add(scenes[0].says.replace(/[\d,.]+/g, "#")); mixes.add(all.filter((c) => scenes.some((s) => s.note === c.scene.note)).map((c) => c.topic).join());
 }
+// Recorded once for everyone, so there must not be too many, and no two may share a name.
+assert(his.size < 4_000, `${his.size} sentences to record`); assert.equal(new Set([...his].map(clipId)).size, his.size);
 assert(openings.size > 60 && mixes.size > 15, `only ${openings.size} openings and ${mixes.size} mixes`);
 
 // --- the market's year

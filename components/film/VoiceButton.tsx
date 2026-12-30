@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { canSpeak, prime, setVoice, useVoiceChoice } from "@/components/film/voice";
+import { prime, setVoice, useVoiceChoice } from "@/components/film/voice";
 import { cn } from "@/lib/utils";
 
-/** Turns the voice on and off, for every story at once. It says its name until it has been used. */
+/** Turns Siddhant on and off, for every story at once. It says what it is until it has been used. */
 export function VoiceButton({ speaking = false, trouble = null }: { speaking?: boolean; trouble?: null | "tap" | "none" }) {
-  const choice = useVoiceChoice(), [can, setCan] = useState(false), on = choice === "on";
-  useEffect(() => setCan(canSpeak()), []);
-  if (!can) return null;
+  const choice = useVoiceChoice(), on = choice === "on";
   return (
-    <button type="button" aria-pressed={on} aria-label={on ? "Turn the voice off" : "Turn the voice on"} title={trouble === "none" && on ? "This browser has no voice to read with" : undefined}
+    <button type="button" aria-pressed={on} aria-label={on ? "Turn the voice off" : "Turn the voice on"} title={trouble === "none" && on ? "This picture has not been read out yet" : "A computer-made voice"}
       onClick={() => {
         // A phone that held the voice back needs this very tap, and then the picture is read again.
         if (!on) prime(); else if (trouble === "tap") { prime(); setVoice(false); setTimeout(() => setVoice(true), 80); return; }

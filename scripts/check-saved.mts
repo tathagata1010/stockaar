@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { PLANS } from "../lib/constants";
 import { add, drop, lineUp, MOST, noted, parseKept, priced, rowsOf, type Kept } from "../lib/saved";
 import type { Facts } from "../lib/taste";
-import { bestVoice, type Heard } from "../lib/voice-pick";
 
 const DAY = 86_400_000, now = Date.UTC(2026, 11, 29, 6), one = (s: string, more: Partial<Kept> = {}): Kept => ({ s, x: "NSE", p: 100, at: now - 10 * DAY, ...more });
 
@@ -47,14 +46,4 @@ assert.equal(edge, 1, "at least one percent each way, so that a quiet day looks 
 for (const a of spots) { assert.ok(a.x >= 0.05 - 1e-9 && a.x <= 0.95 + 1e-9); for (const b of spots) if (a !== b && a.up === b.up) assert.ok(Math.abs(a.x - b.x) >= 0.1 - 1e-9, "no two logos touch"); }
 assert.equal(lineUp([{ s: "A", today: 7.2 }], 0.1).edge, 8);
 
-// --- the voice: an Indian man where the device has one
-const v = (name: string, lang = "en-IN", voiceURI = name): Heard => ({ name, lang, voiceURI, default: false });
-const US = v("Google US English", "en-US"), pick = (...all: Heard[]) => bestVoice(all)?.name;
-assert.match(pick(US, v("Microsoft Neerja Online (Natural) - English (India)"), v("Microsoft Prabhat Online (Natural) - English (India)"))!, /Prabhat/);
-assert.equal(pick(US, v("Veena"), v("Rishi"), v("Samantha (Enhanced)", "en-US")), "Rishi");
-assert.equal(pick(v("Rishi"), v("Aman")), "Aman", "the better of two");
-assert.match(pick(v("English India A", "en_IN", "en-in-x-ena-network"), v("English India B", "en_IN", "en-in-x-end-local"))!, /B/);
-assert.equal(pick(US, v("Microsoft Heera - English (India)"), v("Microsoft Ravi - English (India)")), "Microsoft Ravi - English (India)");
-assert.equal(pick(v("Lekha", "hi-IN"), US), "Google US English");
-assert.equal(pick(v("Lekha", "hi-IN")), undefined, "no English voice at all");
-console.log("saved list and voice checks passed");
+console.log("saved list checks passed");

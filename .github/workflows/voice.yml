@@ -1,0 +1,167 @@
+name: Voice
+
+# Records what Siddhant still has to say on the website (docs/VOICE.md) and puts the clips on this
+# repository's "voice" branch. The next build of the site picks them up. He is the same man, made
+# the same way, as in the videos (scripts/marketing/voice.py). Uses no secrets.
+#
+# Most weeks there are only a few new sentences: a company's new plan, a business that grew.
+# To hear new wording before it is merged, push the work to a branch called record-voice.
+on:
+  schedule:
+    - cron: "47 4 * * 0" # Sunday 10:17 IST
+  push:
+    branches: [record-voice]
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long each machine may record
+        type: string
+        default: "240"
+      machines:
+        description: The most machines at once
+        type: string
+        default: "10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice
+  cancel-in-progress: false
+
+env:
+  MINUTES: ${{ inputs.minutes || '240' }}
+  MACHINES: ${{ inputs.machines || '10' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: List what is missing
+        id: plan
+        env:
+          SNAPSHOT_URL: https://raw.githubusercontent.com/${{ github.repository }}/data
+        run: |
+          mkdir -p "$RUNNER_TEMP/had"
+          if git fetch -q --depth=1 origin voice 2>/dev/null; then git show FETCH_HEAD:list.json > "$RUNNER_TEMP/had/list.json"; else echo "No recordings yet"; fi
+          # Whole numbers only, since they end up on a command line.
+          minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"; machines="$(printf '%s' "$MACHINES" | tr -cd '0-9')"
+          npx tsx scripts/voice/plan.mts "$RUNNER_TEMP/had/list.json" parts "${machines:-10}" "${minutes:-240}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parts
+          path: parts
+          if-no-files-found: ignore
+          retention-days: 3
+
+  record:
+    needs: plan
+    if: needs.plan.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: parts
+          path: parts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The same model, files and versions as the videos use (marketing.yml, "Install the voice").
+      - name: Install the voice
+        timeout-minutes: 20
+        run: |
+          sudo fallocate -l 8G /mnt/voice-swap && sudo chmod 600 /mnt/voice-swap && sudo mkswap /mnt/voice-swap >/dev/null && sudo swapon /mnt/voice-swap || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          clean() { env -i PATH="$PATH" HOME="$HOME" HF_HUB_DISABLE_TELEMETRY=1 "$@"; }
+          voice="$RUNNER_TEMP/voice"
+          clean python -m venv "$voice/python"
+          clean "$voice/python/bin/pip" install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          clean "$voice/python/bin/pip" install -q transformers==5.6.2 tokenizers==0.22.1 safetensors==0.6.2 huggingface_hub==1.9.2 numpy==2.3.4 pyyaml==6.0.3
+          clean git clone -q https://github.com/MayaResearch/maya2-native "$voice/code"
+          clean git -C "$voice/code" checkout -q c6b376868e268551d065c4206193e96257bef4a1
+          for try in 1 2 3; do clean timeout 300 "$voice/python/bin/python" - "$voice" <<'PY' && break
+          import sys
+          import torchaudio
+          from huggingface_hub import snapshot_download as get
+          get("maya-research/maya2-native", revision="87a83efdd6551e038246b6b37836a6264713eec3", local_dir=sys.argv[1] + "/maya2",
+              allow_patterns=["*.safetensors", "*.index.json", "config.json", "maya3_config.json", "backbone/*"])
+          get("kyutai/mimi", revision="89091b3e466eb6a9d11e537bf26b144f194978f7", local_dir=sys.argv[1] + "/mimi", allow_patterns=["config.json", "model.safetensors", "preprocessor_config.json"])
+          torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H.get_model()
+          PY
+          done
+          cd "$voice"
+          printf '%s  %s\n' \
+            a6f3488abb925ec758a3e6908ffa105f4b2db93662e1471be6819111196c7f8c maya2/model-00001-of-00002.safetensors \
+            5e3bfab00767a3035a93f527c6021e7ab01988d63ddf137ccbf1edb13e4d75d2 maya2/model-00002-of-00002.safetensors \
+            bac7e85083dcded655d24eaadde7e6eea34c0da1b35fa2d284e641bd2b942a5e mimi/model.safetensors | sha256sum -c -
+      - name: Record
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 PYTHONWARNINGS=ignore MARKETING_VOICE_DIR="$RUNNER_TEMP/voice" \
+            "$RUNNER_TEMP/voice/python/bin/python" scripts/voice/record.py "parts/part-$PART.json" clips "${minutes:-240}" | tee record.log
+          tail -1 record.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clips-${{ matrix.part }}
+          path: clips
+          if-no-files-found: ignore
+          retention-days: 5
+
+  keep:
+    needs: record
+    # What was recorded is kept even when one machine failed.
+    if: always() && needs.record.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: clips-*
+          path: new
+      - name: Add them to the voice branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$remote" voice >/dev/null; then git clone -q --depth 1 --branch voice "$remote" voice; else mkdir voice && git -C voice init -q -b voice && git -C voice remote add origin "$remote"; fi
+          cd voice
+          [ -f list.json ] || echo '{}' > list.json
+          # Vercel builds every branch unless told not to, and there is no app here.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          echo "What Siddhant, the computer-made voice of bazaardots.app, has recorded. Made by .github/workflows/voice.yml. Do not edit." > README.md
+          for part in ../new/clips-*; do
+            [ -f "$part/list.json" ] || continue
+            find "$part" -name '*.mp3' -exec cp {} . \;
+            jq -cS --slurpfile more "$part/list.json" '. + $more[0]' list.json > list.new && mv list.new list.json
+          done
+          # Only a sentence whose file is here counts as recorded.
+          ls | sed -n 's/\.mp3$//p' | jq -Rn '[inputs] | map({(.): true}) | add // {}' > here.json
+          jq -cS --slurpfile here here.json 'with_entries(select($here[0][.key]))' list.json > list.new && mv list.new list.json && rm here.json
+          echo "$(jq length list.json) sentences recorded in all, $(du -sh --exclude=.git . | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '.[]' ../new/clips-*/wrong.json 2>/dev/null | sed 's/^/- came out wrong: /' | tee -a "$GITHUB_STEP_SUMMARY" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Siddhant: $(jq length list.json) sentences"
+          git push -q origin voice

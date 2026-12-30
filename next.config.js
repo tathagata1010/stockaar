@@ -25,6 +25,8 @@ const nextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Personal and login pages get a stricter policy, made fresh for each visit in lib/supabase/middleware.ts.
       { source: "/:path((?!(?:account|watchlist|alerts|auth|read|research)(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: contentPolicy() }] },
+      // Siddhant's sentences. A clip is named after its words, so it never changes.
+      { source: "/voice/:clip(.*\\.mp3)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // Links from our emails carry a one-time code: never tell another site the address of these pages.
       { source: "/auth/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
       { source: "/api/:path(me|watchlist|alerts|account)/:rest*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },

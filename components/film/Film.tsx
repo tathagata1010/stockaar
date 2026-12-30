@@ -6,6 +6,7 @@ import { LiveDelta, LivePrice } from "@/components/anim/Live";
 import { Reel } from "@/components/film/Reel";
 import { markWatched, storyOf } from "@/components/film/story-client";
 import { StockLogo } from "@/components/StockLogo";
+import { introOf } from "@/lib/spoken";
 import type { Story } from "@/lib/story";
 
 /** A company in thirty seconds. The same hundred dots become its year, its profits, its sales, its owners and its six answers. */
@@ -38,7 +39,7 @@ export function Film({ symbol, name, work, why, active = true, corner, onAway, o
   return (
     <Reel
       id={symbol} scenes={story && story.scenes} none="This story did not load" onRetry={() => setStories(({ [symbol]: _, ...rest }) => rest)} tapped={tapped} base={base} finish={{ label: "See the whole page", href: base }}
-      active={active} onAway={onAway} onBack={onBack} onDown={onDown} next={next} flow={flow} intro={[name, work ?? story?.work].filter(Boolean).join(". ") + "."} className={className} onEnd={() => { markWatched(symbol); onEnd?.(); }}
+      active={active} onAway={onAway} onBack={onBack} onDown={onDown} next={next} flow={flow} intro={introOf(name, work ?? story?.work)} className={className} onEnd={() => { markWatched(symbol); onEnd?.(); }}
       head={
         <div className="mt-3 flex items-center gap-3">
           <StockLogo symbol={symbol} size="md" />

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "node scripts/get-voice.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "pretest": "tsx scripts/check-security.mts && tsx scripts/check-database-rules.mts && tsx scripts/check-access.mts",

@@ -47,7 +47,7 @@ export default async function YearPage() {
           </div>
         </div>
       )}
-      {film && <p className="mt-4 text-xs t-muted">From the last close of {YEAR - 1} to {dateOf(film.to)}, over {film.companies.toLocaleString("en-IN")} companies we cover that traded all year. Prices are adjusted for splits and bonuses, and leave out dividends. Companies that split off part of their business are not counted.</p>}
+      {film && <p className="mt-4 text-xs t-muted">From the last close of {YEAR - 1} to {dateOf(film.to)}, over {film.companies.toLocaleString("en-IN")} companies we cover that traded all year. Prices are adjusted for splits and bonuses, and leave out dividends. Companies that split off part of their business are not counted. The voice is computer-made and rounds the figures.</p>}
       <PageFooter page="year" />
     </main>
   );
