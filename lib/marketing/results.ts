@@ -70,6 +70,7 @@ const READERS: Partial<Record<AutoChannel, () => Reader | null>> = {
   instagram: () => (env("INSTAGRAM_ACCESS_TOKEN") ? readInstagram : null),
   x: () => (usesBuffer() ? bufferCounts : null),
   linkedin: () => (usesBuffer() ? bufferCounts : null),
+  facebook: () => (usesBuffer() ? bufferCounts : null),
 };
 
 /** Fresh counts for posts between one day and two weeks old, at most once a day each. */

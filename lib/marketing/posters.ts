@@ -13,7 +13,7 @@ type Image = { png: Buffer; width: number; height: number } | null;
 
 const env = (k: string) => (process.env[k] ?? "").trim();
 
-/** Which channels have keys. Buffer's key covers X and LinkedIn. X's own API also needs X_POSTING=on, because it charges for every post. */
+/** Which channels have keys. Buffer's key covers X, LinkedIn and Facebook. X's own API also needs X_POSTING=on, because it charges for every post. */
 export function configured(channel: AutoChannel): boolean | string {
   switch (channel) {
     case "telegram": return !!(env("TELEGRAM_BOT_TOKEN") && env("TELEGRAM_CHANNEL_ID")) || "TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID not set";
@@ -27,6 +27,7 @@ export function configured(channel: AutoChannel): boolean | string {
     case "linkedin":
       if (usesBuffer()) return true;
       return !!(env("LINKEDIN_ACCESS_TOKEN") && env("LINKEDIN_AUTHOR_URN")) || "BUFFER_API_KEY not set (nor LINKEDIN_ACCESS_TOKEN and LINKEDIN_AUTHOR_URN)";
+    case "facebook": return usesBuffer() || "BUFFER_API_KEY not set";
     case "instagram":
       if (!(env("INSTAGRAM_USER_ID") && env("INSTAGRAM_ACCESS_TOKEN"))) return "INSTAGRAM_USER_ID and INSTAGRAM_ACCESS_TOKEN not set";
       return !!env("MARKETING_MEDIA_BASE_URL") || "MARKETING_MEDIA_BASE_URL not set (Instagram fetches pictures and videos from a public address)";

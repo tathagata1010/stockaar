@@ -23,7 +23,7 @@ export function shortTitle(name: string, headline: string, max: number): string 
   return best || ([...name].length <= max ? name : clip(name, max));
 }
 
-export const LIMITS = { x: 280, bluesky: 300, mastodon: 500, telegram: 4096, telegramCaption: 1024, discord: 2000, linkedin: 3000, reddit: 40_000, redditTitle: 300, instagram: 2200, whatsapp: 1500, youtubeTitle: 100, youtube: 5000 } as const;
+export const LIMITS = { x: 280, bluesky: 300, mastodon: 500, telegram: 4096, telegramCaption: 1024, discord: 2000, linkedin: 3000, facebook: 5000, reddit: 40_000, redditTitle: 300, instagram: 2200, whatsapp: 1500, youtubeTitle: 100, youtube: 5000 } as const;
 
 type Measure = (s: string) => number;
 
@@ -102,6 +102,8 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
       return { text: linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${DISCLAIMER}\n\n${hashtags(s.tags, 3)}`, LIMITS.mastodon, mastodonLength), link };
     case "linkedin":
       return { text: linesWithin(s.headline, plain, `${isMethod ? "How this is worked out: " : ""}${s.method.join(" ")}\n\n${s.cta} ${link}\n\n${DISCLAIMER}\n\n${hashtags(s.tags, 3)}`, LIMITS.linkedin, count), link };
+    case "facebook":
+      return { text: linesWithin(s.headline, plain, `${s.cta} ${link}\n\n${DISCLAIMER}\n\n${hashtags(s.tags, 3)}`, LIMITS.facebook, count), link };
     case "telegram":
       return { text: linesWithin(s.headline, plain, `${s.cta}\n${link}\n\n${DISCLAIMER}`, LIMITS.telegram, count, "• "), link };
     case "discord":
@@ -166,6 +168,7 @@ export function postProblems(p: Post): string[] {
     if (c === "bluesky") all.forEach((t, i) => over(blueskyMeasure(v.link)(t), LIMITS.bluesky, `post ${i + 1}`));
     if (c === "mastodon") over(mastodonLength(v.text), LIMITS.mastodon, "post");
     if (c === "linkedin") over([...v.text].length, LIMITS.linkedin, "post");
+    if (c === "facebook") over([...v.text].length, LIMITS.facebook, "post");
     if (c === "telegram") over([...v.text].length, LIMITS.telegram, "message");
     if (c === "discord") over([...v.text].length, LIMITS.discord, "message");
     if (c === "instagram") over([...v.text].length, LIMITS.instagram, "caption");

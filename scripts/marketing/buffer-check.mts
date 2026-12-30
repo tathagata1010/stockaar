@@ -1,12 +1,12 @@
 // Checks the Buffer key in .env.local without publishing anything: which accounts it
-// reaches, and which of them X and LinkedIn posts would go to.
+// reaches, and which of them X, LinkedIn and Facebook posts would go to.
 //   node node_modules/tsx/dist/cli.mjs scripts/marketing/buffer-check.mts
 //   ... --draft    also saves today's feature post, with its picture, as a draft in Buffer
 // Never prints the key.
 import { config } from "dotenv";
 
 config({ path: ".env.local", quiet: true });
-const { bufferAccounts, pickAccount, postViaBuffer, usesBuffer } = await import("../../lib/marketing/buffer");
+const { BUFFER_CHANNELS, bufferAccounts, pickAccount, postViaBuffer, usesBuffer } = await import("../../lib/marketing/buffer");
 if (!usesBuffer()) {
   console.error("Put BUFFER_API_KEY in .env.local first.");
   process.exit(2);
@@ -17,8 +17,8 @@ try {
   console.log(`Buffer key: OK. Connected accounts: ${accounts.length || "none yet"}`);
   for (const a of accounts) console.log(`  ${a.service} ${a.type}: ${a.name}${a.isDisconnected ? " (needs connecting again)" : ""}${a.isLocked ? " (locked)" : ""}`);
   let bad = 0;
-  const ready: ("x" | "linkedin")[] = [];
-  for (const c of ["x", "linkedin"] as const) {
+  const ready: (typeof BUFFER_CHANNELS)[number][] = [];
+  for (const c of BUFFER_CHANNELS) {
     const p = pickAccount(c, accounts);
     if ("account" in p) ready.push(c);
     if ("error" in p) bad++;

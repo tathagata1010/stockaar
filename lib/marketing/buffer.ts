@@ -1,6 +1,6 @@
-// X and LinkedIn through Buffer (buffer.com). X charges for every post through its own API,
-// and LinkedIn lets an app post as a company page only after approving it; Buffer's free
-// plan covers both. Its limits: 3 accounts, 10 waiting posts each, and 1,000 requests per
+// X, LinkedIn and Facebook through Buffer (buffer.com). X charges for every post through its
+// own API, and LinkedIn and Facebook let an app post as a page only after approving it;
+// Buffer's free plan covers all three. Its limits: 3 accounts, 10 waiting posts each, and 1,000 requests per
 // account every 30 days, after which it answers 429 (it never charges by itself). A post
 // here takes two to four requests. Docs: developers.buffer.com
 import fs from "node:fs";
@@ -13,8 +13,10 @@ const UPLOADS = "https://uploads.buffer.com/uploads";
 /** How long to wait before each look at whether the network took the post. */
 const LOOKS_MS = [5_000, 10_000, 20_000];
 
-export type BufferChannel = "x" | "linkedin";
-const NETWORK = { x: { service: "twitter", name: "X" }, linkedin: { service: "linkedin", name: "LinkedIn" } } as const;
+export const BUFFER_CHANNELS = ["x", "linkedin", "facebook"] as const;
+export type BufferChannel = (typeof BUFFER_CHANNELS)[number];
+export const isBufferChannel = (c: string): c is BufferChannel => (BUFFER_CHANNELS as readonly string[]).includes(c);
+const NETWORK = { x: { service: "twitter", name: "X" }, linkedin: { service: "linkedin", name: "LinkedIn" }, facebook: { service: "facebook", name: "Facebook" } } as const;
 
 const key = () => (process.env.BUFFER_API_KEY ?? "").trim();
 export const usesBuffer = () => !!key();
@@ -71,21 +73,21 @@ export function bufferAccounts(): Promise<BufferAccount[]> {
 }
 
 /**
- * The one account to post to, or why there is none. LinkedIn posts go to a page only: a
- * personal profile connected in Buffer is somebody's own and is never posted to.
+ * The one account to post to, or why there is none. LinkedIn and Facebook posts go to a page
+ * only: a personal profile or a group connected in Buffer is never posted to.
  */
 export function pickAccount(channel: BufferChannel, accounts: BufferAccount[]): { account: BufferAccount } | { skipped: string } | { error: string } {
   const { service, name } = NETWORK[channel];
   const all = accounts.filter((a) => a.service === service);
   if (!all.length) return { skipped: `no ${name} account is connected in Buffer` };
-  const ours = channel === "linkedin" ? all.filter((a) => a.type === "page") : all;
-  if (!ours.length) return { skipped: "Buffer has a personal LinkedIn profile but no LinkedIn page; connect the page" };
+  const ours = channel !== "x" ? all.filter((a) => a.type === "page") : all;
+  if (!ours.length) return { skipped: `Buffer has a ${channel === "linkedin" ? "personal LinkedIn profile" : `${name} ${all[0].type}`} but no ${name} page; connect the page` };
   if (ours.length > 1) return { skipped: `Buffer has ${ours.length} ${name} accounts; keep only the one to post to` };
   if (ours[0].isDisconnected || ours[0].isLocked) return { error: `${name} needs to be ${ours[0].isLocked ? "unlocked" : "connected again"} in Buffer` };
   return { account: ours[0] };
 }
 
-/** Uploads are kept by file, so X and LinkedIn share one. */
+/** Uploads are kept by file, so the networks share one. */
 const uploaded = new Map<Buffer | string, Promise<string>>();
 
 /** A picture's bytes, or the path of an MP4 (Buffer takes up to 100 MB in one request; ours are a few). */
@@ -132,9 +134,11 @@ export async function postViaBuffer(channel: BufferChannel, post: Post, image: {
     const { account } = picked;
     const clip = opts.video?.mime === "video/mp4" ? opts.video.file : null;
     const assets = clip ? [{ video: { id: await upload(clip, account.organizationId) } }] : image ? [{ image: { id: await upload(image.png, account.organizationId), metadata: { altText: post.alt.slice(0, 1000) } } }] : [];
+    // Facebook must be told what kind of post it is; it shows an upright clip as a Reel.
+    const metadata = channel === "facebook" ? { facebook: { type: clip ? "reel" : "post" } } : null;
     const { createPost } = await ask<{ createPost: { post?: Sent; message?: string } }>(
       "mutation Create($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id status externalLink error { message } } } ... on MutationError { message } } }",
-      { input: { channelId: account.id, text: post.channels[channel].text, mode: "shareNow", schedulingType: "automatic", assets, ...(opts.draft ? { saveToDraft: true } : {}) } },
+      { input: { channelId: account.id, text: post.channels[channel].text, mode: "shareNow", schedulingType: "automatic", assets, ...(metadata ? { metadata } : {}), ...(opts.draft ? { saveToDraft: true } : {}) } },
     );
     if (!createPost.post) return { channel, ok: false, error: said(`Buffer: ${createPost.message ?? "refused the post"}`) };
     created = createPost.post;
