@@ -23,7 +23,7 @@ export const metadata = preview({
 
 let made: { key: string; film: Film | null } | null = null;
 async function getFilm(): Promise<Film | null> {
-  const [stocks, index, futures] = await Promise.all([getStockDays(), getIndexFile(), getFutures()]), key = `${stocks.days.at(-1)}:${futures.days.at(-1)}`;
+  const [stocks, index, futures] = await Promise.all([getStockDays(), getIndexFile(), getFutures()]), key = [stocks, index, futures].map((f) => f.days.at(-1)).join(":");
   if (made?.key !== key) made = { key, film: yearFilm(YEAR, stocks, index, futures) };
   // Once the prices held start after January, the copy that ships with the app is shown.
   return made.film ?? (kept as unknown as Record<string, Film>)[YEAR] ?? null;
