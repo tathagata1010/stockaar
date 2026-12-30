@@ -55,7 +55,8 @@ export function prime() {
 
 /**
  * Says `lines` one after another while `go` is true. A pause stops him, and going on begins where he
- * stopped. `done` is called once, after the last one. `trouble` means that nothing can be heard for
+ * stopped. `done` is called after the last one, and
+ * again when the reader goes on from a stop that came after it. `trouble` means that nothing can be heard for
  * this picture, so it should keep its own time. `ms` is how long he takes over it.
  */
 export function useNarrator({ id, lines, ahead, on, go, done }: { /** Changes with every picture. */ id: string; lines: string[] | null; /** What comes after, fetched in good time. */ ahead?: string[] | null; on: boolean; go: boolean; done: () => void }) {
@@ -68,7 +69,9 @@ export function useNarrator({ id, lines, ahead, on, go, done }: { /** Changes wi
     if (p.id !== id) { place.current = { id, n: 0, at: 0, over: false }; setTrouble(null); return begin(place.current); }
     return begin(p);
     function begin(p: { n: number; at: number; over: boolean }) {
-      if (!on || !go || !ready || p.over) return;
+      if (!on || !go || !ready) return;
+      // Stopped between his last word and the next picture: going on still owes the reader that picture.
+      if (p.over) { after.current(); return; }
       const a = (player ??= new Audio());
       let off = false, breath = 0, started = false, playing = false;
       void (async () => {
