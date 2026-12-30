@@ -20,7 +20,11 @@ on:
       machines:
         description: The most machines at once
         type: string
-        default: "10"
+        default: "14"
+      only:
+        description: "Only sentences starting with these words, such as: This is the story of"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -31,7 +35,8 @@ concurrency:
 
 env:
   MINUTES: ${{ inputs.minutes || '240' }}
-  MACHINES: ${{ inputs.machines || '10' }}
+  MACHINES: ${{ inputs.machines || '14' }}
+  ONLY: ${{ inputs.only }}
 
 jobs:
   plan:
@@ -55,7 +60,7 @@ jobs:
           if git fetch -q --depth=1 origin voice 2>/dev/null; then git show FETCH_HEAD:list.json > "$RUNNER_TEMP/had/list.json"; else echo "No recordings yet"; fi
           # Whole numbers only, since they end up on a command line.
           minutes="$(printf '%s' "$MINUTES" | tr -cd '0-9')"; machines="$(printf '%s' "$MACHINES" | tr -cd '0-9')"
-          npx tsx scripts/voice/plan.mts "$RUNNER_TEMP/had/list.json" parts "${machines:-10}" "${minutes:-240}"
+          npx tsx scripts/voice/plan.mts "$RUNNER_TEMP/had/list.json" parts "${machines:-14}" "${minutes:-240}" "$ONLY"
       - uses: actions/upload-artifact@v4
         with:
           name: parts

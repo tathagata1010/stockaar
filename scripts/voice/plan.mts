@@ -1,5 +1,5 @@
 // What Siddhant still has to record: every sentence the site can say, less the ones he has said.
-//   npx tsx scripts/voice/plan.mts <list.json he has, or -> <folder for the lists> [most machines] [minutes each]
+//   npx tsx scripts/voice/plan.mts <list.json he has, or -> <folder for the lists> [most machines] [minutes each] [only sentences starting with]
 // Reads the same public data as the pages (SNAPSHOT_URL), needs no keys. The sentences that most
 // stories use, and the names of the largest companies, come first, so a run that is cut short has
 // done the most useful part.
@@ -17,9 +17,9 @@ import { getIndexFile, getStockDays } from "../../lib/market-days";
 import { yearFilm } from "../../lib/year-film";
 import { sounds } from "./sounds";
 
-const [have = "-", out = "voice-out", machines = "10", minutes = "200"] = process.argv.slice(2);
+const [have = "-", out = "voice-out", machines = "14", minutes = "240", only = ""] = process.argv.slice(2);
 /** Seconds of work for a second of speech on GitHub's machine, second takes included. */
-const SLOW = 10;
+const SLOW = 14;
 
 const known: Record<string, number> = have !== "-" && fs.existsSync(have) ? JSON.parse(fs.readFileSync(have, "utf8")) : {};
 const uses = new Map<string, number>(), add = (line: string, n: number) => uses.set(line, (uses.get(line) ?? 0) + n);
@@ -40,7 +40,7 @@ const film = await Promise.all([getStockDays(), getIndexFile(), getFutures()]).t
 if (film) { add(YEAR_INTRO(film.year), 50); film.scenes.forEach((s: Scene) => script(s).forEach((l) => add(l, 50))); }
 library(QUESTIONS).forEach((l) => add(l, 0.2));
 
-const missing = [...uses].filter(([l]) => !known[clipId(l)]).sort((a, b) => b[1] - a[1]).map(([line]) => ({ id: clipId(line), line, ...sounds(line), name: /^This is the story of /.test(line) || undefined }));
+const missing = [...uses].filter(([l]) => !known[clipId(l)] && l.startsWith(only)).sort((a, b) => b[1] - a[1]).map(([line]) => ({ id: clipId(line), line, ...sounds(line), name: /^This is the story of /.test(line) || undefined }));
 const ids = new Set(missing.map((m) => m.id));
 if (ids.size !== missing.length) throw new Error("two sentences share a name");
 const seconds = takes(missing.map((m) => m.line)) / 1000, count = missing.length ? Math.min(Number(machines), Math.max(1, Math.ceil((seconds * SLOW) / 60 / Number(minutes)))) : 0;
