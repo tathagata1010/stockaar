@@ -87,9 +87,12 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
     case "x": {
       // One post, not a thread: Buffer's free plan is not made for threads, and X's own API
       // charges for every reply. The picture carries the details.
-      const tail = `${link}\n\n${DISCLAIMER}`;
-      const head = fit(s.headline, LIMITS.x - xLength(`\n\n${tail}`), xLength);
-      return { text: linesWithin(head, plain, tail, LIMITS.x, xLength), link };
+      const write = (tail: string) => linesWithin(fit(s.headline, LIMITS.x - xLength(`\n\n${tail}`), xLength), plain, tail, LIMITS.x, xLength);
+      const bare = write(`${link}\n\n${DISCLAIMER}`);
+      // Two hashtags let people who follow a topic find the post, unless they would push out the whole message.
+      const tagged = write(`${link}\n\n${DISCLAIMER}\n\n${hashtags(s.tags, 2)}`);
+      const says = (t: string) => t.includes(s.headline) && (!plain.length || !bare.includes(plain[0]) || t.includes(plain[0]));
+      return { text: s.tags.length && says(tagged) ? tagged : bare, link };
     }
     case "bluesky": {
       const [text, ...rest] = thread(s, link, LIMITS.bluesky, blueskyMeasure(link), hashtags(s.tags, 2));
@@ -119,8 +122,9 @@ export function writeChannel(s: Story, channel: Channel): ChannelPost {
       return { title: clip(s.headline, LIMITS.redditTitle), text: body, link };
     }
     case "instagram":
-      // Instagram does not link captions, so point at the profile link and name the page.
-      return { text: linesWithin(s.headline, plain, `Link in bio, then ${displayLink(link)}\n\n${DISCLAIMER}\n\n${hashtags([...s.tags, "Investing", "StockMarket", "NSE", "Nifty50", "PersonalFinance"], 8)}`, LIMITS.instagram, count), link };
+      // Instagram does not link captions, so point at the profile link and name the page. It takes
+      // five hashtags at most, so the topic's own come first.
+      return { text: linesWithin(s.headline, plain, `Link in bio, then ${displayLink(link)}\n\n${DISCLAIMER}\n\n${hashtags([...s.tags, "StockMarketIndia", "PersonalFinance", "Investing", "Nifty50"], 5)}`, LIMITS.instagram, count), link };
     case "whatsapp":
       return { text: linesWithin(`*${s.headline}*`, plain.slice(0, 3), `${s.cta} ${link}\n\n_${DISCLAIMER}_`, LIMITS.whatsapp, count), link };
     case "youtube": {

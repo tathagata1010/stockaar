@@ -17,6 +17,7 @@ import { FieldSection, FieldWaiting, TellingSection, TellingWaiting } from "@/co
 import { MarketStrip } from "@/components/home/MarketStrip";
 import { Sky, SkyWaiting } from "@/components/home/Sky";
 import { YourMoney } from "@/components/holdings/YouHold";
+import { NewYear } from "@/components/newyear/NewYear";
 import { Jobs } from "@/components/home/Jobs";
 import { ToolTiles } from "@/components/home/ToolTiles";
 import { Footer } from "@/components/Footer";
@@ -63,6 +64,7 @@ export default function HomePage() {
           <div className="min-w-0"><Suspense fallback={<FieldWaiting />}><FieldSection /></Suspense></div>
         </section>
 
+        <Suspense fallback={null}><NewYear className="mb-10" /></Suspense>
         <HomeDeck className="pb-10" />
         <YourDesk onlyIfKnown className="pb-10" />
         <Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense>

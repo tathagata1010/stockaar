@@ -5,7 +5,7 @@ import { aloud } from "../../lib/marketing/voice";
 /** Written in capitals but said as a word. */
 const WORDS = new Set(["ACME", "AXISCADES", "CEAT", "CORONA", "CRISIL", "DOMS", "EXIM", "GAIL", "INOX", "IPCA", "MOIL", "NESCO", "ONE", "RITES", "SEBI", "TARC", "UCO", "WAM", "HUDCO", "SAIL", "NALCO", "CUPID", "AMUL", "UNO"]);
 /** Names that a rule gets wrong. */
-const NAMES: [RegExp, string][] = [[/\b360 ONE WAM\b/, "three sixty One Wam"], [/\bOne 97\b/, "One ninety seven"], [/\bDr\.? /g, "Doctor "], [/\bInvITs\b/g, "Invits"], [/\bLtd\b\.?/g, "Limited"]];
+const NAMES: [RegExp, string][] = [[/\b360 ONE WAM\b/, "three sixty One Wam"], [/\bOne 97\b/, "One ninety seven"], [/\bDr\.? /g, "Doctor "], [/\bInvITs\b/g, "Invits"], [/\bLtd\b\.?/g, "Limited"], [/\bVa Tech\b/g, "V A Tech"], [/\bIndegene\b/g, "Indijeen"]];
 
 export function sounds(line: string): { text: string; words: string[] } {
   let s = line;

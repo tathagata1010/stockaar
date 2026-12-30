@@ -18,6 +18,8 @@ import { bandOf, returnsOf } from "./index-days";
 import { getInvestors, mayBeListed } from "./investors";
 import { getArticle } from "./learn";
 import { getIndexFile } from "./market-days";
+import { asBurst, asYear, seasonAt } from "./new-year";
+import { getYearTurn } from "./new-year-data";
 import { moodView } from "./market-view";
 import { fileSlug } from "./index-links";
 import { ALL_SECTORS, NSE_SYMBOLS, SYMBOL_META_BY_SYMBOL } from "./nse-symbols";
@@ -214,6 +216,19 @@ async function guide(slug: string): Promise<Card | null> {
   return a && { kicker: "Guide", head: a.title.replace(/([^.?!])$/, "$1."), more: a.description, art: plainDots(), foot: NOT_ADVICE };
 }
 
+/** A New Year wish: the year in dots under fireworks, one dot for each of its market days. */
+async function wish(): Promise<Card | null> {
+  const s = seasonAt(Date.now(), 31), turn = await getYearTurn(31);
+  if (!s || !turn) return null;
+  return {
+    kicker: "A New Year wish", head: `Happy New Year ${s.next}!`, tail: "Tap to light the sky.", more: `One dot for each of its ${turn.ahead} market days.`, foot: NOT_ADVICE,
+    art: (w, h) => {
+      const S = Math.min(w, h), at: [number, number, number, Ink][] = [[0.24, 0.2, 0.17, "mark"], [0.7, 0.15, 0.13, "d1"], [0.5, 0.34, 0.1, "d3"], [0.9, 0.36, 0.09, "d2"], [0.1, 0.42, 0.07, "d4"]];
+      return { looks: [...at.flatMap(([x, y, R, c]) => asBurst(w * x, h * y, S * R, c, S * 0.0085)), ...asYear(String(s.next), turn.ahead, w, h * 0.5, () => "fg").map((l) => ({ ...l, y: l.y + h * 0.5 }))] };
+    },
+  };
+}
+
 /** The page a card is asked for, or null when the address is not one of ours. */
 export function pageOf(of: string | null): { path: string; query: URLSearchParams } | null {
   if (!of || of.length > 900 || !/^\/(?!\/)/.test(of)) return null;
@@ -225,7 +240,7 @@ export async function cardOf(of: string | null): Promise<Card> {
   const own = b
     ? a === "stock" ? await stock(b) : a === "scans" && b !== "match" ? await scan(b) : a === "themes" ? await theme(b) : a === "sectors" ? await sector(b) : a === "compare" ? await compare(b) : a === "calculators" ? calculator(b, page!.query)
       : a === "funds" && !["find", "compare", "category", "house"].includes(b) ? await fund(b) : a === "investors" ? await investor(b) : a === "indices" ? await index(b) : a === "learn" ? await guide(b) : null
-    : path === "/week" ? await week() : path === "/mood" ? await mood() : path === "/concalls" ? await calls() : path === "/results" ? await results() : path === "/funds" ? await funds() : null;
+    : path === "/week" ? await week() : path === "/mood" ? await mood() : path === "/concalls" ? await calls() : path === "/results" ? await results() : path === "/funds" ? await funds() : path === "/wish" ? await wish() : null;
   if (own) return own;
   if (MARKET_PAGES[path]) return market(MARKET_PAGES[path]);
   // A calculator kept at an address of its own still shows its sum.

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowRight, Play, Square } from "lucide-react";
@@ -9,9 +10,11 @@ import { still } from "@/components/anim/canvas";
 import { StockLogo } from "@/components/StockLogo";
 import { useIndexTick, usePulse } from "@/lib/live";
 import { clockOf, flightOf, headlineOf, heightAt, indianDate, lineOf, litMoon, moonAge, skyAt, spread, stepOf, STEPS, timeOf, tonePlayed, whyOf, type DayLine, type SkyNow } from "@/lib/sky";
+import { seasonAt } from "@/lib/new-year";
 import type { SkyData } from "@/lib/sky-data";
 import { cn, formatPct } from "@/lib/utils";
 
+const SkyShow = dynamic(() => import("@/components/newyear/SkyShow"), { ssr: false });
 /** The ground, in the picture's own pixels: yesterday's close lies LEVEL below the top of the box, and the day's largest move is HILL high. */
 const BOX = 98, LEVEL = 36, HILL = 30;
 /** How long it takes to come up, and to play a whole day again. */
@@ -148,6 +151,7 @@ export function SkyScene({ data, children, note }: { data: SkyData; /** The smal
       <div className="sky-view">
         <div aria-hidden className="sky-stars">{STARS.map((set, i) => <span key={i}>{set.map(([x, y, d]) => <i key={x} style={{ left: `${x}%`, top: `${y}%`, width: d, height: d }} />)}</span>)}</div>
         <div aria-hidden className="sky-clouds">{[0, 1].map((i) => <svg key={i} viewBox="0 -8 96 38"><path d="M14 29a12 12 0 0 1 3-23.500A18 18 0 0 1 50 9a13 13 0 0 1 21 3 9 9 0 0 1 12 17Z" /></svg>)}</div>
+        {now !== null && (sky?.tone === "night" || sky?.tone === "dusk") && seasonAt(now) && <SkyShow on={seen} gust={gust} />}
         <div aria-hidden className="sky-way">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d={ARC} vectorEffect="non-scaling-stroke" /></svg>
           <span ref={moon} className="sky-moon">{now !== null && <svg viewBox="-20 -20 40 40"><circle r={17} className="dark" /><g transform="rotate(-18)"><path d={litMoon(age, 17)} /><g className="marks"><circle cx={-5} cy={-6} r={3.2} /><circle cx={5} cy={4} r={4.200} /><circle cx={-6} cy={7} r={2} /></g></g></svg>}</span>

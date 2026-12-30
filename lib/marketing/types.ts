@@ -9,10 +9,13 @@ export type Channel = (typeof CHANNELS)[number];
 export const AUTO_CHANNELS = ["telegram", "discord", "bluesky", "mastodon", "x", "linkedin", "instagram", "youtube"] as const satisfies readonly Channel[];
 export type AutoChannel = (typeof AUTO_CHANNELS)[number];
 
-/** When a post goes out. Morning: the last session's wrap. Evening: what today's close turned up. */
-export type Slot = "morning" | "midday" | "evening" | "short" | "weekly" | "whats-new" | "monthly";
+/**
+ * When a post goes out. Morning: the last session's wrap. Evening: what today's close turned up.
+ * Short: the day's news as a video, soon after the close. Talk: a second one, on what everybody talks about.
+ */
+export type Slot = "morning" | "midday" | "evening" | "short" | "talk" | "weekly" | "whats-new" | "monthly";
 
-export type StoryKind = "wrap" | "stock" | "scans" | "calls" | "buzz" | "short" | "offering" | "week" | "whats-new" | "track-record";
+export type StoryKind = "wrap" | "stock" | "scans" | "calls" | "buzz" | "short" | "talk" | "offering" | "week" | "whats-new" | "track-record";
 
 export type Tone = "up" | "down" | null;
 
@@ -70,7 +73,7 @@ export const BUNDLE_VERSION = 3;
 
 export type Bundle = {
   version: number;
-  /** Which run made it: "daily", "weekly", "whats-new" or "monthly". */
+  /** Which run made it: "daily", "short", "talk", "weekly", "whats-new" or "monthly". */
   task: string;
   date: string;
   builtAt: number;
