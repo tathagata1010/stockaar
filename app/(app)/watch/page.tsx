@@ -46,7 +46,7 @@ async function Today({ asked }: { asked?: string }) {
   return (
     <>
       <Feed list={list} asked={!!meta} />
-      <p className="mt-4 text-xs t-muted">Prices up to {asOfLabel(data.snap.asOf)}. Companies worth ₹10,000 crore or more, picked by fixed rules from the day&rsquo;s moves and lists. Being here is not a recommendation.</p>
+      <p className="mt-4 text-xs t-muted">Prices up to {asOfLabel(data.snap.asOf)}. Companies worth ₹10,000 crore or more, picked by fixed rules from the day&rsquo;s moves and lists. Being here is not a recommendation. The voice is computer-made and rounds the figures; the screen has them exactly.</p>
     </>
   );
 }

@@ -17,3 +17,6 @@ marketing/outreach/creators.csv
 marketing/outreach/pitches/
 marketing/outreach/do-not-contact.txt
 marketing/outreach/sent-log.csv
+
+# Siddhant's recordings, fetched from the voice branch when the site is built (docs/VOICE.md)
+public/voice/

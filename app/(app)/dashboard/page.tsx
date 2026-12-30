@@ -4,6 +4,7 @@ import { DailyRow } from "@/components/desk/DailyRow";
 import { YourDesk } from "@/components/desk/YourDesk";
 import { MarketStrip } from "@/components/home/MarketStrip";
 import { Sky, SkyWaiting } from "@/components/home/Sky";
+import { NewYear } from "@/components/newyear/NewYear";
 import { Tabbed } from "@/components/ui/Tabbed";
 import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
@@ -45,6 +46,7 @@ export default function DashboardPage() {
         <Sky note={<PricesAt>{isMarketOpen() ? "Market open until 3:30 pm" : "Market closed. Last traded prices"}</PricesAt>}>{title}</Sky>
       </Suspense>
 
+      <Suspense fallback={null}><NewYear className="mt-5" /></Suspense>
       <DailyRow className="mt-5" />
       <div className="mt-5"><Suspense fallback={<div className="h-28 rounded-lg shimmer" />}><MarketStrip /></Suspense></div>
       <Suspense fallback={null}><Since /></Suspense>

@@ -56,6 +56,9 @@ const SANE = 100;
 const grew = (v: number, what: string) => (v > SANE ? `${what} more than doubled each year, from a small base` : `${what} ${v >= 0 ? "grew" : "shrank"} ${pct(v)} a year`);
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 
+/** Every question below, in the order they are asked. The voice reads them out (lib/spoken.ts). */
+export const QUESTIONS = ["Is the business growing?", "Does it make good money?", "Is the profit real?", "Is the price high?", "What did management say last?", "How is the share price doing?", "Does it owe too much?"] as const;
+
 export function atAGlance(i: GlanceInput): Answer[] {
   const { f, m, t, lender } = i;
   const out: Answer[] = [];

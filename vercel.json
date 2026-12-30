@@ -1,6 +1,6 @@
 {
   "regions": ["bom1"],
-  "git": { "deploymentEnabled": { "data": false, "gh-pages": false } },
+  "git": { "deploymentEnabled": { "data": false, "gh-pages": false, "voice": false, "record-voice": false } },
   "crons": [
     { "path": "/api/cron/warm-universe", "schedule": "32 4,6,8,10 * * 1-5" },
     { "path": "/api/cron/warm-technicals", "schedule": "47 4,6,8,10 * * 1-5" },
