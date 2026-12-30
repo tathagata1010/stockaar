@@ -20,7 +20,7 @@ import { preview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = preview({
-  title: "Stock Screener: Type What You Want in English or Hindi",
+  title: "Indian Stock Screener in Plain English or Hindi",
   description: `Describe the NSE stocks you want in plain English or Hindi, or set ${FILTERS.length} filters on strength, value, quality, growth and debt. Free, no login.`,
   alternates: { canonical: "/screener" },
 });
@@ -32,7 +32,7 @@ export default async function ScreenerPage({ searchParams }: Props) {
   return (
     <main>
       <div className="page-head">
-        <h1 className="t-hero">Build a scan</h1>
+        <h1 className="t-hero">Stock screener</h1>
         <p className="mt-1 text-sm t-mid">Say what you are looking for, or set the filters yourself. You always see the exact rules.</p>
         <div className="mt-4 max-w-3xl"><AskScan examples={!Object.keys(params).length} /></div>
       </div>

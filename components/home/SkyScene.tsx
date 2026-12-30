@@ -144,7 +144,7 @@ export function SkyScene({ data, children, note }: { data: SkyData; /** The smal
   const t = now ?? data.at, open = sky?.open ?? data.open, says = headlineOf(open && line?.day !== indianDate(t) ? null : line, t, move, up, down, open);
   const moved = (k: (typeof kites)[number]) => `${k.n} ${k.m >= 0 ? "rose" : "fell"} ${Math.abs(k.m).toFixed(2)}%${(k === top && k.m > 0) || (k === first && k.m < 0) ? ", the most in the Nifty 50" : ""}`;
   return (
-    <section ref={root} aria-label="The market's day" className="sky" data-gust={gust ? gust % 2 : undefined} data-away={seen ? undefined : ""}>
+    <section ref={root} data-nosnippet aria-label="The market's day" className="sky" data-gust={gust ? gust % 2 : undefined} data-away={seen ? undefined : ""}>
       <div className="sky-view">
         <div aria-hidden className="sky-stars">{STARS.map((set, i) => <span key={i}>{set.map(([x, y, d]) => <i key={x} style={{ left: `${x}%`, top: `${y}%`, width: d, height: d }} />)}</span>)}</div>
         <div aria-hidden className="sky-clouds">{[0, 1].map((i) => <svg key={i} viewBox="0 -8 96 38"><path d="M14 29a12 12 0 0 1 3-23.500A18 18 0 0 1 50 9a13 13 0 0 1 21 3 9 9 0 0 1 12 17Z" /></svg>)}</div>

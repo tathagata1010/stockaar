@@ -13,7 +13,7 @@ import { preview } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = preview({
-  title: "Company Stories: Twelve Indian Stocks a Day, Under a Minute Each",
+  title: "Company Stories: Indian Stocks in Under a Minute",
   description: "What stands out about each company, told by a hundred moving dots and read aloud if you like. Twelve NSE companies a day, each in under a minute. Free, no login.",
   alternates: { canonical: "/watch" },
 });
