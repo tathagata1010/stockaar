@@ -30,8 +30,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MINUTES: ${{ inputs.minutes || '240' }}
-  MACHINES: ${{ inputs.machines || '10' }}
+  MINUTES: ${{ inputs.minutes || '7' }}
+  MACHINES: ${{ inputs.machines || '2' }}
 
 jobs:
   plan:
