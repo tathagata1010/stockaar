@@ -4,11 +4,11 @@
 //   talk:  whatever is talked about most, gold and the dollar included, and the year when it ends.
 // No topic comes twice in a week, and the two videos of a day are never about the same thing.
 import { getFundamentals } from "@/lib/fundamentals";
-import { getAllIndices } from "@/lib/market";
+import { getAllIndices, getFreshIndices } from "@/lib/market";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { getQuotes } from "@/lib/upstox";
 import { siteUrl } from "@/lib/seo";
-import { companyTopics, isTalkedAbout, liveHeadlines, marketTopic, newsworthy, rankTopics, turnOf, type Topic } from "./buzz";
+import { companyTopics, isTalkedAbout, liveHeadlines, marketTopic, newsworthy, rankTopics, topicScore, turnOf, type Topic } from "./buzz";
 import { sumUpNews } from "./explain";
 import { confirmedMoves, gatherInputs, recentlySplit } from "./gather";
 import { daysOf, readYearPage, themeDays, themePlan, themeTopic, THEMES, yearDue, yearMoves, yearPlan } from "./hot";
@@ -62,8 +62,9 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
   const named = traded ? companyTopics(headlines, () => null).filter((t) => t.outlets.length >= 2 && listed.has(t.symbol)) : [];
   const [quotes, indices, themes] = await Promise.all([
     getQuotes(named.map((t) => ({ symbol: t.symbol, exchange: listed.get(t.symbol)!.exchange }))).catch(() => []),
-    // A closing figure states its own move; before that only the feed's own word for it counts.
-    getAllIndices().then(async (all) => { const [n] = all.filter((i) => i.yahooSymbol === "^NSEI"); return n?.closed ? [n] : n ? confirmedMoves([n]) : []; }).catch(() => []),
+    // Asked for afresh: the stored copy can be from before the closing trades were counted. A closing
+    // figure states its own move; before that only the feed's own word for it counts.
+    getFreshIndices().then((all) => (all.length ? all : getAllIndices())).then(async (all) => { const n = all.find((i) => i.yahooSymbol === "^NSEI"); return n?.closed ? [n] : n ? confirmedMoves([n]) : []; }).catch(() => []),
     themeDays().catch(() => new Map<string, never>()),
   ]);
   const quote = new Map(quotes.map((q) => [q.symbol, q]));
@@ -79,6 +80,14 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
     ...named.map((t): Topic => ({ ...t, dayPct: quote.get(t.symbol)?.changePct ?? null })).filter((t) => t.dayPct !== null),
     ...(nifty && !marketDone ? [{ ...marketTopic(headlines, nifty.changePct), turnedFrom: turn?.pct }] : []),
   ]);
+  // When the market is the day's story, it is worth waiting for its closing figure, though not all evening.
+  if (slot === "short" && traded && !nifty && indices[0] && !opts.only && Date.now() < Date.parse(`${session}T18:30:00+05:30`)) {
+    const market = topicScore({ ...marketTopic(headlines, indices[0].changePct), turnedFrom: turnOf(indices[0])?.pct });
+    if (market > (moved[0]?.score ?? 0)) {
+      log("the market is today's story, but its closing figure is not in yet");
+      return null;
+    }
+  }
   const popular = rank(THEMES.flatMap((t) => { const days = themes.get(t.id); return days ? [themeTopic(t, headlines, days)] : []; }));
   const ranked = slot === "talk" ? [...moved, ...popular].sort((a, b) => b.score - a.score) : [...moved, ...popular];
   if (opts.only) ranked.splice(0, ranked.length, ...ranked.filter((t) => t.symbol === opts.only));
@@ -94,7 +103,8 @@ export async function planToday(session: string, memory: { shorts?: { date: stri
     const days = theme ? themes.get(theme.id)! : [];
     // A theme's figure is about the year; the news is about the day.
     const today = theme ? days[days.length - 1].p - days[days.length - 2].p : topic.dayPct ?? 0;
-    const news = await sumUpNews(about, today >= 0 ? "up" : "down", newsworthy(topic.headlines), { ai: opts.ai });
+    // On a day without trading there is no move for the papers to explain.
+    const news: Awaited<ReturnType<typeof sumUpNews>> = traded ? await sumUpNews(about, today >= 0 ? "up" : "down", newsworthy(topic.headlines), { ai: opts.ai }) : { text: null, called: false };
     if (news.called) modelCalls++;
     if (news.why) notes.push(`${topic.symbol} news line left out: ${news.why}`);
 
