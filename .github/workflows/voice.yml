@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MINUTES: ${{ inputs.minutes || '60' }}
+  MINUTES: ${{ inputs.minutes || '25' }}
   PARTS: ${{ inputs.parts || '60' }}
   ONLY: ${{ inputs.only }}
 
@@ -147,38 +147,6 @@ jobs:
           name: clips-${{ matrix.part }}
           path: clips
           if-no-files-found: ignore
-          retention-days: 5
-
-  # Only for this first recording: the clips made in the trials, heard a second time.
-  hear:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: npm ci
-      - env:
-          SNAPSHOT_URL: https://raw.githubusercontent.com/${{ github.repository }}/data
-        run: |
-          npx tsx scripts/voice/plan.mts - all 1 60
-          git fetch -q --depth=1 origin voice && git worktree add -q clips FETCH_HEAD
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          clean() { env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 HF_HUB_DISABLE_TELEMETRY=1 "$@"; }
-          ears="$RUNNER_TEMP/ears"
-          clean python -m venv "$ears/python"
-          clean "$ears/python/bin/pip" install -q faster-whisper==1.2.1
-          clean "$ears/python/bin/python" -c 'import sys; from huggingface_hub import snapshot_download as get; get("Systran/faster-whisper-small.en", revision="d1d751a5f8271d482d14ca55d9e2deeebbae577f", local_dir=sys.argv[1])' "$ears/small"
-          clean "$ears/python/bin/python" scripts/voice/listen.py all/part-0.json clips "$ears/small"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: heard-before
-          path: clips/heard.json
           retention-days: 5
 
   keep:
