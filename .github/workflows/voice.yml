@@ -34,9 +34,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MINUTES: ${{ inputs.minutes || '240' }}
-  MACHINES: ${{ inputs.machines || '14' }}
-  ONLY: ${{ inputs.only }}
+  MINUTES: ${{ inputs.minutes || '7' }}
+  MACHINES: ${{ inputs.machines || '4' }}
+  ONLY: ${{ inputs.only || 'This is the story of' }}
 
 jobs:
   plan:
