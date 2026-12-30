@@ -1,5 +1,5 @@
 // Renders every icon file from the two SVG sources, so they can never drift apart.
-// Sources: app/icon.svg (tabs), public/icon-square.svg (phones), public/icon-maskable.svg (Android).
+// Sources: public/icon.svg (tabs), public/icon-square.svg (phones), public/icon-maskable.svg (Android).
 // Run after changing a source: npm run icons
 import fs from "node:fs";
 import sharp from "sharp";
@@ -27,7 +27,9 @@ function ico(images) {
 }
 
 const sizes = [16, 32, 48];
-fs.writeFileSync("app/favicon.ico", ico(await Promise.all(sizes.map(async (size) => ({ size, data: await png("app/icon.svg", size) })))));
+fs.writeFileSync("app/favicon.ico", ico(await Promise.all(sizes.map(async (size) => ({ size, data: await png("public/icon.svg", size) })))));
+// Google shows no SVG beside a result, so the page offers it a large PNG.
+fs.writeFileSync("app/icon.png", await png("public/icon.svg", 192));
 fs.writeFileSync("app/apple-icon.png", await png("public/icon-square.svg", 180));
 fs.writeFileSync("public/icon-192.png", await png("public/icon-square.svg", 192));
 fs.writeFileSync("public/icon-512.png", await png("public/icon-square.svg", 512));

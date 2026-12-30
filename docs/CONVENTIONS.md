@@ -80,7 +80,7 @@
 - Every rate and tax rule a calculator uses is in `lib/calc/rates.ts`, with the date it was checked. Small-savings rates change on 1 January, April, July and October: check them then. Tax slabs and limits: after each Budget and on 1 April.
 - After changing a data source, run `npm run check:data`. It compares market cap, P/E, ROE and dividend yield with screener.in for 30 companies.
 - The name is `APP_NAME` in `lib/constants.ts`; import it and never spell it out. What browsers have saved still starts with `stockaar:`, the first name, so leave those keys alone.
-- The logo is `components/Wordmark.tsx`: the o of "dots" is one marigold dot. The icon is a b drawn with dots, the large one in the same marigold. Edit `app/icon.svg` or the two SVGs in `public/`, then run `npm run icons`.
+- The logo is `components/Wordmark.tsx`: the o of "dots" is one marigold dot. The icon is a b drawn with dots, the large one in the same marigold. Edit the three SVGs in `public/`, then run `npm run icons`. Never put an SVG in `app/`: the page would offer it to Google, which shows only ICO, PNG and the like beside a result.
 - After changing the typed search, run `npm run check:ask`. It asks every model the same ten questions.
 - Big data sets built by a job: `lib/snapshot-store.ts`. Change the key's version when the shape changes. When Redis has no copy or is over its limit, pages use the copy in `lib/snapshots/`. A GitHub job (`.github/workflows/snapshots.yml`) publishes a fresh one after each session; `npm run snapshots -- --ship` writes the ones that ship with a release.
 - Local development does not touch Redis, so that testing never uses up the free allowance. Set `REDIS_IN_DEV=1` when you need it.

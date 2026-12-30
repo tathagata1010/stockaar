@@ -9,10 +9,12 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "stockaari
 /** A place to follow the site from, such as a WhatsApp channel. Shown on the ideas page once it exists. */
 export const COMMUNITY_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_COMMUNITY_URL ?? "") ? process.env.NEXT_PUBLIC_COMMUNITY_URL! : "";
 /** Our own public pages elsewhere, each open without a login. They are in the footer and in the facts for search engines (app/layout.tsx).
- * YouTube and Bluesky are linked by their lasting numbers, so a new handle there does not break the link. */
+ * YouTube, Bluesky and Facebook are linked by their lasting numbers, so a new handle there does not break the link. */
 export const PROFILES: { name: string; href: string }[] = [
   { name: "YouTube", href: "https://www.youtube.com/channel/UCBhUL7iAVf2RM-J64d2shCw" },
   { name: "Instagram", href: "https://www.instagram.com/stockaarin/" },
+  { name: "Facebook", href: "https://www.facebook.com/people/Bazaardots/61598382715518/" },
+  { name: "X", href: "https://x.com/stockaarin" },
   { name: "Bluesky", href: "https://bsky.app/profile/did:plc:45b6oxb7j2ddezdvkmy2uap5" },
   { name: "Mastodon", href: "https://mastodon.social/@stockaar" },
 ];
