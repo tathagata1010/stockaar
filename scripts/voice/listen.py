@@ -10,7 +10,10 @@ import difflib
 import json
 import os
 import re
+import subprocess
 import sys
+
+import numpy as np
 
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -53,6 +56,11 @@ def compare(want, heard):
     return round(difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio(), 2), figures[0] == figures[1]
 
 
+def sound(path):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ar", "16000", "-ac", "1", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
+
 def main():
     from faster_whisper import WhisperModel
 
@@ -62,7 +70,7 @@ def main():
         clip = os.path.join(folder, f"{line['id']}.mp3")
         if not os.path.exists(clip):
             continue
-        text = " ".join(s.text.strip() for s in ears.transcribe(clip, language="en", beam_size=5, condition_on_previous_text=False)[0])
+        text = " ".join(s.text.strip() for s in ears.transcribe(sound(clip), language="en", beam_size=5, condition_on_previous_text=False)[0])
         like, figures = compare(line["text"], text)
         heard[line["id"]] = {"line": line["line"], "heard": text, "like": like, "figures": figures}
         if like < 0.85 or not figures:
