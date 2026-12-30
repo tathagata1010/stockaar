@@ -189,4 +189,22 @@ const caller = new AbortController(), both2 = asleep(timeLimit(5_000, caller.sig
 caller.abort();
 await assert.rejects(both2, { name: "AbortError" });
 console.log("time limits passed");
+
+// --- a refresh in which Yahoo answered only its last batch must not stand for the market
+const { complete, priced, withPrices } = await import("../lib/universe");
+const board = (quoted: number) => Array.from({ length: 750 }, (_, i) => ({ quote: i < quoted ? ({} as never) : null, fundamentals: {} as never }));
+assert.equal(priced(board(30)), false);
+assert.equal(complete(board(30)), false);
+assert.equal(complete(board(745)), true);
+// The ones without a price get one, and the ones that had one keep it.
+const quote = (symbol: string, lastPrice: number) => ({ symbol, exchange: "NSE" as const, lastPrice, change: 1, changePct: 1, dayHigh: 1, dayLow: 1, updatedAt: 0 });
+const listed = (symbol: string, q: ReturnType<typeof quote> | null) => ({ entry: { symbol, exchange: "NSE" }, quote: q, fundamentals: null, scorecard: null, signal: null, rangePosition: null }) as never;
+assert.deepEqual(withPrices([listed("A", quote("A", 5)), listed("B", null), listed("C", null)], [quote("A", 9), quote("B", 7)]).map((r) => r.quote?.lastPrice ?? null), [5, 7, null]);
+// Without the day's prices the picture still draws everyone, and claims nothing about the day.
+const { everyoneOf, tellingOf } = await import("../lib/field-facts");
+const plain = Array.from({ length: 12 }, () => ({ sec: "IT", d: null, hi: 1, r3m: 1, pe: null, roe: null }));
+assert.equal(everyoneOf(plain).n, 12);
+assert.ok(!/session/.test(everyoneOf(plain).says + tellingOf(plain, plain).finding));
+assert.match(tellingOf(plain.map((k) => ({ ...k, d: -1 })), plain).finding, /Not one rose/);
+console.log("half-empty price lists passed");
 process.exit(0);

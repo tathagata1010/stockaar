@@ -34,8 +34,10 @@ export function tellingOf(hits: Known[], all: Known[], { fallen = false, past, a
 
   const slid = count((k) => (k.r3m ?? 0) < 0), rose = count((k) => (k.d ?? 0) > 0);
   if (!fallen && n >= 8 && slid / n >= 0.65) add(`Yet ${slid} fell over the past three months.`, 55 + (slid / n) * 40);
-  if (n >= 10 && rose / n <= 0.35) add(rose ? `Only ${rose} rose in the latest session.` : "Not one rose in the latest session.", 65 + (0.35 - rose / n) * 60);
-  if (n >= 10 && rose / n >= 0.7) add(`${rose} rose in the latest session.`, 65 + (rose / n - 0.7) * 60);
+  // A company without a price today has not failed to rise.
+  const told = count((k) => k.d !== null) >= n * 0.8;
+  if (told && n >= 10 && rose / n <= 0.35) add(rose ? `Only ${rose} rose in the latest session.` : "Not one rose in the latest session.", 65 + (0.35 - rose / n) * 60);
+  if (told && n >= 10 && rose / n >= 0.7) add(`${rose} rose in the latest session.`, 65 + (rose / n - 0.7) * 60);
 
   // How such stocks did afterwards comes before anything else that can be said below. A gap under five points is no difference.
   if (past && any) long.push(Math.abs(past.beat - any.beat) < 5 ? `In the past year such stocks did no better than others: ${past.beat}% beat the Nifty in the month after, against ${any.beat}% of all stocks.` : `In the past year ${past.beat}% of such stocks beat the Nifty in the month after, against ${any.beat}% of all stocks.`);
@@ -51,5 +53,6 @@ export function tellingOf(hits: Known[], all: Known[], { fallen = false, past, a
 /** The whole market in the same two parts: how many went the way most did, and how many are far below their high. */
 export function everyoneOf(all: Known[]): { n: number; says: string; finding: string } {
   const rose = all.filter((k) => (k.d ?? 0) > 0).length, fell = all.filter((k) => (k.d ?? 0) < 0).length, far = all.filter((k) => (k.hi ?? 0) >= FAR).length;
+  if (all.filter((k) => k.d !== null).length < all.length * 0.8) return { n: all.length, says: "companies, one dot each", finding: "The larger the dot, the more the company is worth." };
   return { n: Math.max(rose, fell), says: `of ${all.length} companies ${fell > rose ? "fell" : "rose"} in the latest session`, finding: far ? `${far} are now ${FAR}% or more below their one-year high.` : "" };
 }
