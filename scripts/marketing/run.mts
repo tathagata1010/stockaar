@@ -7,10 +7,14 @@
 // Slots: morning (market wrap + stock of the day), midday (one feature of the site, with a
 // screen recording), evening (scans, earnings calls, most-discussed stocks), weekly (the
 // week in numbers), whats-new (what changed on the site), monthly (scan track record).
-//        short (the day's most talked-about topic as a voiced vertical video).
+//        short (the day's news as a voiced vertical video, soon after the close), talk (a second
+//        one in the evening, on what everybody talks about: gold, the dollar, a company, the year).
 // Flags: --post, --force (ignore the trading-day check), --no-ai, --no-video, --fresh
 //        (rebuild the bundle), --channels telegram,bluesky, --today YYYY-MM-DD, --out <folder>.
-// --topic YESBANK (or MARKET) makes the short about that, if it is in today's news.
+// --topic YESBANK (or MARKET, GOLD, SILVER, OIL, DOLLAR) makes a news video about that, if it is in
+// today's news; YEAR2026 makes the one on that year.
+// --plan-only writes the posts and stops, so that nothing big is installed for a day without a
+// topic. It prints film=true to GITHUB_OUTPUT when there is a video to make.
 // --keep-run adds to this-run/ instead of clearing it. Exit code 3: the data was not there
 // yet, try again later (scripts/marketing/due.mjs does).
 // Instagram needs public media addresses: set MARKETING_PAGES_DIR (a clone of the
@@ -53,7 +57,7 @@ type Bundle = import("../../lib/marketing/types").Bundle;
 type Slot = import("../../lib/marketing/types").Slot;
 type AutoChannel = import("../../lib/marketing/types").AutoChannel;
 
-const SLOTS: Slot[] = ["morning", "midday", "evening", "short", "weekly", "whats-new", "monthly"];
+const SLOTS: Slot[] = ["morning", "midday", "evening", "short", "talk", "weekly", "whats-new", "monthly"];
 const slot = (value("slot") ?? "") as Slot;
 if (!SLOTS.includes(slot)) {
   console.error(`--slot must be one of: ${SLOTS.join(", ")}`);
@@ -66,6 +70,8 @@ const today = value("today") ?? istDate();
 const only = value("channels")?.split(",").map((s) => s.trim()).filter((c): c is AutoChannel => (AUTO_CHANNELS as readonly string[]).includes(c));
 const log = (msg: string) => console.log(`[marketing] ${msg}`);
 const summary: string[] = [];
+/** The two news videos. */
+const news = slot === "short" || slot === "talk" ? slot : null;
 let tryAgain = false;
 /** The day's feature, or the one asked for with --topic (an id in offerings.ts). */
 const feature = OFFERINGS.find((o) => o.id === value("topic")) ?? offeringFor(today);
@@ -98,8 +104,10 @@ async function bundleFor(): Promise<Bundle | null> {
   if (slot === "midday") return (!flag("fresh") && (await loadBundle("offering", today, out))) || buildOffering(today, feature);
 
   let session: string | null = null;
-  if (slot === "morning" || slot === "evening" || slot === "short") {
+  let traded = true;
+  if (slot === "morning" || slot === "evening" || news) {
     const sessions = await sessionDates();
+    traded = sessions[0] === today;
     const decision = decideSlot(slot, today, sessions[0] ?? null, sessions[1] ?? null);
     if (!sessions.length) tryAgain = true;
     if (!decision.go && !flag("force")) {
@@ -107,9 +115,9 @@ async function bundleFor(): Promise<Bundle | null> {
       summary.push(`### Marketing · ${slot} · ${today}`, "", `Nothing to post: ${decision.why}.`);
       return null;
     }
-    session = decision.go ? decision.session : sessions[0] ?? null;
+    session = decision.go ? decision.session : slot === "talk" ? today : sessions[0] ?? null;
     if (session && !flag("fresh")) {
-      const saved = await loadBundle(slot === "short" ? "short" : "daily", session, out);
+      const saved = await loadBundle(news ?? "daily", session, out);
       if (saved) {
         log(`using the posts already written for ${session}`);
         return saved;
@@ -122,8 +130,8 @@ async function bundleFor(): Promise<Bundle | null> {
     }
   }
 
-  if (slot === "short") {
-    const chosen = await planToday(session ?? today, memory, { ai, only: value("topic"), log });
+  if (news) {
+    const chosen = await planToday(session ?? today, memory, { slot: news, traded, ai, only: value("topic"), log });
     if (!chosen) {
       tryAgain = true;
       log("no topic with enough news and figures yet; nothing written");
@@ -237,7 +245,12 @@ async function main() {
   }
   const bundle = await bundleFor();
   if (!bundle) return finishRun(tryAgain ? TRY_AGAIN : 0);
-  await saveBundle(bundle, out);
+  await saveBundle(bundle, out, !value("topic"));
+  if (flag("plan-only")) {
+    if (process.env.GITHUB_OUTPUT && bundle.posts.some((p) => SLOT_POSTS[slot].includes(p.id))) fs.appendFileSync(process.env.GITHUB_OUTPUT, "film=true\n");
+    log(`planned: ${bundle.posts.map((p) => p.card.title).join("; ") || "nothing"}`);
+    return finishRun(0);
+  }
 
   const posts = bundle.posts.filter((p) => SLOT_POSTS[slot].includes(p.id));
   const dir = path.join(out, bundle.date);
@@ -262,7 +275,7 @@ async function main() {
     }
   }
 
-  // The videos: midday shows one feature of the live site, the short is the day's news. Both speak.
+  // The videos: midday shows one feature of the live site, short and talk are the news. All speak.
   // A video nobody speaks in is kept for reading a draft, but it is never posted.
   const videos = new Map<string, { file: string; mime: "video/mp4" | "video/webm"; cover?: number }>();
   const film = async (p: (typeof posts)[number], name: string, make: () => Promise<import("../../lib/marketing/film").Film>) => {
@@ -294,20 +307,20 @@ async function main() {
       }
     }
   }
-  if (slot === "short" && posts.length && !flag("no-video")) {
+  if (news && posts.length && !flag("no-video")) {
     if (!bundle.film) throw new Error("the saved posts have no video plan");
     const { plan } = bundle.film;
     const [p] = posts;
     p.traits = { ...p.traits, voice: VOICE };
-    await film(p, "short", async () => {
+    await film(p, news, async () => {
       const takes = await photograph(plan.tour, { baseUrl: siteUrl() });
       return makeFilm({
-        shots: plan.shots, takes, date: plan.date, site, outDir: dir, name: "short", log,
-        fine: (show) => (show === "phone" ? `Screens of ${site}` : `Prices of ${shortDay(plan.date)}, from the exchange`),
+        shots: plan.shots, takes, date: plan.date, site, outDir: dir, name: news, log,
+        fine: (show) => (show === "phone" ? `Screens of ${site}` : plan.fine ?? `Prices of ${shortDay(plan.date)}, from the exchange`),
       });
     });
-    // A short is its video: without one there is nothing to send.
-    if (post && !videos.size) throw new Error("the short's video was not made");
+    // A news video is all there is to these posts: without one there is nothing to send.
+    if (post && !videos.size) throw new Error("the video was not made");
   }
 
   // The file a person reads: every post, for every channel, ready to copy.
@@ -383,8 +396,9 @@ async function main() {
 // posted is in memory, so trying again later does not repeat it.
 const started = Date.now();
 setInterval(() => {
-  if (Date.now() - started < 14 * 60_000) return;
-  log("gave up after 14 minutes; it will be tried again");
+  // A minute of speech takes the voice about nine to make.
+  if (Date.now() - started < 28 * 60_000) return;
+  log("gave up after 28 minutes; it will be tried again");
   summary.push("", "This run took too long and was stopped. It will be tried again.");
   void finishRun(TRY_AGAIN);
 }, 5_000);

@@ -58,8 +58,9 @@ export function isCurrent(b: Bundle | null | undefined): b is Bundle {
   return b?.version === BUNDLE_VERSION && b.posts.every((p) => CHANNELS.every((c) => typeof p.channels?.[c]?.text === "string"));
 }
 
-export async function saveBundle(b: Bundle, dir?: string): Promise<void> {
-  await saveSnapshot(bundleKey(b.task, b.date), b, BUNDLE_TTL_SEC, 600).catch(() => {});
+/** `shared`: false for posts on a topic somebody asked for, so that a draft never goes out as the day's real post. */
+export async function saveBundle(b: Bundle, dir?: string, shared = true): Promise<void> {
+  if (shared) await saveSnapshot(bundleKey(b.task, b.date), b, BUNDLE_TTL_SEC, 600).catch(() => {});
   if (dir) await writeJson(bundleFile(dir, b.task, b.date), b);
 }
 

@@ -1,20 +1,23 @@
 // What people are talking about today, worked out from the headlines of the business
-// papers the site already reads. A topic is a company several papers wrote about, or the
-// market itself on a day it moved. Counts come from headlines only; nothing is copied.
+// papers the site already reads. A topic is a company several papers wrote about, the market
+// itself on a day it moved, or something everybody has money in, like gold (hot.ts).
+// Counts come from headlines only; nothing is copied.
 import { liveHeadlines, type LiveHeadline } from "@/lib/news/crawler";
 import { extractSymbols } from "@/lib/mentions";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { problems } from "./text";
 
 export type Topic = {
-  kind: "company" | "market";
-  /** NSE symbol for a company, "MARKET" for the market. */
+  kind: "company" | "market" | "theme";
+  /** NSE symbol for a company, "MARKET" for the market, or a theme's id, like "GOLD". */
   symbol: string;
   headlines: LiveHeadline[];
   /** Different papers that wrote about it. */
   outlets: string[];
-  /** How far it moved on the day, in percent. */
+  /** How far it moved on the day, in percent. For a theme: how far from its high, its low or a year ago. */
   dayPct: number | null;
+  /** The market was well up and ended down, or the other way round: how far it was at its best or worst, in percent. */
+  turnedFrom?: number;
 };
 
 /** Lists and live pages name many companies without being about any of them. */
@@ -65,19 +68,38 @@ export function marketTopic(headlines: LiveHeadline[], dayPct: number | null): T
   return { kind: "market", symbol: "MARKET", headlines: hs, outlets: [...new Set(hs.map((h) => h.publisher))], dayPct };
 }
 
+/** Where an index stood at its best or worst, when the day ended on the other side. Null on a day without such a turn. */
+export function turnOf(q: { lastPrice: number; previousClose: number; dayHigh: number; dayLow: number }): { pct: number; points: number } | null {
+  const pct = (p: number) => (p / q.previousClose - 1) * 100;
+  const end = pct(q.lastPrice);
+  const far = end < 0 ? q.dayHigh : q.dayLow;
+  const was = pct(far);
+  if (Math.sign(was) === Math.sign(end) || Math.abs(was) < 0.4 || Math.abs(end) < 0.2) return null;
+  return { pct: was, points: Math.round(Math.abs(far - q.previousClose)) };
+}
+
+/** Talked about by so many papers that people want to know why, however little the price moved. */
+export const isTalkedAbout = (t: Topic) => t.outlets.length >= 4 || (t.outlets.length >= 3 && Math.abs(t.dayPct ?? 0) >= 1);
+
 /**
  * How much a topic is worth a video today: how many papers wrote about it, times how far it
- * moved. A company needs two papers and a move people would notice; the market needs a real
- * fall or rise, because "market flat" is no story.
+ * moved. A company needs two papers and a move people would notice, or a crowd of papers; the
+ * market needs a real fall, rise or turn, because "market flat" is no story; a theme needs
+ * three papers and a price worth stopping for.
  */
 export function topicScore(t: Topic): number {
   const move = Math.abs(t.dayPct ?? 0);
-  if (t.outlets.length < 2) return 0;
-  if (t.kind === "market") return move < 0.8 ? 0 : Math.min(t.outlets.length, 5) * (0.4 + Math.min(move, 3) * 0.6);
-  return move < 2 ? 0 : Math.min(t.outlets.length, 5) * (0.5 + Math.min(move, 12) / 6);
+  const papers = Math.min(t.outlets.length, 5);
+  if (papers < 2) return 0;
+  if (t.kind === "theme") return papers < 3 || !move ? 0 : papers * (0.5 + Math.min(move, 30) / 20);
+  if (t.kind === "market") {
+    const felt = Math.max(move, t.turnedFrom === undefined ? 0 : Math.abs(t.turnedFrom - (t.dayPct ?? 0)) * 0.7);
+    return felt < 0.8 ? 0 : papers * (0.4 + Math.min(felt, 3) * 0.6);
+  }
+  return move < 2 && !isTalkedAbout(t) ? 0 : papers * (0.5 + Math.min(move, 12) / 6);
 }
 
-/** Best topic first. Companies shown in the last few days are left for another time; `lean` is what past results favour. */
+/** Best topic first. Companies and themes shown in the last few days are left for another time; `lean` is what past results favour. */
 export function rankTopics(topics: Topic[], opts: { recent?: string[]; lean?: Partial<Record<Topic["kind"], number>> } = {}): (Topic & { score: number })[] {
   const recent = new Set(opts.recent ?? []);
   return topics

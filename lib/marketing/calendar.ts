@@ -15,6 +15,7 @@ export type SlotDecision =
  *          Started late, with the market open, it may still send the wrap written the evening before.
  * evening: today's scans and calls, only if the market traded today.
  * short: the day's talked-about topic as a video, on the same days as the evening posts.
+ * talk: a money topic everybody talks about, as a video, every day. Dated by the calendar, not the session.
  * midday, weekly, whats-new, monthly: always (midday is about the site, not the market).
  */
 export function decideSlot(slot: Slot, today: string, latestSession: string | null, sessionBefore: string | null = null): SlotDecision {
@@ -25,7 +26,7 @@ export function decideSlot(slot: Slot, today: string, latestSession: string | nu
     return latestSession === previousWeekday(today) ? { go: true, session: latestSession } : { go: false, why: `the latest session (${latestSession}) was wrapped on an earlier morning` };
   }
   if (slot === "evening" || slot === "short") return latestSession === today ? { go: true, session: today } : { go: false, why: `the market did not trade today (latest session ${latestSession})` };
-  return { go: true, session: latestSession };
+  return { go: true, session: slot === "talk" ? today : latestSession };
 }
 
 /** Which posts of a daily bundle each slot sends. */
@@ -34,6 +35,7 @@ export const SLOT_POSTS: Record<Slot, string[]> = {
   midday: ["offering"],
   evening: ["scans", "calls", "buzz"],
   short: ["short"],
+  talk: ["talk"],
   weekly: ["week"],
   "whats-new": ["whats-new"],
   monthly: ["track-record"],
