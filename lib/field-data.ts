@@ -25,9 +25,10 @@ export function fieldOf(data: ScanData): Field | null {
 
 function build({ results, snap }: ScanData): Field | null {
   const rows = Object.values(results.rows).sort((a, b) => (b.mc ?? 0) - (a.mc ?? 0)), sized = rows.filter((r) => r.mc), largest = rows[0]?.mc;
-  if (!largest || sized.length < 100 || rows.filter((r) => r.d !== null).length < 100) return null;
+  if (!largest || sized.length < 100) return null;
+  // Without the day's prices it is still everyone, by size. It then says nothing about who rose.
   const all = Object.values(results.rows), at = new Map(rows.map((r, i) => [r.s, i])), worth = rows.map((r) => (r.mc || sized.at(-1)!.mc!) / largest); // one whose size is not known is drawn smallest
-  const known = rows.map(knownOf);
+  const known = rows.map(knownOf), told = rows.filter((r) => r.d !== null).length >= rows.length * 0.8;
   const kinds = [...new Set(rows.map((r) => r.sec))];
   return {
     symbols: rows.map((r) => r.s),
@@ -38,9 +39,9 @@ function build({ results, snap }: ScanData): Field | null {
     quiet: rows.flatMap((r, i) => (r.d === null ? [i] : [])),
     at: everyone(worth),
     // Counted before rounding, and over everyone, so that this agrees with the market strip below it.
-    rose: all.filter((r) => (r.d ?? 0) > 0).length,
-    fell: all.filter((r) => (r.d ?? 0) < 0).length,
-    whole: everyoneOf(all.filter((r) => r.d !== null)),
+    rose: told ? all.filter((r) => (r.d ?? 0) > 0).length : 0,
+    fell: told ? all.filter((r) => (r.d ?? 0) < 0).length : 0,
+    whole: everyoneOf(told ? all.filter((r) => r.d !== null) : all),
     asks: ASKS.flatMap(({ fallen, ...a }) => {
       const hits = (results.byScan[a.id] ?? []).flatMap((s) => at.get(s) ?? []).sort((x, y) => x - y), size = hits.map((i) => worth[i]);
       if (hits.length < 3) return [];
