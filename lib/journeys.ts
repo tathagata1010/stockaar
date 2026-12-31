@@ -6,7 +6,7 @@
 export type FeatureId =
   | "scans" | "screener" | "map" | "stock" | "compare" | "concalls" | "results"
   | "market" | "mood" | "rotation" | "volume" | "shapes" | "themes" | "investors" | "materials" | "doctor" | "returns" | "watchlist" | "alerts" | "watch"
-  | "flows" | "futures" | "world" | "play" | "basket" | "dots" | "you" | "funds" | "calculators" | "today";
+  | "flows" | "futures" | "world" | "play" | "basket" | "dots" | "you" | "funds" | "calculators" | "today" | "ipos";
 
 export type Feature = { id: FeatureId; label: string; href: string; prefix: string[] };
 
@@ -24,6 +24,7 @@ export const FEATURES: Feature[] = [
   { id: "rotation", label: "Sector rotation", href: "/rotation", prefix: ["/rotation", "/indices", "/etfs"] },
   { id: "flows", label: "Who is buying", href: "/flows", prefix: ["/flows"] },
   { id: "futures", label: "Futures and options", href: "/futures", prefix: ["/futures"] },
+  { id: "ipos", label: "IPO corner", href: "/ipos", prefix: ["/ipos"] },
   { id: "world", label: "World markets", href: "/world", prefix: ["/world"] },
   { id: "play", label: "Guess the company", href: "/play", prefix: ["/play"] },
   { id: "dots", label: "Connect the dots", href: "/dots", prefix: ["/dots"] },
@@ -54,12 +55,12 @@ export type PageId =
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
   | "news" | "reader" | "stock" | "home" | "watch"
   | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you"
-  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator" | "pictures";
+  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator" | "pictures" | "ipos";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
 export const PATH: { id: StageId; name: string; does: string; tools: FeatureId[] }[] = [
-  { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume"] },
+  { id: "market", name: "Market", does: "See how the market is doing", tools: ["market", "mood", "flows", "futures", "world", "rotation", "map", "volume", "ipos"] },
   { id: "find", name: "Find", does: "Find stocks and funds worth a look", tools: ["today", "you", "watch", "dots", "play", "scans", "screener", "funds", "shapes", "themes", "investors"] },
   { id: "read", name: "Read", does: "Read up on a company", tools: ["stock", "concalls", "results", "materials"] },
   { id: "weigh", name: "Check", does: "Check it against others", tools: ["compare", "basket", "returns", "calculators"] },
@@ -84,6 +85,11 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "futures", why: "The same bets, stock by stock" },
     { to: "mood", why: "Fear or greed in one number, and what usually followed" },
     { to: "investors", why: "Which large investors bought what, by name" },
+  ],
+  ipos: [
+    { to: "flows", why: "Whether big funds are putting money in or taking it out" },
+    { to: "returns", why: "What older listings became over the years" },
+    { to: "watch", why: "Listed companies, told in under a minute each" },
   ],
   futures: [
     { to: "flows", why: "Who holds these bets: foreign funds, or everyone else" },
@@ -288,7 +294,7 @@ export const NEXT: Record<PageId, Step[]> = {
   calendar: [
     { to: "concalls", why: "Read the last call before the next results" },
     { to: "results", why: "Last quarter's results, for comparison" },
-    { to: "alerts", why: "Get an email when a price moves around results" },
+    { to: "ipos", why: "Companies coming to the market, and how the last 100 did" },
   ],
   "hot-stocks": [
     { to: "scans", why: "Lists that show what happened after past moves" },
@@ -396,6 +402,11 @@ export type Deeper = { label: string; why: string; href: string };
 
 /** What regulars do with each tool next. Shown once someone has settled into it. */
 export const DEEPER: Record<FeatureId, Deeper[]> = {
+  ipos: [
+    { label: "Every listing of the past year", why: "Sorted by what became of it", href: "/ipos#all" },
+    { label: "The odds of getting shares", why: "A draw for a hundred people", href: "/ipos#chance" },
+    { label: "Shares the exchange is watching", why: "Where new listings sometimes end up", href: "/warnings" },
+  ],
   flows: [
     { label: "Futures, stock by stock", why: "Where new buyers and new sellers are", href: "/futures" },
     { label: "Fear or greed in one number", why: "And what usually came after", href: "/mood" },

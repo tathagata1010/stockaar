@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HolderRings } from "@/components/HolderRings";
 import { InvestorSearch } from "@/components/InvestorSearch";
 import { PageFooter } from "@/components/PageFooter";
 import { StockLogo } from "@/components/StockLogo";
@@ -7,7 +8,9 @@ import { Panel } from "@/components/ui/Panel";
 import { Tabbed } from "@/components/ui/Tabbed";
 import { Faces } from "@/components/ui/Visuals";
 import { biggestMoves, getInvestors, mayBeListed, promoterMoves, type Investor, type PromoterMove, type StakeMove } from "@/lib/investors";
+import { holdersOf } from "@/lib/holders";
 import { findOwners, KIND_WORDS } from "@/lib/owners";
+import { getScanData } from "@/lib/scan-data";
 import { formatCompactINR } from "@/lib/utils";
 import { preview } from "@/lib/seo";
 
@@ -24,12 +27,13 @@ const day = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-IN"
 export default async function InvestorsPage({ searchParams }: Props) {
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw ?? "").slice(0, 80).trim();
-  const [investors, promoters] = await Promise.all([getInvestors(), promoterMoves()]);
+  const [investors, promoters, data] = await Promise.all([getInvestors(), promoterMoves(), getScanData().catch(() => null)]);
   const latest = investors.reduce((at, i) => (i.at > at ? i.at : at), "");
   const outside = investors.filter((i) => i.kind !== "promoter" && mayBeListed(i)).sort((a, b) => b.worth - a.worth);
   const people = outside.filter((i) => i.kind === "person").slice(0, 25);
   const funds = outside.filter((i) => i.kind !== "person").slice(0, 25);
   const { bought, sold } = biggestMoves(investors);
+  const rings = !q && data ? holdersOf(outside.filter((i) => i.kind === "person"), data.results.rows) : null;
   const found = q ? findOwners(investors, q) : [];
   return (
     <main>
@@ -47,6 +51,7 @@ export default async function InvestorsPage({ searchParams }: Props) {
         <p className="mt-8 text-sm t-muted">The ownership filings are being collected. Please check back shortly.</p>
       ) : (
         <div className="mt-6">
+          {rings && <section className="card mb-6 p-4 sm:p-5"><h2 className="t-h3">How their companies have done</h2><p className="mb-3 mt-0.5 text-sm t-mid">The people who hold 1% or more of the most companies. What they paid is not known, so this is not what they made.</p><HolderRings data={rings} /></section>}
           <Tabbed label="Lists" items={[
             { id: "people", label: "People", content: <InvestorTable rows={people} /> },
             { id: "funds", label: "Funds and institutions", content: <InvestorTable rows={funds} /> },

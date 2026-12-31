@@ -24,7 +24,7 @@ const best = (v: (number | null)[], low = false): number => { const have = v.fil
 export default async function CompareFundsPage({ searchParams }: Props) {
   const book = await getFundBook(), list = chosen(book, (await searchParams).f), prices = list.length ? await getFundPrices() : null;
   const big = (k: string, n = 0) => book.funds.filter((f) => f.k === k).sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[n], nifty = book.byId.get(YARDSTICK);
-  const pairs = ([[nifty, big("large-cap"), "Copying the index, or paying someone to pick from it"], [big("flexi-cap"), big("flexi-cap", 1), "The two largest flexi cap funds"], [big("mid-cap"), big("small-cap"), "Mid-sized companies, or small ones"], [big("elss"), big("elss", 1), "The two largest tax saver funds"]] as [Fund | undefined, Fund | undefined, string][]).flatMap(([a, b, why]) => (a && b ? [{ a: a.n, b: b.n, ids: [a.id, b.id] as [string, string], why }] : []));
+  const pairs = ([[nifty, big("large-cap"), "Copying the index, or paying someone to pick from it"], [big("flexi-cap"), big("flexi-cap", 1), "The two largest flexi cap funds"], [big("mid-cap"), big("small-cap"), "Mid-sized companies, or small ones"], [big("elss"), big("elss", 1), "The two largest tax saver funds"]] as [Fund | undefined, Fund | undefined, string][]).flatMap(([a, b, why]) => (a && b ? [{ a: a.n, b: b.n, ids: [a.id, b.id] as [string, string], why, now: [a, b].map((f) => (f.yd[2] === null ? null : 100 * (1 + f.yd[2] / 100) ** 5)) }] : []));
   const looked = list.map((f) => { const s = prices && seriesOf(prices, f.id); return { f, fall: s ? worstFall(s) : null, three: s ? stretches(s, 3) : null, sip: Object.fromEntries(SPANS.flatMap((y) => { const m = s && sipMade(s, y); return m ? [[y, m]] : []; })) as Side["sip"] }; });
   const num = (label: string, v: (number | null)[], show: (n: number, i: number) => React.ReactNode, low = false): Row => ({ label, cells: v.map((x, i) => (x === null ? <span key={i} className="t-muted">–</span> : show(x, i))), lead: best(v, low) });
   const rows: Row[] = [
@@ -54,7 +54,7 @@ export default async function CompareFundsPage({ searchParams }: Props) {
             </table>
           </div>
         </>
-      ) : <section className="mt-6"><h2 className="t-h3">Or start with these</h2><p className="mb-3 mt-0.5 text-sm t-mid">Picked by size and kind, not by return.</p><Pairs list={pairs} /></section>}
+      ) : <section className="mt-6"><h2 className="t-h3">Or start with these</h2><p className="mb-3 mt-0.5 text-sm t-mid">Picked by size and kind, not by return. The bars show ₹100 after five years in each.</p><Pairs list={pairs} /></section>}
       <FundNote day={book.day} costsOn={book.costsOn} />
       <PageFooter page="fund-compare" />
     </main>

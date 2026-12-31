@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { DotStage } from "@/components/anim/DotStage";
 import { FundSearch } from "@/components/funds/FundSearch";
+import { HundredBars } from "@/components/ui/HundredBars";
 import { useFollowed, useFunds } from "@/components/funds/store";
 import { money, rupees } from "@/lib/calc/say";
 import { asColumns } from "@/lib/dots";
@@ -45,4 +46,4 @@ export function Versus({ sides }: { sides: Side[] }) {
   );
 }
 
-export const Pairs = ({ list }: { list: { a: string; b: string; ids: [string, string]; why: string }[] }) => <ul className="grid gap-2.5 sm:grid-cols-2">{list.map((p) => <li key={p.ids.join()}><Link href={go(p.ids)} className="card block h-full px-4 py-3"><span className="block text-sm font-semibold">{p.a} and {p.b}</span><span className="mt-0.5 block text-sm t-mid">{p.why}</span></Link></li>)}</ul>;
+export const Pairs = ({ list }: { list: { a: string; b: string; ids: [string, string]; why: string; /** What ₹100 became in each. */ now: (number | null)[] }[] }) => <ul className="grid gap-2.5 sm:grid-cols-2">{list.map((p) => <li key={p.ids.join()}><Link href={go(p.ids)} className="card block h-full px-4 py-3"><span className="mb-2.5 block text-sm t-mid">{p.why}</span><HundredBars stacked rows={[{ name: p.a, now: p.now[0] }, { name: p.b, now: p.now[1] }]} /></Link></li>)}</ul>;

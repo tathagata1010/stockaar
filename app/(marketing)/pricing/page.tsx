@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { PlanDots } from "@/components/PlanDots";
 import { APP_NAME, PLANS } from "@/lib/constants";
 import { SCANS } from "@/lib/scans";
 import { FILTERS } from "@/lib/screen";
@@ -67,6 +68,8 @@ export default function PricingPage() {
           Everything is free today, and market pages need no login.<span className="max-sm:hidden"> Pro will come later for people who need more room. Nobody is charged until they choose it.</span>
         </p>
       </section>
+
+      <PlanDots free={PLANS.free.maxWatchlistItems} />
 
       <section className="grid gap-5 md:grid-cols-2">
         {/* Free card */}

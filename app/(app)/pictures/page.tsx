@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageFooter } from "@/components/PageFooter";
 import { AnyStock } from "@/components/share/AnyStock";
+import { FreshPicture } from "@/components/share/FreshPicture";
 import { Send } from "@/components/share/Send";
 import { cardOf, sayOf } from "@/lib/cards";
 import { fieldOf } from "@/lib/field-data";
@@ -30,8 +31,7 @@ export default async function PicturesPage() {
       <ul className="grid gap-4 sm:grid-cols-2">
         {cards.map(({ path, card }, i) => (
           <li key={path} className="card overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <Link href={path} prefetch={false} className="block"><img src={cardUrl(path)} alt={sayOf(card)} width={1200} height={630} loading={i < 2 ? "eager" : "lazy"} className="h-auto w-full border-b border-hairline" /></Link>
+            <Link href={path} prefetch={false} className="block"><FreshPicture src={cardUrl(path)} alt={sayOf(card)} eager={i < 2} /></Link>
             <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span className="min-w-0 truncate text-sm t-mid">{card.kicker}</span>
               <Send of={path} title={sayOf(card)} />

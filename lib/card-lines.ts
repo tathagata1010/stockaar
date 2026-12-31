@@ -15,6 +15,7 @@ export const LINES: Record<string, [says: string, why: string]> = {
   "/watch": ["Twelve companies from today.", "What stands out about each, in under a minute."],
   "/flows": ["Who is buying Indian shares?", "Foreign and Indian funds, day by day over a year."],
   "/futures": ["What are futures traders betting on?", "Which stocks draw new buyers, and which new sellers."],
+  "/ipos": ["How did the last 100 IPOs turn out?", "What is open now, who asked for it, and your odds."],
   "/warnings": ["Which shares is the exchange watching?", "The lists, and what each one means for a buyer."],
   "/world": ["Which share markets are open right now?", "Thirteen of them, on India's clock."],
   "/saved": ["Follow a company with one tap", "No account. The list stays on your own phone."],

@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSectorPerformance } from "@/lib/sectors";
+import { SectorTug } from "@/components/market/SectorTug";
+import { getScanData } from "@/lib/scan-data";
+import { tugOf } from "@/lib/sector-tug";
 import { Faces, MoveBar } from "@/components/ui/Visuals";
 import { MarketTabs } from "@/components/market/MarketTabs";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { Delta, ScorePill } from "@/components/ui/StockCells";
 import type { UniverseRow } from "@/lib/universe";
-import { cn, formatCompactINR, formatPct } from "@/lib/utils";
-import { ArrowUpRight, ArrowDownRight, Layers, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
+import { formatCompactINR } from "@/lib/utils";
 import { AppShell } from "@/components/shell/AppShell";
 import { preview } from "@/lib/seo";
 
@@ -32,12 +34,9 @@ export default function SectorsPage() {
               Sectors
             </h1>
             <p className="mt-1 text-sm t-mid">
-              Average move of the stocks covered in each sector, with its best and worst performer.
+              Who is winning the tug of war inside each one: the companies that fell, or those that rose.
             </p>
           </div>
-          <Suspense fallback={<HeroStatsSkeleton />}>
-            <HeroStats />
-          </Suspense>
         </div>
       </section>
 
@@ -51,28 +50,11 @@ export default function SectorsPage() {
   );
 }
 
-async function HeroStats() {
-  const sectors = await getSectorPerformance();
-  const upCount = sectors.filter((s) => s.avgChangePct >= 0).length;
-  return (
-    <p className="text-sm t-mid">{sectors.length > 0 && `${upCount} of ${sectors.length} sectors are up`}</p>
-  );
-}
-
-function HeroStatsSkeleton() {
-  return (
-    <div className="flex gap-3">
-      <SectionSkeleton h={70} w={90} />
-      <SectionSkeleton h={70} w={90} />
-    </div>
-  );
-}
-
 async function SectorsGrid() {
-  const sectors = await getSectorPerformance();
+  const [sectors, data] = await Promise.all([getSectorPerformance(), getScanData().catch(() => null)]), tug = data && tugOf(Object.values(data.results.rows));
   if (!sectors.length) return <Preparing what="sectors" />;
   const most = Math.max(...sectors.map((s) => Math.abs(s.avgChangePct)), 0.01);
-  return (
+  const table = (
     <div className="overflow-x-auto card">
       <table className="data-table">
         <thead>
@@ -96,6 +78,13 @@ async function SectorsGrid() {
         </tbody>
       </table>
     </div>
+  );
+  if (!tug) return table;
+  return (
+    <>
+      <section className="card p-4 sm:p-5"><SectorTug tug={tug} /></section>
+      <details className="group mt-4"><summary className="btn-ghost inline-flex cursor-pointer list-none">Best, worst and size of each, as a table</summary><div className="mt-3">{table}</div></details>
+    </>
   );
 }
 

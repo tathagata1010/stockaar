@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { AnnouncementList } from "@/components/AnnouncementList";
+import { Regroup } from "@/components/anim/Regroup";
 import { PageFooter } from "@/components/PageFooter";
 import { KEEP_DAYS, KINDS, getAnnouncements } from "@/lib/announcements";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
+import { filingsOf } from "@/lib/regroup";
 import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ async function Body() {
   const covered = new Set(NSE_SYMBOLS.map((s) => s.symbol));
   return (
     <>
+      {items.length >= 20 && <section className="card mb-6 p-4 sm:p-5"><Regroup data={filingsOf(items, KINDS, covered)} label="Sorted by" noun="announcement" hash="#news" /></section>}
       <AnnouncementList items={items} kinds={KINDS} covered={[...new Set(items.map((i) => i.symbol))].filter((s) => covered.has(s))} />
       <p className="mt-4 max-w-3xl t-caption">Covers filings since {since}, kept for {KEEP_DAYS} days. Sorted automatically from the wording of each filing, so a few will be in the wrong place. Read the filing itself before relying on it.</p>
     </>

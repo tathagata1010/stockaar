@@ -25,7 +25,7 @@ export default function ScansPage() {
       <div className="page-head relative sm:flex sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h1 className="t-hero">Scans</h1>
-          <p className="mt-1 text-sm t-mid">Lists of stocks that share something. Every rule is shown<span className="max-sm:hidden">, and price scans show what happened next</span>.</p>
+          <p className="mt-1 text-sm t-mid max-sm:mt-4">Lists of stocks that share something. Every rule is shown<span className="max-sm:hidden">, and price scans show what happened next</span>.</p>
         </div>
         <div className="flex shrink-0 gap-2 head-side">
           <Link href="/scans/match" className="btn-ghost">Scan Match</Link>

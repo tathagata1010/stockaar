@@ -6,7 +6,7 @@ import { Delta } from "@/components/ui/StockCells";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { SymbolPicker } from "@/components/SymbolPicker";
-import { cn, formatINR, formatPct, formatCompactINR } from "@/lib/utils";
+import { formatINR, formatCompactINR } from "@/lib/utils";
 import { Panel } from "@/components/ui/Panel";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
 import { AppShell } from "@/components/shell/AppShell";
@@ -75,12 +75,7 @@ export default async function ShouldIBuyPage(
       </section>
 
       {!symbol ? (
-        <section>
-          <h2 className="t-h3">Start with one of these</h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {["RELIANCE", "HDFCBANK", "TCS", "ITC", "BHARTIARTL", "TITAN", "SUNPHARMA", "TMPV"].flatMap((s) => { const e = SYMBOL_META_BY_SYMBOL[s]; return e ? [<li key={s}><Link prefetch={false} href={`/tools/stock-check?symbol=${s}`} className="card flex items-center gap-3 p-3.5 text-sm font-medium"><StockLogo symbol={s} size="sm" /><span className="min-w-0 truncate">{e.name}</span></Link></li>] : []; })}
-          </ul>
-        </section>
+        <Suspense fallback={<SectionSkeleton h={520} />}><Starters /></Suspense>
       ) : (
         <Suspense fallback={<VerdictSkeleton />}>
           <VerdictBlock symbol={symbol} />
@@ -89,6 +84,34 @@ export default async function ShouldIBuyPage(
 
       <PageFooter page="stock-check" />
     </AppShell>
+  );
+}
+
+const FOUR = [["valuation", "Value"], ["growth", "Growth"], ["quality", "Quality"], ["momentum", "Momentum"]] as const;
+
+/** Eight companies people know, each with the shape of its four scores, so what the page does is plain before anything is picked. */
+async function Starters() {
+  const by = new Map((await getUniverse()).map((r) => [r.entry.symbol, r.scorecard]));
+  return (
+    <section>
+      <h2 className="t-h3">Every company has its own shape</h2>
+      <p className="mt-0.5 text-sm t-mid">Four scores out of 100: value, growth, quality and momentum. Open one for the reasons.</p>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {["RELIANCE", "HDFCBANK", "TCS", "ITC", "BHARTIARTL", "TITAN", "SUNPHARMA", "TMPV"].flatMap((s, i) => {
+          const e = SYMBOL_META_BY_SYMBOL[s], card = by.get(s);
+          if (!e) return [];
+          const best = card ? Math.max(...FOUR.map(([k]) => card.pillars[k].score)) : 0;
+          return [
+            <li key={s} className="min-w-0"><Link prefetch={false} href={`/tools/stock-check?symbol=${s}`} className="card card-link flex h-full flex-wrap items-center justify-between gap-3 p-3.5 text-sm font-medium lg:flex-col lg:flex-nowrap lg:items-stretch">
+              <span className="flex min-w-[8.75rem] flex-1 items-center gap-3"><StockLogo symbol={s} size="sm" /><span className="line-clamp-2 min-w-0 flex-1 leading-snug">{e.name}</span></span>
+              {card && <span className="grid w-[10.75rem] shrink-0 grid-cols-4 gap-1 text-center lg:w-auto">{FOUR.map(([k, label], n) => (
+                <span key={k} className="flex flex-col items-center"><span aria-hidden className="flex h-8 w-3 items-end overflow-hidden rounded-sm bg-bg-2"><span className={`col-in block w-full rounded-sm ${card.pillars[k].score === best ? "bg-d1" : "bg-border-strong"}`} style={{ height: `${Math.max(4, card.pillars[k].score)}%`, ["--i" as string]: i + n }} /></span><span className="mt-1 text-mini font-normal leading-none t-muted">{label === "Momentum" ? "Pace" : label}<span className="sr-only"> {card.pillars[k].score}</span></span></span>
+              ))}</span>}
+            </Link></li>,
+          ];
+        })}
+      </ul>
+    </section>
   );
 }
 

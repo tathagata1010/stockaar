@@ -5,6 +5,7 @@ import { ScreenerControls } from "@/components/ScreenerControls";
 import { AskScan } from "@/components/scans/AskScan";
 import { Preparing } from "@/components/scans/Preparing";
 import { Refine } from "@/components/scans/Refine";
+import { Sieve } from "@/components/scans/Sieve";
 import { ScanTable, type ColumnId, type NumKey } from "@/components/scans/ScanTable";
 import { readRule } from "@/lib/formula";
 import { getInstFlows } from "@/lib/inst-flows";
@@ -63,9 +64,11 @@ async function Results({ params }: { params: ScreenParams }) {
   const used = [...fromRule, ...Object.keys(params).filter((k) => k === "stage" || k === "outlook" || (FILTER_BY_NAME.has(k) && isActive(FILTER_BY_NAME.get(k)!, params[k]))).flatMap((k) => COLUMN_FOR[k] ?? [])];
   const columns = [...new Set<ColumnId>(["sp", "st", "p", "d", ...used, ...USUAL])].slice(0, Math.max(USUAL.length, 4 + used.length));
   const sortBy: NumKey = used.includes("ey") ? "ey" : "st";
+  const matched = new Set(rows.map((r) => r.entry.symbol)), lit = [...universe].sort((a, b) => (b.fundamentals?.marketCap ?? 0) - (a.fundamentals?.marketCap ?? 0)).map((r) => (matched.has(r.entry.symbol) ? "1" : "0")).join("");
   return (
     <>
       {rule && !rule.ok && <p className="mb-3 text-sm text-warning">The rule in this link could not be read, so it was left out. {rule.error}</p>}
+      <Sieve lit={lit} />
       <h2 className="mb-3 text-sm t-mid">
         <span className="text-2xl font-semibold tabular-nums text-fg">{rows.length}</span> of {universe.length} stocks match
       </h2>

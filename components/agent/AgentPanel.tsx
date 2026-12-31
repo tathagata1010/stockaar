@@ -355,15 +355,13 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
             ) : (
               <>
                 <div className="mb-4 flex items-start gap-3 surface-raised p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-bg-2 text-brand shadow-inner">
-                    <span aria-hidden className="text-lg">✨</span>
-                  </span>
+                  <span aria-hidden className="grid h-9 w-9 shrink-0 grid-cols-2 place-items-center rounded-md bg-bg-2 p-2">{[0, 1, 2, 3].map((i) => <span key={i} className={`dot-in h-2 w-2 rounded-full ${i === 3 ? "bg-mark" : "bg-d1"}`} style={{ ["--i" as string]: i * 3 }} />)}</span>
                   <div className="min-w-0 flex-1">
                     <div className="t-h3">
                       {contextSymbol ? `Ask anything about ${contextSymbol}` : "Ask about any Indian stock"}
                     </div>
                     <div className="mt-1 t-body t-mid">
-                      I pull fresh news, filings, guidance, FII/DII flows, technicals &amp; peers before every answer — never training-data priors.
+                      It reads the latest news, filings, results calls and prices before it answers, and shows where each fact came from.
                     </div>
                   </div>
                 </div>
@@ -375,7 +373,7 @@ function AgentPanelLegacy({ contextSymbol, articleContext, seedPrompt, insight }
                       type="button"
                       onClick={() => send(s)}
                       style={{ animationDelay: `${i * 60}ms` }}
-                      className="chip chip--muted transition-colors duration-fast ease-out hover:border-brand/50 hover:bg-brand/10 hover:text-fg"
+                      className="slide-in min-h-11 rounded-lg border border-border bg-card px-3.5 py-2 text-left text-sm transition-colors hover:border-border-strong"
                     >
                       {s}
                     </button>

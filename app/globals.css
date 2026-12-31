@@ -569,7 +569,7 @@ a.surface:hover { border-color: rgb(var(--border-strong)); background: rgb(var(-
   display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.75rem; padding: 0.125rem 0.625rem;
   border: 1px solid transparent; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; color: rgb(var(--text-mid));
 }
-html[data-text] .seg.w-full { flex-wrap: wrap; }
+html[data-text] .seg { flex-wrap: wrap; max-width: 100%; }
 html[data-text] .seg.w-full > button { flex: 1 0 auto; }
 .seg > button:hover { color: rgb(var(--fg)); }
 .seg > button[aria-pressed="true"] { background: rgb(var(--card)); border-color: rgb(var(--border)); color: rgb(var(--fg)); }
