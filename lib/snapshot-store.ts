@@ -33,11 +33,14 @@ function remember<T>(key: string, value: T, memorySec: number): T {
 }
 
 /** Snapshots that are published and shipped. The name of each file is its key with ":" as "-". */
-export const PUBLISHED = ["technicals:v4", "universe:v6", "statements:v1", "index-days:v1", "stock-days:v1", "etf-days:v1", "futures-days:v1", "exchange-watch-days:v1", "payouts:v1", "funds:v1", "fund-prices:v1"] as const;
+export const PUBLISHED = ["technicals:v4", "universe:v6", "statements:v1", "index-days:v1", "stock-days:v1", "etf-days:v1", "futures-days:v1", "exchange-watch-days:v1", "payouts:v1", "funds:v1", "fund-prices:v1", "ipos:v1"] as const;
 export const publishedName = (key: string) => `${key.replace(/:/g, "-")}.json.gz`;
 /** Older than this, a published copy may mean the job has stopped, so Redis is asked as well. */
 const RECENT_MS = 4 * 3_600_000;
 type Copy<T> = { at: number; value: T };
+/** Kept up by both the site and GitHub, several times a day: the copy built last is the right one, wherever it is. */
+const NEWEST: ReadonlySet<string> = new Set(["ipos:v1"]);
+const builtAt = (value: unknown) => (value as { builtAt?: number }).builtAt ?? 0;
 
 /** Vercel names the repository it deployed from, so forks and local runs read nothing here. */
 function publishedUrl(key: string): string | null {
@@ -87,15 +90,17 @@ const loading = new Map<string, Promise<unknown>>();
 
 async function find<T>(key: string, memorySec: number): Promise<T | null> {
   const copy = await published<T>(key);
-  if (copy && Date.now() - copy.at < RECENT_MS) return remember(key, copy.value, memorySec);
+  if (copy && !NEWEST.has(key) && Date.now() - copy.at < RECENT_MS) return remember(key, copy.value, memorySec);
   const packed = await redis.get<string>(redisKey(key)).catch(() => null);
   if (typeof packed === "string") {
     try {
-      return remember(key, unpack<T>(packed), memorySec);
+      const own = unpack<T>(packed);
+      return remember(key, copy && NEWEST.has(key) && builtAt(copy.value) > builtAt(own) ? copy.value : own, memorySec);
     } catch {
       console.warn(`[snapshot] ${key} in Redis is unreadable, using the disk copy`);
     }
   }
+  if (copy && NEWEST.has(key)) return remember(key, copy.value, memorySec);
   try {
     const stored = JSON.parse(await fs.readFile(fileFor(key), "utf8")) as Stored<T>;
     if (stored.expiresAt > Date.now()) return remember(key, stored.value, Math.min(memorySec, (stored.expiresAt - Date.now()) / 1000));

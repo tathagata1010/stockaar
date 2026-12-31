@@ -467,7 +467,7 @@ function AskTab({
             <div className="mb-3">
               {contextSymbol
                 ? `Ask anything about ${contextSymbol}. I pull fresh news, filings, guidance, FII/DII flows, technicals, peers before every answer.`
-                : "Ask about any NSE/BSE stock. I pull fresh corporate signal, not training-data priors."}
+                : "Ask about any Indian stock. It reads the latest news and filings before it answers."}
             </div>
             <div className="flex flex-wrap gap-2">
               {starters.map((s) => (

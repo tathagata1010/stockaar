@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Gauge, Globe, Grid2x2, Landmark, LayoutGrid, Layers, List, PackageCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +23,11 @@ export type MarketTab = (typeof TABS)[number]["id"];
 
 /** The pages that read the whole market, one tap apart. */
 export function MarketTabs({ active }: { active: MarketTab }) {
+  const row = useRef<HTMLElement>(null);
+  // The page being read is brought into sight, however far along the row it is.
+  useEffect(() => { const el = row.current, on = el?.querySelector<HTMLElement>("[aria-current]"); if (el && on) { const a = on.getBoundingClientRect(), b = el.getBoundingClientRect(); el.scrollLeft += a.left - b.left - (b.width - a.width) / 2; } }, [active]);
   return (
-    <nav aria-label="Market pages" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+    <nav ref={row} aria-label="Market pages" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6">
       <ul className="flex w-max gap-1.5">
         {TABS.map(({ id, href, label, icon: Icon }) => (
           <li key={id}>

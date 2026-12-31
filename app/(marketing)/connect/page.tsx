@@ -1,8 +1,13 @@
 import { FileText, History, ListChecks, Search, type LucideIcon } from "lucide-react";
+import { AskDemo } from "@/components/AskDemo";
 import { CopyText } from "@/components/CopyText";
 import { Panel } from "@/components/ui/Panel";
 import { siteUrl, preview } from "@/lib/seo";
 import { APP_NAME } from "@/lib/constants";
+import { demoOf } from "@/lib/ask-demo";
+import { getScanData } from "@/lib/scan-data";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = preview({
   title: `Use ${APP_NAME} Inside Claude and ChatGPT (Free MCP Server)`,
@@ -23,7 +28,8 @@ const CAN: [string, string, LucideIcon, string][] = [
   ["Find stocks", "The full screener, by filter.", Search, "plum"],
 ];
 
-export default function ConnectPage() {
+export default async function ConnectPage() {
+  const data = await getScanData().catch(() => null), demo = data ? demoOf(data) : [];
   return (
     <main>
       <div className="page-head">
@@ -35,10 +41,12 @@ export default function ConnectPage() {
           <CopyText text={`${siteUrl()}/api/mcp`} />
           <p className="mt-3 text-sm leading-relaxed t-mid">Free, no account, and it can only read. Some assistants offer custom connectors on paid plans only.</p>
         </Panel>
-        <Panel title="Then ask" lead="For example">
-          <ul className="space-y-2.5">
-            {ASK.map((q) => <li key={q} className="w-fit rounded-lg bg-bg-2 px-3.5 py-2.5 text-sm">{q}</li>)}
-          </ul>
+        <Panel title="Then ask" lead={demo.length ? "For example, with today's figures. Your assistant puts the answer in its own words." : "For example"}>
+          {demo.length ? <AskDemo list={demo} /> : (
+            <ul className="space-y-2.5">
+              {ASK.map((q) => <li key={q} className="w-fit rounded-lg bg-bg-2 px-3.5 py-2.5 text-sm">{q}</li>)}
+            </ul>
+          )}
         </Panel>
       </div>
       <h2 className="mt-8 t-h2">What it can look up</h2>

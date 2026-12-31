@@ -19,8 +19,8 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | `/screener?rule=` | Write a rule by hand, or paste one from Screener.in | `lib/formula.ts` |
 | `/themes`, `/themes/[id]` | 33 themes and 7 business groups, from defence to Tata, against the Nifty | `lib/themes.ts`, `lib/theme-data.ts` |
 | `/map` | Every large company as a box, coloured by return or strength | `lib/treemap.ts` |
-| `/hot-stocks`, `/anomalies`, `/trending` | Movers, unusual activity, stocks people are discussing | `lib/market.ts`, `lib/reddit-buzz.ts` |
-| `/stocks` | A to Z list | `lib/nse-symbols.ts` |
+| `/hot-stocks`, `/anomalies`, `/trending` | Movers over a day, a month and a year; how restless today is against the past sixty sessions; stocks people are discussing | `lib/regroup.ts`, `lib/stir.ts`, `lib/market.ts`, `lib/reddit-buzz.ts` |
+| `/stocks` | All 750 by size, business and share price, then A to Z | `lib/regroup.ts`, `lib/nse-symbols.ts` |
 | `/compare/[pair]` | Two to eight companies side by side (`A-vs-B-vs-C`): price, growth, quality, safety and the business, with the strongest on each line marked and the differences in words | `lib/compare.ts`, `lib/compare-table.ts` |
 | `/investors`, `/investors/[slug]` | Search any shareholder named in the filings, and see everything they hold, what it is worth and what changed in a quarter. Also which promoters bought or sold their own shares on the exchange | `lib/owners.ts`, `lib/investors.ts`, `lib/stake-changes.ts` |
 
@@ -59,7 +59,8 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | `/concalls` | Every latest earnings call in three lines, with tone, result grade, targets raised or cut, and search across what was said | `lib/concalls.ts`, `lib/guidance/concall.ts` |
 | `/guidance` | Whose management is upbeat or careful, with exact quotes | `lib/outlook.ts`, `lib/guidance/transcripts.ts` |
 | `/materials` | Oil, the dollar, metals, cotton, palm oil and sugar in rupees, with the companies that pay for each and those that earn from it | `lib/materials.ts` |
-| `/calendar`, `/news` | Result dates and IPOs, headlines | `lib/news.ts` |
+| `/ipos` | The last hundred listings over and under the price people paid, on day one and now; what is open, waiting to list or just listed, with who asked for it and where the money goes; a draw that shows the odds; every listing of the past year with what stands out about it. From NSE, main board and small companies | `lib/ipos.ts`, `lib/ipo-view.ts`, `lib/ipo-data.ts` |
+| `/calendar`, `/news` | Result dates, headlines | `lib/news.ts` |
 
 ## One stock: `/stock/[symbol]`
 

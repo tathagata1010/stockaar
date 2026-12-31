@@ -35,7 +35,7 @@ await check("a page's own words go with its link", () => {
 });
 await check("every page in the sitemap has words of its own", () => {
   const listed = [...readFileSync("app/sitemap.ts", "utf8").matchAll(/path: "(\/[^"]*)"/g)].map((m) => m[1]);
-  const worked = new Set(["/", "/week", "/mood", "/concalls", "/results", "/funds"]);
+  const worked = new Set(["/", "/week", "/mood", "/concalls", "/results", "/funds", "/ipos"]);
   for (const p of listed) assert.ok(worked.has(p) || p in LINES || p in MARKET_PAGES || CALCS.some((c) => c.href === p), `${p} has no line in lib/card-lines.ts`);
   for (const p of [...Object.keys(LINES), ...Object.keys(MARKET_PAGES)]) assert.ok(existsSync(`app/(app)${p}/page.tsx`) || existsSync(`app/(marketing)${p}/page.tsx`), `${p} is not a page`);
   for (const [p, [a, b]] of Object.entries(LINES)) { assert.ok(a.length < 62 && b.length < 72, `${p} is too long`); assert.ok(!/\b(buy now|best stock|multibagger|guarantee|no\. 1|real-time)\b/i.test(a + b), p); }

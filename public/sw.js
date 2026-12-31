@@ -16,7 +16,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.mode !== "navigate") return;
   e.respondWith((async () => {
-    try { return (await e.preloadResponse) || (await fetch(e.request)); }
+    try { return (await e.preloadResponse) || (await fetch(e.request)); } catch { /* One request can be lost on a weak signal, so ask once more. */ }
+    try { return await fetch(e.request); }
     catch { return (await caches.match(PAGE)) || Response.error(); }
   })());
 });

@@ -8,7 +8,7 @@ import type { Announcement, AnnouncementKind } from "@/lib/announcements";
 import { cn } from "@/lib/utils";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-const PAGE = 15;
+const PAGE = 8;
 
 /** Filterable on its own page; `compact` drops the company column for use on a stock page. */
 export function AnnouncementList({ items, kinds, covered, compact = false }: { items: Announcement[]; kinds: { id: AnnouncementKind; label: string }[]; covered: string[]; compact?: boolean }) {

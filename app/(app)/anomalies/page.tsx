@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { StockLogo } from "@/components/StockLogo";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
+import { StirChart } from "@/components/market/StirChart";
+import { getStockDays, oncePer } from "@/lib/market-days";
+import { readStir, sameSession, stirOf, withToday } from "@/lib/stir";
 import { getRecentBlockDeals } from "@/lib/inst-flows";
 import type { Deal } from "@/lib/inst-flows";
 import { Preparing } from "@/components/scans/Preparing";
@@ -12,7 +15,7 @@ import { InPageSearch } from "@/components/InPageSearch";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { LazyMount } from "@/components/LazyMount";
 import { formatCompactINR } from "@/lib/utils";
-import { Zap, ArrowUp, ArrowDown, TrendingUp, TrendingDown, Calendar, Layers } from "lucide-react";
+import { ArrowUp, ArrowDown, TrendingUp, TrendingDown, Calendar, Layers } from "lucide-react";
 import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +27,8 @@ export const metadata = preview({
   alternates: { canonical: "/anomalies" },
   keywords: ["volume spike stocks", "52 week high NSE", "stock anomalies India", "unusual stock activity"],
 });
+
+const recentStir = oncePer(stirOf);
 
 type AnomalyKind = "gap-up" | "gap-down" | "new-high" | "new-low" | "earnings-soon";
 type AnomalyRow = UniverseRow & { kinds: AnomalyKind[] };
@@ -87,14 +92,19 @@ function AnomaliesShell() {
 }
 
 async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Promise<{ q?: string }> }) {
-  const [universe, blockDeals, sp] = await Promise.all([
+  const [universe, days, blockDeals, sp] = await Promise.all([
     getUniverse(),
+    getStockDays().catch(() => null),
     getRecentBlockDeals(50).catch(() => []),
     searchParamsPromise,
   ]);
   const query = (sp.q ?? "").trim();
   const anomalies = detect(universe);
   if (!universe.length) return <Preparing what="activity" />;
+
+  // Counted by the rule of the lists below, so the two always agree.
+  const sharp = (up: boolean) => universe.filter((r) => r.quote && (up ? r.quote.changePct > 3 : r.quote.changePct < -3)).length;
+  const stir = days && days.days.length > 21 ? readStir(withToday(recentStir(days), { up: sharp(true), down: sharp(false) }, sameSession(days, universe.flatMap((r) => (r.quote ? [{ s: r.entry.symbol, last: r.quote.lastPrice, before: r.quote.lastPrice - r.quote.change }] : []))))) : null;
 
   const filteredAnomalies = anomalies.filter((r) => matchAnomaly(r, query));
   const filteredDeals = blockDeals.filter((d) => matchDeal(d, query));
@@ -121,6 +131,7 @@ async function AnomaliesInner({ searchParamsPromise }: { searchParamsPromise: Pr
         <p className="mt-1 text-sm t-mid">Sharp moves, one-year highs and lows, results due soon and large block deals.</p>
       </div>
       <div className="w-full sm:w-72"><InPageSearch placeholder="Filter by name, sector or client" /></div>
+      {!query && stir && <section className="card w-full p-4 sm:p-5"><h2 className="mb-4 max-w-2xl font-medium leading-snug">{stir.says}</h2><StirChart stir={stir} /></section>}
     </div>
   );
 
