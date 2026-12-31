@@ -91,7 +91,7 @@ Stop any phrase that uses up a week's cap without anyone opening a second page.
 
 ### What runs on its own
 
-A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public repository) writes posts from the site's own data and posts them. Times are India time and mean "from": GitHub starts scheduled runs late, often by an hour or two and now and then by six, and drops many. So the workflow wakes every half hour, asks `scripts/marketing/due.mjs` what is due and not done yet, and sends that once.
+A GitHub Actions workflow (`.github/workflows/marketing.yml`, free for a public repository) writes posts from the site's own data and posts them. Times are India time and mean "from". The site starts it at the posting times: Vercel calls `/api/cron/start-posts` every quarter of an hour, and at the times in `lib/marketing/bell.ts` (7:45, 10:00, 13:00, 16:30, 17:00 and 19:30, each with a second look later) that asks GitHub to run the workflow with the slot `due`. GitHub's own timer stays as a spare: it starts runs late, often by an hour or two and now and then by six, and drops many. Either way the workflow asks `scripts/marketing/due.mjs` what is due and not done yet, and sends that once. No computer of yours has to be on.
 
 | When | What | Links to |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ Without Buffer, each network's own API still works: X with its four keys and `X_
 
 ### Step 2: put the keys in GitHub
 
-Repository Settings, Secrets and variables, Actions. Secrets stay hidden; variables are shown in logs, so only names and switches go there. Nothing new is needed in Vercel.
+Repository Settings, Secrets and variables, Actions. Secrets stay hidden; variables are shown in logs, so only names and switches go there. Vercel needs one, `MARKETING_START_KEY`, from the step below.
 
 The quick way for the secrets, once they are in `.env.local` (run it yourself; it shows no values, and installs GitHub's command-line tool if needed):
 
@@ -220,6 +220,14 @@ powershell -ExecutionPolicy Bypass -File scripts\marketing\add-github-secrets.ps
 | `MARKETING_POST` | Variable | `on`, after step 3 |
 
 A channel without its keys is skipped and named in the run's summary. The same names in `.env.local` let you test from your computer. A token that has expired shows up as a failed channel in the summary, and GitHub emails you.
+
+### The key that lets the site start the posts
+
+1. Signed in to GitHub as the repository's owner, open [a new fine-grained key, filled in](https://github.com/settings/personal-access-tokens/new?name=Bazaardots+posts&description=Lets+the+website+start+the+Marketing+workflow&expires_in=365&actions=write).
+2. Under "Repository access" choose "Only select repositories" and pick this one. Under permissions only Actions (read and write) is needed; Metadata comes with it.
+3. Generate it, and save it in Vercel: Project, Settings, Environment Variables, name `MARKETING_START_KEY`, Production only, marked Sensitive. It works from the next deployment on.
+
+It can start and stop this repository's workflows and read their logs, but not change code or read secrets. It lasts a year; GitHub emails you before it ends. Without it the posts still go out, but late. Whether it works: Vercel, Project, Settings, Cron Jobs, `start-posts`, View Logs.
 
 ### Profile pictures and banners
 
