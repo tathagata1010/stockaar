@@ -6,16 +6,17 @@ name: Marketing
 # Times are UTC; India is 5 h 30 min ahead. GitHub can start scheduled runs late.
 on:
   schedule:
-    # Every half hour. GitHub starts scheduled runs hours late and drops many of them, so no
-    # post hangs on one timer: each wake-up asks scripts/marketing/due.mjs what is due and not
-    # done yet, and usually stops there within seconds. The posting hours are in that file.
+    # The site starts this at the posting times (app/api/cron/start-posts, slot "due"). This timer
+    # is the spare one: GitHub starts scheduled runs hours late and drops many of them. Either way
+    # the run asks scripts/marketing/due.mjs what is due and not done yet, and usually stops there
+    # within seconds. The posting hours are in that file.
     - cron: "11,41 * * * *"
   workflow_dispatch:
     inputs:
       slot:
-        description: Which posts
+        description: "Which posts. due: whatever is due now and not sent yet, as the site asks for it"
         type: choice
-        options: [morning, midday, evening, short, talk, weekly, whats-new, monthly]
+        options: [due, morning, midday, evening, short, talk, weekly, whats-new, monthly]
         default: morning
       topic:
         description: "Short, talk: an NSE symbol in today's news, MARKET, GOLD, SILVER, OIL, DOLLAR or YEAR2026. Midday: a feature's id, such as hindi-search (empty: picked)"
@@ -95,10 +96,13 @@ jobs:
           POSTING: ${{ vars.MARKETING_POST }}
         run: |
           mode=dry
-          if [ -n "$SCHEDULE" ] && [ "$POSTING" = "on" ]; then mode=post; fi
-          if [ -z "$SCHEDULE" ] && [ "$MANUAL_POST" = "true" ]; then mode=post; fi
+          # On its own: started by a timer, GitHub's or the site's. Only then is what is done written down.
+          auto=false
+          if [ -n "$SCHEDULE" ] || [ "$MANUAL_SLOT" = "due" ]; then auto=true; fi
+          if [ -n "$SCHEDULE" ] || [ "$MANUAL_POST" = "true" ]; then mode=post; fi
+          if [ "$auto" = true ] && [ "$POSTING" != "on" ]; then mode=dry; fi
           before="$(cat marketing-out/slots.json 2>/dev/null || true)"
-          if [ -n "$SCHEDULE" ]; then slots="$(node scripts/marketing/due.mjs --mode "$mode")"; else slots="$MANUAL_SLOT"; fi
+          if [ "$auto" = true ]; then slots="$(node scripts/marketing/due.mjs --mode "$mode")"; else slots="$MANUAL_SLOT"; fi
           after="$(cat marketing-out/slots.json 2>/dev/null || true)"
           flags=""
           if [ "$mode" = "post" ]; then flags="--post"; fi
@@ -108,7 +112,7 @@ jobs:
           if [ -n "$topic" ]; then flags="$flags --fresh --topic $topic"; fi
           save=false
           if [ -n "$slots" ] || [ "$before" != "$after" ]; then save=true; fi
-          { echo "slots=$slots"; echo "flags=$flags"; echo "mode=$mode"; echo "save=$save"; } >> "$GITHUB_OUTPUT"
+          { echo "slots=$slots"; echo "flags=$flags"; echo "mode=$mode"; echo "auto=$auto"; echo "save=$save"; } >> "$GITHUB_OUTPUT"
           echo "Due: ${slots:-nothing}. Mode: $mode."
 
       - uses: actions/setup-node@v4
@@ -211,7 +215,7 @@ jobs:
       - name: Write and post
         if: steps.pick.outputs.slots != ''
         env:
-          SCHEDULE: ${{ github.event.schedule }}
+          AUTO: ${{ steps.pick.outputs.auto }}
           SLOTS: ${{ steps.pick.outputs.slots }}
           FLAGS: ${{ steps.pick.outputs.flags }}
           MODE: ${{ steps.pick.outputs.mode }}
@@ -225,7 +229,7 @@ jobs:
               *" $slot "*) code=3 ;;
               *) node node_modules/tsx/dist/cli.mjs scripts/marketing/run.mts --slot "$slot" $FLAGS $keep || code=$? ;;
             esac
-            if [ -n "$SCHEDULE" ]; then node scripts/marketing/due.mjs --mode "$MODE" --record "$slot" --code "$code"; fi
+            if [ "$AUTO" = true ]; then node scripts/marketing/due.mjs --mode "$MODE" --record "$slot" --code "$code"; fi
             # 3 means the data was not there yet: the next wake-up tries again.
             if [ "$code" != 0 ] && [ "$code" != 3 ]; then failed=1; fi
             keep="--keep-run"
