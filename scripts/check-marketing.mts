@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { decideSlot } from "../lib/marketing/calendar";
+import { BELLS, bellAt, ring } from "../lib/marketing/bell";
 import { dueSlots, record } from "./marketing/due.mjs";
 import { tradedDays, withMoves, wordsFor } from "../lib/marketing/gather";
 import { isCurrent } from "../lib/marketing/store";
@@ -89,6 +90,43 @@ assert.deepEqual(dueSlots(ist("2026-12-26T12:11"), unsent, "post"), ["midday", "
 assert.deepEqual(dueSlots(ist("2026-12-27T19:31"), record(ist("2026-12-27T12:00"), unsent, "post", "midday", 0), "post"), ["talk", "whats-new"], "people talk about gold on a Sunday too");
 assert.deepEqual(dueSlots(ist("2026-12-27T12:11"), unsent, "post"), ["midday", "whats-new"], "Sunday");
 assert.deepEqual(dueSlots(ist("2027-01-01T12:11"), unsent, "post"), ["morning", "midday", "monthly"], "the 1st");
+// The site's bell: on the minute, at the times we want, and Vercel calls at every one of them.
+{
+  const day = (date: string, code: (slot: string, time: string) => number = () => 0) => {
+    let state: ReturnType<typeof record> = unsent;
+    const out: string[] = [];
+    for (let now = ist(`${date}T07:30`); now <= ist(`${date}T21:15`); now += 900_000) {
+      const bell = bellAt(now + 40_000);
+      if (bell) for (const slot of dueSlots(now, state, "post")) { const c = code(slot, bell); state = record(now, state, "post", slot, c); if (!c) out.push(`${slot} ${bell}`); }
+    }
+    return out;
+  };
+  assert.deepEqual(day("2026-12-30"), ["morning 07:45", "midday 13:00", "short 16:30", "evening 17:00", "talk 19:30"]);
+  assert.deepEqual(day("2027-01-02"), ["weekly 10:00", "midday 13:00", "talk 19:30"], "Saturday");
+  assert.deepEqual(day("2027-01-03"), ["whats-new 10:45", "midday 13:00", "talk 19:30"], "Sunday");
+  assert.deepEqual(day("2027-01-01"), ["morning 07:45", "monthly 10:00", "midday 13:00", "short 16:30", "evening 17:00", "talk 19:30"], "the 1st");
+  assert.deepEqual(day("2026-12-30", (slot, time) => (slot === "short" && time < "17:30" ? 3 : 0)), ["morning 07:45", "midday 13:00", "evening 17:00", "short 18:00", "talk 19:30"], "closing prices came late");
+  assert.equal(bellAt(ist("2026-12-30T07:59")), "07:45", "a late call still counts");
+  assert.equal(bellAt(ist("2026-12-30T08:00")), null);
+  const { crons } = JSON.parse(fs.readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
+  const [minutes, hours, ...days] = crons.find((c) => c.path === "/api/cron/start-posts")!.schedule.split(" ");
+  const [from, to] = hours.split("-").map(Number);
+  assert.deepEqual(days, ["*", "*", "*"]);
+  for (const b of BELLS) { const t = new Date(ist(`2026-12-30T${b}`)); assert(minutes.split(",").includes(String(t.getUTCMinutes())) && t.getUTCHours() >= from && t.getUTCHours() <= to, `nobody calls at ${b}`); }
+  // What GitHub is asked, and what happens when it refuses or is away.
+  const real = globalThis.fetch;
+  const asked: { url: string; init: RequestInit }[] = [];
+  const answers = (...list: (number | Error)[]) => { asked.length = 0; globalThis.fetch = (async (url: string, init: RequestInit) => { asked.push({ url, init }); const a = list[asked.length - 1]; if (typeof a !== "number") throw a; return new Response(null, { status: a }); }) as typeof fetch; };
+  answers(204);
+  assert.deepEqual(await ring("me/site", "k", 0), { ok: true });
+  assert.equal(asked[0].url, "https://api.github.com/repos/me/site/actions/workflows/marketing.yml/dispatches");
+  assert.deepEqual(JSON.parse(asked[0].init.body as string), { ref: "main", inputs: { slot: "due", post: "true" } });
+  answers(502, new TypeError("away"), 204);
+  assert.deepEqual([await ring("me/site", "k", 0), asked.length], [{ ok: true }, 3]);
+  answers(401);
+  assert.deepEqual([await ring("me/site", "secret-key", 0), asked.length], [{ ok: false, why: "GitHub answered 401" }, 1], "a refused key is not tried again, and never shown");
+  globalThis.fetch = real;
+}
 // GitHub's real start times for this repository on 23 December 2026, when a 07:47 timer fired at 14:21.
 let st: ReturnType<typeof record> = unsent;
 const sent: string[] = [];

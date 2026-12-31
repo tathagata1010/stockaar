@@ -12,7 +12,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
    - To run a job at once, or see how the last run went: Vercel, Project, Settings, Cron Jobs.
    - `npm test` checks that every job route is scheduled.
 
-   This is the small-launch schedule, about 1,750 runs a month. The file writes it in UTC; the times below are IST. Run the market-hours jobs more often only when traffic needs it.
+   This is the small-launch schedule, about 3,400 runs a month. The file writes it in UTC; the times below are IST. Run the market-hours jobs more often only when traffic needs it.
 
    | Job | When (IST) | Without it |
    | --- | --- | --- |
@@ -26,6 +26,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
    | `/api/cron/inst-flows` | Weekdays 19:37 | Foreign and domestic fund buying is not updated |
    | `/api/cron/reddit-buzz` | Daily 12:43 | "Talked about" goes stale |
    | `/api/cron/tell-search` | Daily 21:50 | Bing, and the assistants that read its index, hear of changed pages later. Google is not part of this; it reads the sitemap |
+   | `/api/cron/start-posts` | Every 15 minutes, 7:30 to 21:15; does something at twelve of them | Social media posts wait for GitHub's own timer, which is hours late. Needs `MARKETING_START_KEY`, see [MARKETING.md](MARKETING.md) |
    | `/api/cron/warm-statements` | Sundays 3:11 | Statements, health scores and the growth a price assumes get old |
 
 5. **AI models:** providers retire models without warning, and a model can answer yet be useless (cut off by its own thinking, or too slow for a page). Run `npm run check:ai` monthly: it asks every model for a real summary with its real settings. "busy" means the free tier's per-minute limit, not a fault. Groq's free tier allows each model 8,000 tokens a minute (about four summaries), so the AI cache in Redis matters: without it every page view calls a model.
