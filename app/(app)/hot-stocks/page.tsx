@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { getUniverse, type UniverseRow } from "@/lib/universe";
+import { Regroup } from "@/components/anim/Regroup";
+import { moversOf } from "@/lib/regroup";
+import { getScanData } from "@/lib/scan-data";
 import { Preparing } from "@/components/scans/Preparing";
 import { StockGrid } from "@/components/StockGrid";
 import { slimRow } from "@/lib/slim-row";
@@ -8,7 +11,7 @@ import { InPageSearch } from "@/components/InPageSearch";
 import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { LazyMount } from "@/components/LazyMount";
 import { EmptySearchResult } from "@/components/empty/EmptySearchResult";
-import { Flame, TrendingUp, TrendingDown, Target, Trophy, Award } from "lucide-react";
+import { TrendingUp, TrendingDown, Target, Trophy } from "lucide-react";
 import { preview } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +43,7 @@ function matchRow(r: UniverseRow, q: string): boolean {
 }
 
 async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<{ q?: string }> }) {
-  const [universe, sp] = await Promise.all([getUniverse(), searchParamsPromise]);
+  const [universe, data, sp] = await Promise.all([getUniverse(), getScanData().catch(() => null), searchParamsPromise]);
   const query = (sp.q ?? "").trim();
   if (!universe.length) return <Preparing what="movers" />;
   const pool = query ? universe.filter((r) => matchRow(r, query)) : universe;
@@ -85,6 +88,7 @@ async function HotInner({ searchParamsPromise }: { searchParamsPromise: Promise<
         <p className="mt-1 text-sm t-mid">The biggest moves today, and stocks near the top or bottom of their one-year range.</p>
       </div>
       <div className="w-full sm:w-72"><InPageSearch placeholder="Filter by name or sector" /></div>
+      {!query && data && <section className="card w-full p-4 sm:p-5"><Regroup data={moversOf(Object.values(data.results.rows))} label="Over" hash="#price" /></section>}
     </div>
   );
 

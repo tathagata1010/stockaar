@@ -4,7 +4,6 @@ import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { Panel } from "@/components/ui/Panel";
 import { WorldClock } from "@/components/world/WorldClock";
-import { formatPct } from "@/lib/utils";
 import { getWorld } from "@/lib/world";
 import { preview } from "@/lib/seo";
 
@@ -29,7 +28,7 @@ export default async function WorldPage() {
       <MarketTabs active="world" />
       {!world ? <Preparing what="world prices" /> : (
         <>
-          <p className="mb-5 max-w-3xl text-lg leading-relaxed">{rose} of {rows.length} markets rose in their last session. {open ? `${open} ${open === 1 ? "is" : "are"} open now.` : "None is open right now."}</p>
+          <p className="mb-5 max-w-3xl text-lg leading-relaxed">{rose} of {rows.length} markets rose in their last session. {open ? `${rows.filter((r) => r.open).slice(0, 3).map((r) => r.place).join(", ").replace(/, ([^,]*)$/, " and $1")}${open > 3 ? ` and ${open - 3} more` : ""} ${open === 1 ? "is" : "are"} open now.` : "None is open right now."}</p>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <Panel title="The day going round the world" lead="Trading hours on India's clock, and the change in each market's last session" note="Usual hours, without lunch breaks. Prices are from Yahoo Finance, about 15 minutes late.">
               <WorldClock rows={rows} />

@@ -28,6 +28,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/stocks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/watch", changeFrequency: "daily", priority: 0.9 },
   { path: "/flows", changeFrequency: "daily", priority: 0.9 },
+  { path: "/ipos", changeFrequency: "daily", priority: 0.9 },
   { path: "/futures", changeFrequency: "daily", priority: 0.9 },
   { path: "/warnings", changeFrequency: "daily", priority: 0.9 },
   { path: "/world", changeFrequency: "hourly", priority: 0.8 },

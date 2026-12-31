@@ -119,7 +119,7 @@ only(/SERVICE_ROLE_KEY/, [
   "app/api/razorpay/webhook/route.ts",
   "app/api/account/delete/route.ts", // Supabase lets nobody else remove an account; only ever the caller's own
   "app/api/newsletter/subscribe/route.ts", "app/api/newsletter/unsubscribe/route.ts", // people without an account; the table is closed to all but this key
-  "app/api/guidance/nudge/route.ts", "lib/guidance/index.ts", "lib/ipo-calendar.ts", // company data, nothing personal
+  "app/api/guidance/nudge/route.ts", "lib/guidance/index.ts", // company data, nothing personal
 ], "the key that skips every row rule is used in these files only. Think twice before adding one");
 only(/getServiceClient/, [
   "lib/supabase/service.ts",

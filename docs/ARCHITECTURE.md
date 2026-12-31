@@ -203,7 +203,7 @@ flowchart LR
 | `alerts` | user_id | price targets + condition (`above` / `below`) | self CRUD; status: `active` / `triggered` / `cancelled` |
 | `alert_history` | user_id (via alert) | audit trail when alert fires | self read |
 | `newsletter_subscribers` | email | public signup w/ unsubscribe token | service role only |
-| `ipo_snapshot` | — | single-row JSONB snapshot of upcoming IPOs | service-role only |
+| `ipo_snapshot` | — | no longer used; new listings are a snapshot now (`lib/ipo-data.ts`) | service-role only |
 
 All migrations live in `supabase/migrations/`. RLS decides who reaches which row; service role is kept to cron, webhooks, admin and the few files listed in `scripts/check-security.mts`.
 
@@ -340,7 +340,7 @@ API Routes <> Razorpay: subscribe / webhook
 1. **Sentry + Vercel Analytics wiring.** No prod error visibility today; one wrong Yahoo response shape can blank a section silently.
 2. **OpenGraph image generator** (`@vercel/og`) per `/stock/[symbol]` so shared links show price + sparkline. Free organic distribution.
 3. **`generateStaticParams` extension** beyond the top 100 — pre-render the full 200 NSE symbols (build adds ~30s, pays back at runtime).
-4. **Stale-while-revalidate on more libs** — `news.ts`, `reddit-buzz.ts`, `ipo-calendar.ts` currently invalidate hard on TTL expiry. Returning stale-on-miss while triggering a background refresh would eliminate user-visible spinners.
+4. **Stale-while-revalidate on more libs** — `news.ts`, `reddit-buzz.ts` currently invalidate hard on TTL expiry. Returning stale-on-miss while triggering a background refresh would eliminate user-visible spinners.
 5. **Index `(user_id, symbol, exchange)`** on `watchlist_items` — currently only the unique constraint exists, the API does a count + lookup; a composite index makes both O(log n).
 
 ### Tier 2 — 1–3 months (unlocks product)

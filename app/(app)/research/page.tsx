@@ -9,10 +9,9 @@ export default async function ResearchPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="t-hero">Research Agent</h1>
+        <h1 className="t-hero">Research assistant</h1>
         <p className="mt-1 text-sm t-mid">
-          Ask about any Indian stock. Pulls fresh news, filings, guidance, FII/DII flows,
-          fundamentals, and peer comps — with citations.
+          Ask in your own words, and check any answer at its source.
         </p>
       </div>
       <AgentPanel />

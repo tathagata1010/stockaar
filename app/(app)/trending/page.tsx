@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Flame, MessageSquare, ArrowUp, ExternalLink, TrendingUp, Clock, Newspaper } from "lucide-react";
+import { Clock } from "lucide-react";
 import { getRedditBuzz, type BuzzItem } from "@/lib/reddit-buzz";
 import { smartReaderHref } from "@/lib/news/href";
 import { StockLogo } from "@/components/StockLogo";
+import { TalkRings } from "@/components/TalkRings";
 import { Skeleton } from "@/components/Skeleton";
 import { AppShell } from "@/components/shell/AppShell";
 import { InPageSearch } from "@/components/InPageSearch";
@@ -78,8 +79,17 @@ async function BuzzGrid({ searchParamsPromise }: { searchParamsPromise: Promise<
     );
   }
 
+  const lead = items[0], said = lead.mentions + lead.newsCount, top = items.slice(0, 6);
   return (
     <>
+      {/* A ring of one or two dots says nothing, so a quiet day has no picture. */}
+      {!query && top.length > 2 && said > 3 && (
+        <section className="card p-4 sm:p-5">
+          <h2 className="font-medium leading-snug">{items[1] && items[1].mentions + items[1].newsCount === said ? `${lead.entry.name} and ${items[1].entry.name} came up most: ${said} times each` : `${lead.entry.name} came up most: ${said} times`} in {sampleSize + newsSample} {sampleSize && newsSample ? "posts and headlines" : sampleSize ? "posts" : "headlines"}.</h2>
+          <p className="mb-3 mt-0.5 text-sm t-mid">Each dot is one {sampleSize && newsSample ? "post or headline" : sampleSize ? "post" : "headline"} that names the company. Tap a company to read them.</p>
+          <TalkRings list={top.map((t) => ({ s: t.entry.symbol, n: t.entry.name, posts: t.mentions, headlines: t.newsCount }))} />
+        </section>
+      )}
       <div className="max-w-xl">
         <InPageSearch placeholder="Filter by name or sector" />
       </div>
@@ -128,7 +138,7 @@ function BuzzRow({ item, rank, most }: { item: BuzzItem; rank: number; most: num
   const link = "block truncate py-0.5 text-sm t-mid hover:text-fg hover:underline";
 
   return (
-    <li className="card min-w-0 p-4 sm:p-5">
+    <li id={`talk-${entry.symbol}`} className="card min-w-0 scroll-mt-20 p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <span className="w-5 text-center text-sm font-semibold tabular-nums t-muted">{rank}</span>
         <StockLogo symbol={entry.symbol} sector={entry.sector} size="sm" />

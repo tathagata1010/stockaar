@@ -26,7 +26,8 @@ function AgentFabButton() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const contextSymbol = symbolFromPath(pathname);
-  const hidden = pathname.startsWith("/read");
+  // The research page is this very panel, so a second button would only lie on top of the first.
+  const hidden = pathname.startsWith("/read") || pathname === "/research";
 
   useEffect(() => {
     if (hidden) return;

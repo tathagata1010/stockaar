@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ sector: s
   const sector = decodeURIComponent((await params).sector) as Sector, n = NSE_SYMBOLS.filter((s) => s.sector === sector).length;
   if (!ALL_SECTORS.includes(sector)) return { title: "Sector not found", robots: { index: false } };
   return preview({
-    title: `${sector === "Other" ? "Other" : sector} Stocks on NSE: All ${n} Compared`,
+    title: `${asKind(sector)} Stocks on NSE: All ${n} Compared`,
     description: `Every ${sector} company we follow on NSE, with price, returns, P/E, growth and strength side by side, and how the sector did in the latest session. Free, no login.`,
     alternates: { canonical: `/sectors/${encodeURIComponent(sector)}` },
   });
@@ -46,7 +46,7 @@ export default async function SectorDetailPage(
           <div>
             <Link href="/sectors" className="text-sm t-muted hover:text-fg hover:underline">All sectors</Link>
             <h1 className="mt-1 t-hero">
-              {decoded} stocks
+              {asKind(decoded)} stocks
             </h1>
             <Suspense fallback={<div className="mt-3 h-4 w-64 shimmer rounded" />}>
               <HeroSubtitle sector={decoded} />
@@ -59,7 +59,7 @@ export default async function SectorDetailPage(
       </section>
 
       <section>
-        <h2 className="sr-only">All {decoded} stocks</h2>
+        <h2 className="sr-only">All {asKind(decoded)} stocks</h2>
         <Suspense fallback={<SectionSkeleton h={400} />}>
           <SectorTable sector={decoded} />
         </Suspense>
@@ -69,6 +69,9 @@ export default async function SectorDetailPage(
     </main>
   );
 }
+
+/** "Bank stocks", not "Banks stocks". */
+const asKind = (sector: string) => sector.replace(/^(Bank|Metal|Textile|Chemical)s$/, "$1");
 
 async function HeroSubtitle({ sector }: { sector: Sector }) {
   const data = await getSector(sector);

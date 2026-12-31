@@ -1,5 +1,5 @@
 import {
-  GalleryVerticalEnd, Calculator, Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
+  Ticket, GalleryVerticalEnd, Calculator, Compass, Waypoints, Activity, ArrowLeftRight, BadgeIndianRupee, CandlestickChart, Globe, Puzzle, ShieldAlert, ShoppingBasket, BellRing, BookOpen, Bot, Building2, CalendarDays, CalendarRange, ChartNoAxesColumn, CircleGauge, CirclePlay, ClipboardCheck, Flame, FlaskConical, Fuel, Gauge,
   GitCompareArrows, Grid2x2, HeartPulse, ImageDown, History, Landmark, Layers, LayoutGrid, List, Megaphone, MessagesSquare, PackageCheck, PenLine, PiggyBank, Banknote, Scale, Sprout, Quote, Receipt, Rocket, ScanSearch, Siren, SlidersHorizontal, Sun, Target, Users, Newspaper, ListFilter, type LucideIcon,
 } from "lucide-react";
 
@@ -32,7 +32,7 @@ export const MENU: NavGroup[] = [
     { href: "/futures", label: "Futures and options", desc: "New buyers, new sellers, in plain words", icon: CandlestickChart },
     { href: "/world", label: "World markets", desc: "Who is open, up and down, round the clock", icon: Globe },
     { href: "/valuation", label: "Is it expensive?", desc: "Each index against its own past", icon: BadgeIndianRupee },
-    { href: "/calendar", label: "Coming up", desc: "Result dates and IPOs", icon: CalendarDays },
+    { href: "/ipos", label: "IPO corner", desc: "Open now, and how the last 100 did", icon: Ticket },
   ] },
   { id: "sectors", name: "Sectors", title: "See which parts are moving", tint: "--t-clay", icon: LayoutGrid, items: [
     { href: "/map", label: "Market map", desc: "Every stock's move at once", icon: LayoutGrid },
@@ -57,6 +57,7 @@ export const MENU: NavGroup[] = [
   { id: "read", name: "Read", title: "Read up on a company", tint: "--t-sea", icon: BookOpen, items: [
     { href: "/watch", label: "Company stories", desc: "Twelve a day, under a minute each", icon: CirclePlay },
     { href: "/results", label: "Quarterly results", desc: "Who grew and who shrank", icon: ChartNoAxesColumn },
+    { href: "/calendar", label: "Coming up", desc: "Which company reports on which day", icon: CalendarDays },
     { href: "/concalls", label: "Earnings calls", desc: "Every latest call in three lines", icon: MessagesSquare },
     { href: "/guidance", label: "Management guidance", desc: "Whose management sounds upbeat", icon: Quote },
     { href: "/announcements", label: "Announcements", desc: "Company filings that matter", icon: Megaphone },
@@ -101,7 +102,7 @@ export const MENU: NavGroup[] = [
 
 const ALL = [...PRIMARY, ...MENU.flatMap((g) => g.items)];
 /** Pages that sit under another one's tab in the top bar. */
-const UNDER: Record<string, string> = Object.fromEntries(["/market", "/week", "/mood", "/flows", "/futures", "/world", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/dashboard"]));
+const UNDER: Record<string, string> = Object.fromEntries(["/market", "/week", "/mood", "/flows", "/futures", "/ipos", "/world", "/rotation", "/valuation", "/volume", "/map", "/indices", "/sectors", "/etfs"].map((h) => [h, "/dashboard"]));
 
 /** The most specific match wins, so /scans/match does not also light up /scans. */
 export function activeHref(pathname: string): string | null {

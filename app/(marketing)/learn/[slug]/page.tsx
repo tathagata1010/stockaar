@@ -1,7 +1,9 @@
 import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GuidePicture } from "@/components/GuidePicture";
 import { getAllArticles, getArticle } from "@/lib/learn";
+import { getIndexFile } from "@/lib/market-days";
 import { Disclaimer } from "@/components/Disclaimer";
 import { SendRow } from "@/components/share/SendRow";
 import { jsonLdText, preview, siteUrl } from "@/lib/seo";
@@ -40,6 +42,7 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
   const params = await props.params;
   const article = await getArticle(params.slug);
   if (!article) notFound();
+  const pe = (await getIndexFile().catch(() => null))?.rows["nifty-50"]?.now.pe ?? null;
 
   const pretty = (s: string) => {
     if (!s) return "";
@@ -86,6 +89,8 @@ export default async function LearnArticlePage(props: { params: Promise<{ slug: 
         <h1 className="mt-3 t-display">{article.title}</h1>
         <p className="mt-3 text-lg leading-relaxed t-mid">{article.description}</p>
       </header>
+
+      <GuidePicture alone slug={article.slug} pe={pe} />
 
       <article
         className="learn-prose mt-8"

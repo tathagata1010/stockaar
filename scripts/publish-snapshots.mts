@@ -23,6 +23,7 @@ const { warmFutures, getFutures, getWatch } = await import("../lib/futures-days"
 const { FUNDS_KEY, getFundFile } = await import("../lib/funds/data");
 const { FUND_PRICES_KEY, getFundPrices } = await import("../lib/funds/prices");
 const { refreshFunds } = await import("../lib/funds/refresh");
+const { IPOS_KEY, getIssues, warmIssues } = await import("../lib/ipo-data");
 const { NSE_SYMBOLS } = await import("../lib/nse-symbols");
 
 const ship = process.argv.includes("--ship"), out = process.argv.slice(2).find((a) => !a.startsWith("--"));
@@ -51,6 +52,7 @@ const days = part("daily files", async () => { const r = await warmMarketDays();
 // One after the other: together they ask Yahoo for enough at once to be turned away.
 await days;
 await part("futures", async () => { const r = await warmFutures(daysAfter(new Date(Date.now() - 12 * 86_400_000).toISOString().slice(0, 10))); return `to ${r.futures}, watch list to ${r.watch}, added ${r.added}`; });
+await part("new listings", async () => { const r = await warmIssues(); return r.lists || r.added.length ? `${r.issues} issues, ${r.lists} lists read, prices to ${r.day}` : null; });
 await part("prices", async () => { const r = await warmTechnicals(); const n = r ? Object.keys(r.rows).length : 0; return n > NSE_SYMBOLS.length * 0.9 ? `${n} stocks` : null; });
 await part("companies", async () => { let n = 0; for (let i = 0; i < 3; i++) { n = await warmUniverse(); const now = await loadSnapshot<{ builtAt: number }>("universe:v6"); if (now && Date.now() - now.builtAt < 60_000) break; } const saved = await loadSnapshot<{ rows: { quote: unknown; fundamentals: unknown }[] }>("universe:v6"); const full = saved?.rows.filter((r) => r.quote && r.fundamentals).length ?? 0; return full > NSE_SYMBOLS.length * 0.85 ? `${full} of ${n} complete` : null; });
 const yearly = held("statements:v1") ?? (ship ? { at: 0, value: (await loadSnapshot<{ builtAt?: number }>("statements:v1")) ?? {} } : null);
@@ -74,7 +76,7 @@ const values: Record<string, unknown> = {
   "universe:v6": problems.includes("companies") ? null : await loadSnapshot("universe:v6"),
   "statements:v1": problems.includes("yearly figures") ? null : await loadSnapshot("statements:v1"),
   "index-days:v1": await getIndexFile(), "stock-days:v1": await getStockDays(), "etf-days:v1": await getEtfDays(),
-  "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(), "payouts:v1": await getPayouts(),
+  "futures-days:v1": await getFutures(), "exchange-watch-days:v1": await getWatch(), "payouts:v1": await getPayouts(), [IPOS_KEY]: await getIssues(),
   // Nothing new still says the held copy is right, once there is one.
   [FUNDS_KEY]: funds ? (funds as { list: unknown }).list : held(FUNDS_KEY)?.value, [FUND_PRICES_KEY]: funds ? (funds as { prices: unknown }).prices : held(FUND_PRICES_KEY)?.value,
 };
@@ -83,7 +85,7 @@ for (const key of PUBLISHED) {
   const value = values[key];
   if (!value) { console.log(`${key}: kept as it was`); continue; }
   if (ship) {
-    if (key.includes("days") || key === "payouts:v1" || key.startsWith("fund")) continue; // lib/*-seed.json, from npm run days, payouts and funds.
+    if (key.includes("days") || key === "payouts:v1" || key.startsWith("fund") || key === IPOS_KEY) continue; // lib/*-seed.json, from npm run days, payouts, funds and ipos.
     const file = path.join(LIB, `${key.split(":")[0]}.json`), text = JSON.stringify({ at: Date.now(), gz: gzipSync(JSON.stringify(value), { level: 9 }).toString("base64") });
     fs.mkdirSync(LIB, { recursive: true }); fs.writeFileSync(`${file}.new`, text); fs.renameSync(`${file}.new`, file);
     console.log(`${path.basename(file)}: ${Math.round(text.length / 1024)} KB`);

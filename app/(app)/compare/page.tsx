@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { ComparePicker } from "@/components/ComparePicker";
 import { PageFooter } from "@/components/PageFooter";
-import { Faces } from "@/components/ui/Visuals";
+import { HundredBars } from "@/components/ui/HundredBars";
 import { POPULAR_COMPARISONS, compareHref } from "@/lib/compare";
 import { SYMBOL_META_BY_SYMBOL } from "@/lib/nse-symbols";
+import { getScanData } from "@/lib/scan-data";
 import { preview } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = preview({
   title: "Compare NSE Stocks Side by Side",
@@ -13,7 +16,8 @@ export const metadata = preview({
   alternates: { canonical: "/compare" },
 });
 
-export default function ComparePage() {
+export default async function ComparePage() {
+  const rows = (await getScanData().catch(() => null))?.results.rows, now = (s: string) => { const r = rows?.[s]?.r1y; return r === null || r === undefined ? null : 100 + r; };
   return (
     <main className="space-y-8">
       <div>
@@ -25,12 +29,12 @@ export default function ComparePage() {
       <ComparePicker />
       <section>
         <h2 className="t-h2">Popular comparisons</h2>
+        <p className="mt-0.5 text-sm t-mid">What ₹100 put in each a year ago is worth now, without dividends.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {POPULAR_COMPARISONS.map(([a, b]) => (
             <li key={a + b}>
-              <Link prefetch={false} href={compareHref(a, b)} className="card flex h-full items-center gap-3 p-4 text-sm font-medium">
-                <Faces symbols={[a, b]} />
-                <span>{SYMBOL_META_BY_SYMBOL[a].name} <span className="font-normal t-muted">and</span> {SYMBOL_META_BY_SYMBOL[b].name}</span>
+              <Link prefetch={false} href={compareHref(a, b)} className="card card-link block h-full p-4">
+                <HundredBars rows={[a, b].map((s) => ({ name: SYMBOL_META_BY_SYMBOL[s].name, symbol: s, now: now(s) }))} />
               </Link>
             </li>
           ))}

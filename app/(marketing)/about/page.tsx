@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AboutDots } from "@/components/AboutDots";
 import { ArrowRight, BookOpen, ListChecks, Wallet } from "lucide-react";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/Visuals";
@@ -46,6 +47,8 @@ export default async function AboutPage() {
         <h1 className="t-hero">About {APP_NAME}</h1>
         <p className="mt-2 max-w-3xl text-lg leading-relaxed">A research tool for people who invest their own money in Indian stocks. It puts a company&apos;s prices, results, calls, owners and announcements in one place, in plain words, and shows where the figures came from.</p>
       </div>
+
+      <AboutDots companies={NSE_SYMBOLS.length} scans={SCANS.length} />
 
       <ul className="grid gap-4 md:grid-cols-3">
         {POINTS.map(({ icon: Icon, tint, title, text }) => (

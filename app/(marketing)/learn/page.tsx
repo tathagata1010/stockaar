@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { GuidePicture } from "@/components/GuidePicture";
 import { getAllArticles } from "@/lib/learn";
+import { getIndexFile } from "@/lib/market-days";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,7 +26,7 @@ const CATEGORY_TINTS: Record<string, string> = {
 };
 
 export default async function LearnIndexPage() {
-  const articles = await getAllArticles();
+  const [articles, file] = await Promise.all([getAllArticles(), getIndexFile().catch(() => null)]), pe = file?.rows["nifty-50"]?.now.pe ?? null;
 
   return (
     <main>
@@ -42,8 +44,9 @@ export default async function LearnIndexPage() {
           <Link
             key={a.slug}
             href={`/learn/${a.slug}`}
-            className="group card flex flex-col p-5"
+            className="group card card-link flex flex-col p-5"
           >
+            <GuidePicture slug={a.slug} pe={pe} />
             <div className="flex items-center justify-between">
               <span className={cn("chip", CATEGORY_TINTS[a.category] ?? "chip-brand")}>{a.category}</span>
               <span className="inline-flex items-center gap-1 text-xs text-muted">

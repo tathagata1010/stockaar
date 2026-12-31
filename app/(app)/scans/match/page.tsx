@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Regroup } from "@/components/anim/Regroup";
 import { PageFooter } from "@/components/PageFooter";
 import { Preparing } from "@/components/scans/Preparing";
 import { ScanTable } from "@/components/scans/ScanTable";
 import { StockPickerLink } from "@/components/scans/StockPickerLink";
 import { asOfLabel, getScanData } from "@/lib/scan-data";
+import { matchesOf } from "@/lib/regroup";
 import { SCANS } from "@/lib/scans";
 import { preview } from "@/lib/seo";
 
@@ -70,6 +72,7 @@ async function Body({ symbol }: { symbol?: string }) {
           )}
         </section>
       )}
+      {!symbol && <section className="card mb-6 p-4 sm:p-5"><Regroup data={matchesOf(Object.values(results.rows))} label="Sorted by" className="h-[250px]" /></section>}
       <h2 className="mb-3 t-h2">Stocks passing the most scans</h2>
       <ScanTable
         rows={Object.values(results.rows).filter((r) => r.m >= 2)}

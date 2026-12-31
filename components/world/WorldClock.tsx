@@ -29,7 +29,7 @@ export function WorldClock({ rows }: { rows: WorldRow[] }) {
   const say = (r: WorldRow) => (!now ? "" : r.open ? "Open now" : now.day === 0 || now.day === 6 ? "Closed for the weekend" : now.m < r.from ? `Opens ${clock(r.from)}` : now.m < r.to || shut(r, now) ? "Closed today" : `Closed ${clock(r.to)}`);
   return (
     <div ref={film.box}>
-      <div aria-hidden className="grid grid-cols-[92px_minmax(0,1fr)_64px] gap-3 sm:grid-cols-[180px_minmax(0,1fr)_72px]">
+      <div aria-hidden className="grid grid-cols-[104px_minmax(0,1fr)_64px] gap-3 sm:grid-cols-[180px_minmax(0,1fr)_72px]">
         <span />
         <div className="relative h-6 text-xs t-muted">
           {[0, 6, 12, 18].map((h) => <span key={h} className={cn("absolute top-0 -translate-x-1/2 whitespace-nowrap", h % 12 === 0 && "max-sm:hidden")} style={{ left: `${(h / 24) * 100}%` }}>{clock(h * 60)}</span>)}
@@ -39,7 +39,7 @@ export function WorldClock({ rows }: { rows: WorldRow[] }) {
       <div className="relative">
         <ul ref={list}>
           {rows.map((r) => (
-            <li key={r.id} data-row="wait" className="group grid min-h-11 grid-cols-[92px_minmax(0,1fr)_64px] items-center gap-3 border-t border-hairline sm:grid-cols-[180px_minmax(0,1fr)_72px]">
+            <li key={r.id} data-row="wait" className="group grid min-h-11 grid-cols-[104px_minmax(0,1fr)_64px] items-center gap-3 border-t border-hairline sm:grid-cols-[180px_minmax(0,1fr)_72px]">
               <span className="min-w-0 py-1.5 leading-tight"><span className={cn("block truncate text-sm", r.id === "india" ? "font-semibold" : "font-medium")}>{r.place}</span><span className="block truncate text-xs t-muted"><span className="max-sm:hidden">{r.name}. </span>{say(r)}</span></span>
               <span className="relative block h-full">
                 {[r.from, ...(r.to > DAY ? [r.from - DAY] : [])].map((from) => { const a = Math.max(0, from), b = Math.min(DAY, from + r.to - r.from); return <span key={from} className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-border transition-colors duration-500 group-data-[row=on]:bg-mark group-data-[row=done]:bg-d1/45" style={{ left: `${(a / DAY) * 100}%`, width: `${((b - a) / DAY) * 100}%` }} />; })}
@@ -48,7 +48,7 @@ export function WorldClock({ rows }: { rows: WorldRow[] }) {
             </li>
           ))}
         </ul>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[104px] right-[76px] sm:left-[192px] sm:right-[84px]">
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[116px] right-[76px] sm:left-[192px] sm:right-[84px]">
           <span ref={line} className="absolute -top-1 bottom-0 w-0.5 -translate-x-1/2 bg-fg" style={{ left: 0 }}><span ref={time} className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-1.5 py-0.5 text-xs font-medium tabular-nums text-bg" /></span>
         </div>
       </div>

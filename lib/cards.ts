@@ -20,7 +20,9 @@ import { getArticle } from "./learn";
 import { getIndexFile } from "./market-days";
 import { asBurst, asYear, seasonAt } from "./new-year";
 import { getYearTurn } from "./new-year-data";
-import { moodView } from "./market-view";
+import { getIssues } from "./ipo-data";
+import { LANE, LAST, rowsOf as listings, tally, water } from "./ipo-view";
+import { dateOf, moodView } from "./market-view";
 import { fileSlug } from "./index-links";
 import { ALL_SECTORS, NSE_SYMBOLS, SYMBOL_META_BY_SYMBOL } from "./nse-symbols";
 import { asOfLabel, getScanData, type ScanData } from "./scan-data";
@@ -183,6 +185,19 @@ async function mood(): Promise<Card> {
   return { kicker: "Market mood", head: `The market's mood is ${now.score} out of 100: ${bandOf(now.score).name.toLowerCase()}.`, tail: monthAgo === null ? undefined : `A month ago it was ${monthAgo}.`, more: "0 is the most fearful, 100 the greediest. Five measures, each one shown.", art: (w, h) => ({ looks: asRank(100, now.score, w, h).looks.map((l, i) => ({ ...l, r: l.r * (i === now.score - 1 ? 1 : 1.25), c: i < now.score ? "mark" : "soft" })) }), foot: NOT_ADVICE };
 }
 
+/** The last hundred listings over and under the price people paid, with the waterline in small dots. */
+async function ipos(): Promise<Card | null> {
+  const file = await getIssues(), rows = listings(file, "main").slice(0, LAST).reverse(), t = tally(rows);
+  if (t.n < 30) return null;
+  return {
+    kicker: "IPO corner", head: `${t.one} of the last ${t.n} IPOs rose on day one.`, tail: `Today, ${t.now} are above the price people paid.`, more: "One dot for each. The line is the price paid.", foot: `NSE prices of ${dateOf(file.day)}. Not investment advice.`,
+    art: (w, h) => {
+      const p = water(rows, "to", w + LANE - 16, h + 14), size = Math.min(9, w / 58);
+      return { looks: [...Array.from({ length: 60 }, (_, i): Look => ({ x: ((i + 0.5) / 60) * w, y: p.line, r: 1.8, c: "d1" })), ...p.looks.map((l) => ({ ...l, x: l.x + 4, r: size }))] };
+    },
+  };
+}
+
 async function calls(): Promise<Card> {
   const data = await getScanData().catch(() => null), up = data?.results.counts["targets-raised"] ?? 0, cut = data?.results.counts["targets-cut"] ?? 0;
   if (!data || up + cut < 3) return { kicker: "Earnings calls", head: "Every earnings call in three lines.", tail: "With the exact words behind each one.", art: plainDots(), foot: NOT_ADVICE };
@@ -240,7 +255,7 @@ export async function cardOf(of: string | null): Promise<Card> {
   const own = b
     ? a === "stock" ? await stock(b) : a === "scans" && b !== "match" ? await scan(b) : a === "themes" ? await theme(b) : a === "sectors" ? await sector(b) : a === "compare" ? await compare(b) : a === "calculators" ? calculator(b, page!.query)
       : a === "funds" && !["find", "compare", "category", "house"].includes(b) ? await fund(b) : a === "investors" ? await investor(b) : a === "indices" ? await index(b) : a === "learn" ? await guide(b) : null
-    : path === "/week" ? await week() : path === "/mood" ? await mood() : path === "/concalls" ? await calls() : path === "/results" ? await results() : path === "/funds" ? await funds() : path === "/wish" ? await wish() : null;
+    : path === "/week" ? await week() : path === "/mood" ? await mood() : path === "/concalls" ? await calls() : path === "/results" ? await results() : path === "/funds" ? await funds() : path === "/wish" ? await wish() : path === "/ipos" ? await ipos() : null;
   if (own) return own;
   if (MARKET_PAGES[path]) return market(MARKET_PAGES[path]);
   // A calculator kept at an address of its own still shows its sum.
