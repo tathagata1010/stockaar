@@ -1,7 +1,7 @@
 """The voice of the videos: "Siddhant", an Indian man made by Maya 2 Native (Apache 2.0). He runs
 on a plain CPU and nothing is sent anywhere. His makers describe him as a synthetic persona.
 
-Reads {"dir", "lines": [{"text", "words": [..]}]} from standard input. "words" are the words as
+Reads {"dir", "lang": "en" or "hi", "lines": [{"text", "words": [..]}]} from standard input. "words" are the words as
 they sound, numbers written out. Writes line-0.wav, line-1.wav ... into dir and prints
 [{"seconds", "groups": [[start, end], ..]}], one group a word.
 
@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import wave
 
 home = os.environ["MARKETING_VOICE_DIR"]
@@ -39,6 +40,8 @@ from tts.model.load_s3 import load_model_for_eval
 from tts.tokens import AEOS_CLASS, N_CODES, N_Q
 
 NAME = "Siddhant"
+JOB = json.load(sys.stdin)
+LANG = JOB.get("lang", "en")
 RATE = 24000
 TRIES = 4
 PAUSE = 0.15  # when he talks smoothly the longest is about 0.13
@@ -54,9 +57,23 @@ depth = model.depth
 nobody = depth.spk_memory(torch.zeros(1, 1, 192), "ecapa", null_mask=torch.tensor([True]))
 # A single speaker entry gets all of the attention, so what it adds at each layer never changes.
 speaker = [c.o(c.kv(nobody).chunk(2, -1)[1]) for c in depth.cross]
-bundle = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H
-ears, labels = bundle.get_model().eval(), bundle.get_labels()
-letters = lambda s: re.sub(r"[^A-Z]", "", s.upper())
+if LANG == "hi":
+    # A Hindi listener (MIT), which writes down letter by letter what it hears, as the English one does.
+    from transformers import Wav2Vec2ForCTC
+    ears_hi = Wav2Vec2ForCTC.from_pretrained(os.path.join(home, "ears-hi")).eval()
+    spelling = json.load(open(os.path.join(home, "ears-hi", "vocab.json"), encoding="utf-8"))
+    labels, BLANK, FILL = sorted(spelling, key=spelling.get), spelling["<pad>"], "\u0905"
+    ears = lambda x: (ears_hi((x - x.mean()) / (x.std() + 1e-7)).logits, None)
+    HEARS = 16000
+    known = {c for c in labels if len(c) == 1 and c != "|"}
+    letters = lambda s: "".join(c for c in unicodedata.normalize("NFC", s) if c in known)
+    # Sounds that are written in more than one way count as the same.
+    fold = lambda s: s.replace("\u093c", "").translate(str.maketrans("\u0901\u0940\u0942\u0908\u090a\u0949\u0911\u0923\u0937", "\u0902\u093f\u0941\u0907\u0909\u093e\u0906\u0928\u0936"))
+else:
+    bundle = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H
+    ears, labels, HEARS, BLANK, FILL = bundle.get_model().eval(), bundle.get_labels(), bundle.sample_rate, 0, "A"
+    letters = lambda s: re.sub(r"[^A-Z]", "", s.upper())
+    fold = lambda s: s
 say = lambda s: print(s, file=sys.stderr, flush=True)
 say(f"ready in {time.time() - began:.0f} s")
 
@@ -98,10 +115,10 @@ def make(text, seed):
     torch.manual_seed(seed)
     voice = Voice(NAME, "named", builder=builder, meta={"name": NAME})
     voice.spk_refs = np.zeros((1, 192), np.float32)
-    prompt, _ = serve.prompt_from_example(builder.example(packer, voice, text, "en"), model, "cpu", torch.float32, N_Q)
-    usual, spare = serve.expected_frames(prior, "en", len(text))
+    prompt, _ = serve.prompt_from_example(builder.example(packer, voice, text, LANG), model, "cpu", torch.float32, N_Q)
+    usual, spare = serve.expected_frames(prior, LANG, len(text))
     least = max(4, int(0.5 * usual))
-    most = min(int(2 * (usual + spare) + 40), max(int(usual * 0.5) + 8, longest.cap_frames(text, "en")))
+    most = min(int(2 * (usual + spare) + 40), max(int(usual * 0.5) + 8, longest.cap_frames(text, LANG)))
     h, past = model.backbone(prompt, use_cache=True)
     frames, risk = [], 0.0
     for t in range(most):
@@ -125,23 +142,28 @@ def make(text, seed):
 
 def hear(x):
     """Letter scores for each fiftieth of a second."""
-    out, _ = ears(torchaudio.functional.resample(torch.from_numpy(x)[None], RATE, bundle.sample_rate))
+    out, _ = ears(torchaudio.functional.resample(torch.from_numpy(x)[None], RATE, HEARS))
     return torch.log_softmax(out, -1)
 
 
 def likeness(scores, words):
     """How much of the line a listener would write down, 0 to 1."""
     ids = torch.unique_consecutive(scores[0].argmax(-1))
-    heard = letters("".join(labels[i] for i in ids if i != 0))
-    return difflib.SequenceMatcher(None, heard, letters("".join(words)), autojunk=False).ratio()
+    heard = letters("".join(labels[i] for i in ids if i != BLANK))
+    return difflib.SequenceMatcher(None, fold(heard), fold(letters("".join(words))), autojunk=False).ratio()
+
+
+def written(scores):
+    """The line as the listener wrote it down."""
+    return "".join(labels[i] for i in torch.unique_consecutive(scores[0].argmax(-1)) if i != BLANK).replace("|", " ")
 
 
 def place(scores, words, seconds):
     """When each word starts and ends."""
-    spelt = [letters(w) or "A" for w in words]
+    spelt = [letters(w) or FILL for w in words]
     ids = torch.tensor([[labels.index(c) for c in "|".join(spelt)]], dtype=torch.int32)
-    path, score = torchaudio.functional.forced_align(scores, ids, blank=0)
-    spans = torchaudio.functional.merge_tokens(path[0], score[0].exp())
+    path, score = torchaudio.functional.forced_align(scores, ids, blank=BLANK)
+    spans = torchaudio.functional.merge_tokens(path[0], score[0].exp(), blank=BLANK)
     step, at, out = seconds / scores.shape[1], 0, []
     for w in spelt:
         out.append([max(0.0, spans[at].start * step - 0.03), spans[at + len(w) - 1].end * step + 0.05])
@@ -158,7 +180,7 @@ def stumble(x, words, text):
     quiet = np.abs(x[:len(x) // hop * hop]).reshape(-1, hop).max(1) < 0.03 * np.abs(x).max()
     worst = 0
     for w, a, b in zip(said, words, words[1:]):
-        if w[-1] in ",.?!:;":
+        if w[-1] in ",.?!:;\u0964":
             continue
         run = 0
         for q in quiet[int(a[0] * 100):int(b[1] * 100)]:
@@ -180,6 +202,7 @@ def speak(i, line):
         long = (words[-1][1] - words[0][0]) / want if words else 0
         pause = stumble(x, words, line["text"]) if words else 0
         say(f"line {i} try {k}: {like:.2f} alike, {long:.2f} of the usual length, stops {pause:.2f} s mid-phrase, {seconds:.1f} s of speech in {time.time() - at:.0f} s")
+        say(f"  heard: {written(scores)}")
         if words and like >= 0.75 and 0.55 < long < 1.6 and (kept is None or pause < kept[0]):
             kept = (pause, x, words, k + 1, like)
         # Every word right, and no stop in the middle of a phrase. Otherwise the take that stops least.
@@ -191,7 +214,7 @@ def speak(i, line):
 
 
 def main():
-    job, out = json.load(sys.stdin), []
+    job, out = JOB, []
     for i, line in enumerate(job["lines"]):
         x, words, tries, like = speak(i, line)
         # Nothing before the first word, and after the last only what still sounds of it.

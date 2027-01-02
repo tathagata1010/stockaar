@@ -1,0 +1,75 @@
+name: Hindi samples
+
+# For trying things out on this branch only: makes the two Hindi samples and keeps them as files.
+# It holds no keys, posts nothing and touches nothing of the daily posts. Not for main.
+on:
+  push:
+    branches: [feat/hindi-clips]
+    paths: ["scripts/marketing/**", "lib/marketing/**", ".github/workflows/lab-hindi.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hindi-samples
+  cancel-in-progress: true
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        film: [short, long]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the voice
+        timeout-minutes: 20
+        run: |
+          sudo fallocate -l 8G /mnt/voice-swap && sudo chmod 600 /mnt/voice-swap && sudo mkswap /mnt/voice-swap >/dev/null && sudo swapon /mnt/voice-swap || true
+          voice="$RUNNER_TEMP/voice"
+          python -m venv "$voice/python"
+          "$voice/python/bin/pip" install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$voice/python/bin/pip" install -q transformers==5.6.2 tokenizers==0.22.1 safetensors==0.6.2 huggingface_hub==1.9.2 numpy==2.3.4 pyyaml==6.0.3
+          git clone -q https://github.com/MayaResearch/maya2-native "$voice/code"
+          git -C "$voice/code" checkout -q c6b376868e268551d065c4206193e96257bef4a1
+          for try in 1 2 3; do timeout 300 "$voice/python/bin/python" - "$voice" <<'PY' && break
+          import sys
+          from huggingface_hub import snapshot_download as get
+          get("maya-research/maya2-native", revision="87a83efdd6551e038246b6b37836a6264713eec3", local_dir=sys.argv[1] + "/maya2",
+              allow_patterns=["*.safetensors", "*.index.json", "config.json", "maya3_config.json", "backbone/*"])
+          get("kyutai/mimi", revision="89091b3e466eb6a9d11e537bf26b144f194978f7", local_dir=sys.argv[1] + "/mimi", allow_patterns=["config.json", "model.safetensors", "preprocessor_config.json"])
+          get("Harveenchadha/vakyansh-wav2vec2-hindi-him-4200", revision="e2568c3f7868d8aa3aaabcf28fa100d10d54c170", local_dir=sys.argv[1] + "/ears-hi", allow_patterns=["config.json", "pytorch_model.bin", "vocab.json"])
+          PY
+          done
+          cd "$voice"
+          printf '%s  %s\n' \
+            a6f3488abb925ec758a3e6908ffa105f4b2db93662e1471be6819111196c7f8c maya2/model-00001-of-00002.safetensors \
+            5e3bfab00767a3035a93f527c6021e7ab01988d63ddf137ccbf1edb13e4d75d2 maya2/model-00002-of-00002.safetensors \
+            bac7e85083dcded655d24eaadde7e6eea34c0da1b35fa2d284e641bd2b942a5e mimi/model.safetensors \
+            9bb46884e079e83cdc30e45b931f35f45bda2f4b74bf82fed1d2630ca25603a0 ears-hi/pytorch_model.bin | sha256sum -c -
+          { echo "MARKETING_VOICE_DIR=$voice"; echo "MARKETING_PYTHON=$voice/python/bin/python"; } >> "$GITHUB_ENV"
+      - name: Make the film
+        env:
+          MARKETING_VOICE_LOG: "1"
+        run: node node_modules/tsx/dist/cli.mjs scripts/marketing/sample-hi.mts marketing-out/sample-hi ${{ matrix.film }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hindi-${{ matrix.film }}
+          path: marketing-out/sample-hi
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

@@ -20,7 +20,7 @@ export type Step =
   /** Waits until the address contains this, for steps that move to another page. */
   | { do: "waitUrl"; contains: string }
   /** Takes the picture. `facts` reads figures off the page, so what is said is what is shown. */
-  | { do: "take"; as: string; /** Only what is on the screen, for things that open over the page. */ screen?: boolean; marks?: Record<string, Mark>; facts?: Record<string, RegExp> };
+  | { do: "take"; as: string; /** Only what is on the screen, for things that open over the page. */ screen?: boolean; /** How far down the picture goes, for parts low on a long page. */ tall?: number; marks?: Record<string, Mark>; facts?: Record<string, RegExp> };
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Take = { image: string; height: number; marks: Record<string, Box>; typing: Record<string, { box: Box; frames: string[] }> };
@@ -158,7 +158,7 @@ export async function photograph(steps: Step[], opts: { baseUrl: string; browser
         const late = await picturesIn(page);
         if (late) out.missing.push(`${step.as}: ${late} pictures that did not load in time`);
         await page.waitForTimeout(500);
-        const height = step.screen ? PHONE.height : Math.min(TALLEST, await page.evaluate(() => document.documentElement.scrollHeight));
+        const height = step.screen ? PHONE.height : Math.min(step.tall ?? TALLEST, await page.evaluate(() => document.documentElement.scrollHeight));
         const image = jpeg(await page.screenshot({ type: "jpeg", quality: 84, fullPage: !step.screen, clip: { x: 0, y: 0, width: PHONE.width, height } }));
         last = { image, height, marks: {}, typing: {} };
         for (const [name, m] of Object.entries(step.marks ?? {})) {

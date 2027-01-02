@@ -1,6 +1,6 @@
 /* The look of the videos: the site's own colours, flat. No gradients, glow or shadows. */
 * { box-sizing: border-box; margin: 0; }
-body { width: 1080px; height: 1920px; overflow: hidden; background: #182642; font-family: Ext, Deva, Sans, sans-serif; font-variant-numeric: tabular-nums; }
+body { width: 100vw; height: 100vh; overflow: hidden; background: #182642; font-family: Ext, Deva, Sans, sans-serif; font-variant-numeric: tabular-nums; }
 .scene { position: absolute; inset: 0; display: none; overflow: hidden; background: var(--bg); color: var(--fg); }
 .scene > canvas, .edge { position: absolute; inset: 0; }
 .edge { display: none; }
@@ -18,8 +18,16 @@ body { width: 1080px; height: 1920px; overflow: hidden; background: #182642; fon
 .dot.end { width: .2em; height: .2em; margin-left: .1em; }
 .note { margin-top: 14px; font-size: 25px; line-height: 1.3; color: var(--soft); }
 
+/* A normal video: the picture on the right, planned for an upright one and set in place by stage.js. */
+.pic { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; }
+.wide .head { left: 96px; top: 64px; right: auto; width: 860px; bottom: 56px; }
+.wide .note { position: absolute; left: 0; bottom: 0; font-size: 23px; }
+
 /* Words arrive one at a time; their places are kept from the start, so nothing jumps. */
 .say { position: absolute; left: 72px; right: 72px; z-index: 4; font-weight: 700; letter-spacing: -.022em; line-height: 1.14; }
+/* Hindi letters hang from a line and carry signs above and below it. */
+:lang(hi) .say { line-height: 1.32; letter-spacing: 0; }
+:lang(hi) .say span { margin-bottom: 0; }
 .say span { display: inline-block; position: relative; margin: 0 .22em .06em 0; transform-origin: 20% 80%; opacity: 0; }
 .say b { position: relative; z-index: 1; font-weight: 700; }
 .say .star { margin-right: .3em; }

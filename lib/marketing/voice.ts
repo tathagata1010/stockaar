@@ -5,7 +5,10 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { soundsHindi } from "./hindi";
 
+/** The language a video speaks. He is the same man in both. */
+export type Lang = "en" | "hi";
 export type Word = { text: string; start: number; end: number };
 export type Spoken = { seconds: number; words: Word[]; wav: string | null };
 
@@ -38,9 +41,9 @@ export function spokenWords(text: string): string[] {
 }
 
 /** When each word on the screen is spoken, from the times of the sounds. */
-export function timeWords(text: string, groups: [number, number][], seconds: number): Word[] {
+export function timeWords(text: string, groups: [number, number][], seconds: number, sounds: (text: string) => string[] = spokenWords): Word[] {
   const shown = text.split(/\s+/).filter(Boolean);
-  const said = spokenWords(text).map((s) => s.split(" ").filter(Boolean));
+  const said = sounds(text).map((s) => s.split(" ").filter(Boolean));
   const total = said.reduce((n, s) => n + s.length, 0);
   if (groups.length === total) {
     let g = 0;
@@ -51,7 +54,7 @@ export function timeWords(text: string, groups: [number, number][], seconds: num
     });
   }
   // The voice joined or split some words: share the spoken time out by length instead.
-  const weight = said.map((s) => s.join(" ").length + (/[.!?]$/.test(s.join(" ")) ? 5 : /[,;:]$/.test(s.join(" ")) ? 2 : 1));
+  const weight = said.map((s) => s.join(" ").length + (/[.!?।]$/.test(s.join(" ")) ? 5 : /[,;:]$/.test(s.join(" ")) ? 2 : 1));
   const from = groups[0]?.[0] ?? 0;
   const span = (groups.at(-1)?.[1] ?? seconds) - from;
   const sum = weight.reduce((a, b) => a + b, 0);
@@ -85,7 +88,7 @@ type Made = { seconds: number; groups: [number, number][]; tries: number; like: 
 function run(job: object, minutes: number): Made[] {
   const { PATH, HOME, TMPDIR, LANG, SYSTEMROOT, MARKETING_VOICE_DIR } = process.env;
   const out = execFileSync(process.env.MARKETING_PYTHON || "python3", ["scripts/marketing/voice.py"], {
-    input: JSON.stringify(job), encoding: "utf8", maxBuffer: 1 << 24, timeout: minutes * 60_000, stdio: ["pipe", "pipe", "pipe"],
+    input: JSON.stringify(job), encoding: "utf8", maxBuffer: 1 << 24, timeout: minutes * 60_000, stdio: ["pipe", "pipe", process.env.MARKETING_VOICE_LOG ? "inherit" : "pipe"],
     env: { PATH, HOME, TMPDIR, LANG, SYSTEMROOT, MARKETING_VOICE_DIR, PYTHONWARNINGS: "ignore" } as unknown as NodeJS.ProcessEnv,
   });
   return JSON.parse(out.slice(out.lastIndexOf("\n[") + 1));
@@ -93,13 +96,14 @@ function run(job: object, minutes: number): Made[] {
 
 export const hasVoice = () => !!process.env.MARKETING_VOICE_DIR && fs.existsSync(path.join(process.env.MARKETING_VOICE_DIR, "maya2", "model.safetensors.index.json"));
 
-export function speak(lines: string[], opts: { dir: string; log?: (m: string) => void }): Spoken[] {
+export function speak(lines: string[], opts: { dir: string; lang?: Lang; log?: (m: string) => void }): Spoken[] {
+  const hindi = opts.lang === "hi", sounds = hindi ? soundsHindi : spokenWords;
   if (hasVoice()) {
     try {
-      const said = lines.map(aloud);
+      const said = lines.map(hindi ? soundsHindi : aloud);
       const words = said.map((l) => l.map((w) => w.split(" ").filter((x) => /\p{L}/u.test(x))));
       const from = Date.now();
-      const made = run({ dir: opts.dir, lines: said.map((l, i) => ({ text: l.join(" "), words: words[i].flat() })) }, 30);
+      const made = run({ dir: opts.dir, lang: opts.lang ?? "en", lines: said.map((l, i) => ({ text: l.join(" "), words: words[i].flat() })) }, 30 + 2 * lines.length);
       opts.log?.(`the voice took ${Math.round((Date.now() - from) / 1000)} s; how much of each line was heard back: ${made.map((m) => `${m.like}${m.tries > 1 ? ` (try ${m.tries})` : ""}`).join(", ")}`);
       return lines.map((line, i) => {
         let g = 0;
@@ -117,8 +121,8 @@ export function speak(lines: string[], opts: { dir: string; log?: (m: string) =>
     }
   }
   return lines.map((l) => {
-    const seconds = Math.max(1.4, spokenWords(l).join(" ").length / 14.5);
-    return { seconds, words: timeWords(l, [[0.05, seconds - 0.1]], seconds), wav: null };
+    const seconds = Math.max(1.4, sounds(l).join(" ").length / 14.5);
+    return { seconds, words: timeWords(l, [[0.05, seconds - 0.1]], seconds, sounds), wav: null };
   });
 }
 

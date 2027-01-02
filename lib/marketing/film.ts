@@ -1,21 +1,22 @@
 // Makes a video from a list of shots: speaks the lines, lays them out on the beat, draws every
 // frame for its exact moment (stage.js), writes the music and the sounds, and hands it all to
-// ffmpeg. 1080×1920, thirty frames a second. Used by the feature films and the news short.
+// ffmpeg. 1080×1920, or 1920×1080 for a normal video, thirty frames a second.
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Page } from "playwright";
 import { wordmark } from "./brand";
+import { DISCLAIMER_HI, SCREEN } from "./hindi";
 import { mixDown, seedOf } from "./sound";
 import type { Takes } from "./takes";
 import { DISCLAIMER } from "./text";
 import { layOut, parseSay, type Shot, type Timeline } from "./timeline";
-import { speak } from "./voice";
+import { speak, type Lang } from "./voice";
 
 const FPS = 30;
-const W = 1080;
-const H = 1920;
+const UPRIGHT = { width: 1080, height: 1920 };
+const WIDE = { width: 1920, height: 1080 };
 
 export type Film = { mp4: string | null; stills: string[]; seconds: number; /** Whether anybody speaks in it. */ voice: boolean; /** The moment, in ms, that makes the best cover: the opening line, all of it on screen. */ cover: number; notes: string[] };
 
@@ -59,12 +60,12 @@ export function fit(shots: Shot[], takes: Takes): { shots: Shot[]; notes: string
 }
 const plain = (s: Shot) => parseSay(s.say).text;
 
-export async function openStage(browser: import("playwright").Browser, tl: Timeline, takes: Takes, opts: { date: string; site: string; sound: boolean; fine: (s: Timeline["scenes"][number]) => string }): Promise<Page> {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${FACES}\n${fs.readFileSync("lib/marketing/stage.css", "utf8")}</style></head><body></body></html>`, { timeout: 90_000 });
+export async function openStage(browser: import("playwright").Browser, tl: Timeline, takes: Takes, opts: { date: string; site: string; sound: boolean; lang?: Lang; wide?: boolean; fine: (s: Timeline["scenes"][number]) => string }): Promise<Page> {
+  const page = await browser.newPage({ viewport: opts.wide ? WIDE : UPRIGHT, deviceScaleFactor: 1 });
+  await page.setContent(`<!doctype html><html lang="${opts.lang ?? "en"}"${opts.wide ? ' class="wide"' : ""}><head><meta charset="utf-8"><style>${FACES}\n${fs.readFileSync("lib/marketing/stage.css", "utf8")}</style></head><body></body></html>`, { timeout: 90_000 });
   // Words are measured as the stage is built, so the letters have to be there first.
   await page.evaluate(() => Promise.all(["700 40px Sans", "700 40px Ext", "600 40px Ext", "600 40px Deva"].map((f) => document.fonts.load(f, "Aa\u20b9\u0915"))));
-  const data = { scenes: tl.scenes.map((s) => ({ ...s, fine: opts.fine(s) })), beat: tl.beat, drop: tl.music.drop, last: tl.music.last, takes: takes.pages, date: opts.date, site: opts.site, disclaimer: DISCLAIMER, mark: wordmark(), sound: opts.sound };
+  const data = { scenes: tl.scenes.map((s) => ({ ...s, fine: opts.fine(s) })), beat: tl.beat, drop: tl.music.drop, last: tl.music.last, takes: takes.pages, date: opts.date, site: opts.site, disclaimer: opts.lang === "hi" ? [DISCLAIMER_HI, DISCLAIMER] : [DISCLAIMER], says: SCREEN[opts.lang ?? "en"], wide: !!opts.wide, mark: wordmark(), sound: opts.sound };
   await page.addScriptTag({ content: `const D=${JSON.stringify(data)};\n${fs.readFileSync("lib/marketing/stage.js", "utf8")}` });
   await page.evaluate(() => (window as unknown as { ready: Promise<unknown> }).ready);
   return page;
@@ -73,7 +74,11 @@ export async function openStage(browser: import("playwright").Browser, tl: Timel
 export type FilmJob = {
   shots: Shot[]; takes: Takes; date: string; site: string; outDir: string; name: string;
   /** The small print under the disclaimer: where the figures on this shot come from. */
-  fine?: (show: Shot["show"]) => string;
+  fine?: (show: Shot["show"], scene: Timeline["scenes"][number]) => string;
+  /** What is spoken and written on the screens. */
+  lang?: Lang;
+  /** A normal video, wider than tall, instead of an upright one. */
+  wide?: boolean;
   log?: (m: string) => void;
 };
 
@@ -92,7 +97,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
   const { shots, notes } = fit(job.shots, job.takes);
-  const spoken = speak(shots.map((s) => parseSay(s.say).text), { dir: tmp, log });
+  const spoken = speak(shots.map((s) => parseSay(s.say).text), { dir: tmp, lang: job.lang, log });
   const tl = layOut(shots, spoken, seedOf(`${job.date}${job.name}`), (take, name) => job.takes.pages[take]?.typing[name]?.frames.length ?? 0);
   const wav = path.join(tmp, "sound.wav");
   const voice = mixDown({ seconds: tl.seconds, voice: tl.scenes.map((s, i) => ({ wav: spoken[i].wav, at: s.voiceAt })), music: tl.music, cues: tl.cues, file: wav });
@@ -102,7 +107,7 @@ export async function makeFilm(job: FilmJob): Promise<Film> {
     const browser = await chromium.launch();
     let stop: () => unknown = () => {};
     try {
-      const open = () => within(100, openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, fine: (s) => (s.show === "end" ? (voice ? "The voice is computer-made." : "") : job.fine?.(s.show) ?? "") }));
+      const open = () => within(100, openStage(browser, tl, job.takes, { date: job.date, site: job.site, sound: voice, lang: job.lang, wide: job.wide, fine: (s) => (s.show === "end" ? (voice ? SCREEN[job.lang ?? "en"].voice : "") : job.fine?.(s.show, s) ?? "") }));
       const shoot = (p: Page, t: number) => within(60, p.evaluate((x) => (window as unknown as { seek: (t: number) => void }).seek(x), t).then(() => p.screenshot({ type: "jpeg", quality: 93 })));
       const stills: string[] = [];
       const first = await open();
