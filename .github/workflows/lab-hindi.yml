@@ -1,6 +1,6 @@
 name: Hindi samples
 
-# For trying things out on this branch only: makes the two Hindi samples and keeps them as files.
+# For trying things out on this branch only: makes six Hindi videos and keeps them as files.
 # It holds no keys, posts nothing and touches nothing of the daily posts. Not for main.
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        film: [short, long]
+        film: [duel, silver, fno, fund, quiz, tcs]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,12 +64,12 @@ jobs:
       - name: Make the film
         env:
           MARKETING_VOICE_LOG: "1"
-        run: node node_modules/tsx/dist/cli.mjs scripts/marketing/sample-hi.mts marketing-out/sample-hi ${{ matrix.film }}
+        run: node node_modules/tsx/dist/cli.mjs scripts/marketing/hooks-hi.mts marketing-out/hooks-hi ${{ matrix.film }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hindi-${{ matrix.film }}
-          path: marketing-out/sample-hi
+          path: marketing-out/hooks-hi
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14

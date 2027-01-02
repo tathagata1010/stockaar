@@ -22,6 +22,7 @@ export function inHindi(n: number): string {
 const SAY: [RegExp, string][] = [
   [/^Bazaardots$/, "बाज़ार डॉट्स"], [/^F&O$/, "एफ एंड ओ"], [/^P\/E$/, "पी ई"], [/^NSE$/, "एन एस ई"], [/^BSE$/, "बी एस ई"], [/^SEBI$/, "सेबी"], [/^RBI$/, "आर बी आई"],
   [/^IPO$/, "आई पी ओ"], [/^SIP$/, "एस आई पी"], [/^Nifty$/, "निफ़्टी"], [/^Sensex$/, "सेंसेक्स"], [/^Cupid$/, "क्यूपिड"],
+  [/^Zomato$/, "ज़ोमैटो"], [/^Swiggy$/, "स्विगी"], [/^TCS$/, "टी सी एस"], [/^ITC$/, "आई टी सी"], [/^Direct$/, "डायरेक्ट"], [/^Regular$/, "रेगुलर"], [/^Z$/, "ज़ेड"], [/^S$/, "एस"],
   // With its nose sound the word for a bet is heard as the word for a price.
   [/^दाँव$/, "दाव"],
 ];
@@ -36,6 +37,8 @@ export function soundsHindi(text: string): string[] {
     let s = w.slice(0, w.length - tail.length).replace(/[“”"()]/g, "");
     if (s.startsWith("₹")) { s = s.slice(1); owed = true; }
     s = s.replace(/(\d),(?=\d)/g, "$1").replace(/%$/, " परसेंट")
+      // One and a half, and two and a half, have words of their own before an amount.
+      .replace(/^(1|2)\.50?$/, (x, whole: string) => (/^(?:हज़ार|लाख|करोड़|गुना)/.test(words[i + 1] ?? "") ? (whole === "1" ? "डेढ़" : "ढाई") : x))
       .replace(/(\d+)(?:\.(\d+))?/g, (_, whole: string, part?: string) => inHindi(Number(whole)) + (part ? ` पॉइंट ${[...part].map((d) => TO_99[Number(d)]).join(" ")}` : ""));
     for (const [re, to] of SAY) s = s.replace(re, to);
     s = s.replace(/(\p{L}\p{M}*)[-–](?=\p{L})/gu, "$1 ");

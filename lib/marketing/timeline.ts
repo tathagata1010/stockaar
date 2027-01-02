@@ -3,11 +3,12 @@
 // Pure figures, no browser and no files: film.ts draws and records what is decided here.
 import type { Cue, Score } from "./sound";
 import { tempoFor } from "./sound";
+import type { Drawn } from "./drawn";
 import type { Spoken, Word } from "./voice";
 
 export type Tone = "up" | "down" | null;
 /** The flat colour a shot stands on. */
-export type Look = "ink" | "paper" | "sun" | "blue" | "mint";
+export type Look = "ink" | "paper" | "sun" | "blue" | "mint" | "red";
 /** Where the camera looks on a page: at a marked part of it, closer or further away. */
 export type View = { mark?: string; y?: number; zoom?: number };
 
@@ -15,7 +16,7 @@ export type View = { mark?: string; y?: number; zoom?: number };
  * One shot: a line that is spoken and shown word by word, and a picture that moves with it.
  * *Stars* in the line mark the words that are set on a coloured tile.
  */
-export type Shot = { say: string; look?: Look; /** A big moment: the drums stop for a breath before it. */ reveal?: boolean } & (
+export type Shot = { say: string; look?: Look; /** A big moment: the drums stop for a breath before it. */ reveal?: boolean; /** The very first picture: all of it is there and moving from the first frame, because that is when people swipe away. */ hook?: boolean } & (
   /** Big words, and a figure or a sign made of dots. `skip`: leading words the figure already shows. */
   | { show: "title"; big?: { value: number; digits: number; unit: string; tone: Tone }; skip?: number; sign?: string }
   /** A sentence being typed into a big search box. */
@@ -36,8 +37,23 @@ export type Shot = { say: string; look?: Look; /** A big moment: the drums stop 
   | { show: "dots"; up: number; down: number }
   | { show: "bars"; title: string; rows: { name: string; value: number }[] }
   | { show: "coins"; count: number; title: string }
-  | { show: "end"; path?: string }
+  /** Piles of notes that grow or fly away, one or two side by side. Amounts in rupees. */
+  | { show: "piles"; rows: { name: string; from: number; to: number }[]; /** Put across the piles once they stand. */ stamp?: string }
+  /** Two or three amounts that start level and run apart. `points` are any prices; each line starts at `start` rupees. */
+  | { show: "race"; start: number; rows: { name: string; points: number[] }[]; from: string; to: string }
+  /** A hundred people, of whom this many fall over. */
+  | { show: "people"; fall: number; stood: string; fell: string }
+  /** The name of something on a slip, with one word of it marked; `swap` turns that word into another. */
+  | { show: "slip"; small: string; name: string; word: string; rest: string; swap?: string; stamp?: string }
+  /** A clue in a puzzle: a drawing with a numbered tag. */
+  | { show: "clue"; tag?: string; art: Drawn }
+  /** The running meter, large. Afterwards it stays small in the corner; see Over. */
+  | { show: "meter" }
+  | { show: "end"; path?: string; /** Short answers to the question, as large tiles. */ choices?: string[] }
 );
+
+/** Something that runs across the whole video: a meter of what is lost each second, or a clock that ends at a shot. */
+export type Over = { meter?: { perSecond: number; label: string }; clock?: { seconds: number; /** The shot at which it reaches nought. */ endsAt: number } };
 
 /** The words of a line, and which of them are starred. */
 export function parseSay(say: string): { text: string; words: { text: string; star: boolean }[] } {
@@ -57,7 +73,7 @@ export type Scene = Shot & { at: number; until: number; look: Look; words: (Word
 export type Timeline = { scenes: Scene[]; seconds: number; beat: number; music: Score; cues: Cue[] };
 
 /** The least time a picture needs to be understood. */
-const LEAST: Record<Shot["show"], number> = { title: 1.7, ask: 2.2, wall: 2.2, phone: 1.9, cards: 1.8, tags: 1.9, versus: 2.4, count: 2, news: 2.2, line: 2.6, dots: 2.2, bars: 2.6, coins: 2.4, end: 3 };
+const LEAST: Record<Shot["show"], number> = { title: 1.7, ask: 2.2, wall: 2.2, phone: 1.9, cards: 1.8, tags: 1.9, versus: 2.4, count: 2, news: 2.2, line: 2.6, dots: 2.2, bars: 2.6, coins: 2.4, piles: 2.4, race: 3, people: 2.6, slip: 2.2, clue: 1.8, meter: 2.2, end: 3 };
 /** The voice starts just after the cut, and the next cut comes just after the last word. */
 const LEAD = 0.12;
 const TAIL = 0.14;
@@ -96,6 +112,11 @@ function events(shot: Shot, words: Scene["words"], len: number, typed: (name: st
     return { tap, type: names.length ? names.map((_, i): [number, number] => [0.3 + i * each, 0.3 + (i + 0.85) * each]) : undefined, moves: shot.moves?.map((m) => m.at * len), ring: shot.ring ? Math.max(0.35, (stars[0] ?? len * 0.4) - 0.05) : undefined };
   }
   if (shot.show === "count" || shot.show === "versus") return { count: [0.1, Math.max(0.8, Math.min(1.3, len * 0.55))] };
+  // The notes start moving at once in the opening, and with the first figure elsewhere.
+  if (shot.show === "piles") return { count: shot.hook ? [0.12, 1.6] : [Math.min(0.5, len * 0.2), Math.min(2.1, len * 0.65)], land: shot.stamp ? Math.max(2.3, (stars.at(-1) ?? len * 0.7) + 0.5) : undefined };
+  if (shot.show === "race") return { count: [0.25, Math.max(1.8, Math.min(5, len * 0.62))] };
+  if (shot.show === "people") return { count: [shot.hook ? 0.25 : 0.45, Math.min(2.6, len * 0.62)] };
+  if (shot.show === "slip") return { ring: shot.hook ? 0.35 : Math.max(0.35, (stars[0] ?? len * 0.4) - 0.05), turn: shot.swap ? Math.max(0.9, (stars[1] ?? len * 0.6) - 0.05) : undefined, land: shot.stamp ? shot.hook ? 0.75 : Math.max(0.9, (stars.at(-1) ?? len * 0.6) - 0.08) : undefined };
   if (shot.show === "title" && shot.big) return { count: [0, 0.35] };
   if (shot.show === "end") return { land: 0.62 };
   return {};
@@ -105,7 +126,7 @@ function events(shot: Shot, words: Scene["words"], len: number, typed: (name: st
  * Lays the shots out in time. `typed` says how many pictures of typing a take holds, so
  * long texts get more time than short ones.
  */
-export function layOut(shots: Shot[], spoken: Spoken[], seed: number, typed: (take: string, name: string) => number = () => 6): Timeline {
+export function layOut(shots: Shot[], spoken: Spoken[], seed: number, typed: (take: string, name: string) => number = () => 6, over?: Over): Timeline {
   const bpm = tempoFor(seed);
   const beat = 60 / bpm;
   const grid = beat / 2;
@@ -128,13 +149,13 @@ export function layOut(shots: Shot[], spoken: Spoken[], seed: number, typed: (ta
   const seconds = at;
   const last = Math.floor((seconds - 1.25) / beat) * beat;
   return {
-    scenes, seconds, beat, cues: cuesFor(scenes),
+    scenes, seconds, beat, cues: cuesFor(scenes, over),
     music: { seconds, bpm, seed, drop: scenes[1]?.at ?? beat * 4, reveals: scenes.filter((s) => s.reveal).map((s) => s.at), last },
   };
 }
 
 /** The sound that goes with everything that moves. */
-export function cuesFor(scenes: Scene[]): Cue[] {
+export function cuesFor(scenes: Scene[], over?: Over): Cue[] {
   const cues: Cue[] = [{ at: 0, sound: "hit", gain: 0.8 }];
   const add = (at: number, sound: Cue["sound"], gain?: number) => cues.push({ at, sound, gain });
   for (const [i, s] of scenes.entries()) {
@@ -150,12 +171,21 @@ export function cuesFor(scenes: Scene[]): Cue[] {
       s.items.forEach((_, k) => k % 2 === 0 && add(s.at + 0.06 + wallAt(k, s.items.length, ev.turn!), "pop", 0.45));
       add(s.at + ev.turn!, "hit", 0.6);
     }
-    if (ev.count && s.show !== "title") for (let k = 0; k < 9; k++) add(s.at + ev.count[0] + ((ev.count[1] - ev.count[0]) * k) / 9, "tick");
+    if (s.show === "piles") {
+      for (let k = 0; k < 12; k++) add(s.at + ev.count![0] + ((ev.count![1] - ev.count![0]) * k) / 12, "pop", 0.5);
+      add(s.at + ev.count![1], "hit", 0.6);
+    } else if (s.show === "people") {
+      for (let k = 0; k < 16; k++) add(s.at + ev.count![0] + ((ev.count![1] - ev.count![0]) * k) / 16, "tick", 1.2);
+      add(s.at + ev.count![1], "hit", 0.6);
+    } else if (ev.count && s.show !== "title") for (let k = 0; k < 9; k++) add(s.at + ev.count[0] + ((ev.count[1] - ev.count[0]) * k) / 9, "tick");
     if (ev.ring !== undefined) add(s.at + ev.ring, "tick", 1.6);
     if (s.show === "news") s.outlets.slice(0, 4).forEach((_, k) => add(s.at + 0.3 + k * 0.14, "pop", 0.7));
     if (s.show === "bars") s.rows.forEach((_, k) => add(s.at + 0.12 + k * 0.1, "tick", 1.3));
-    if (ev.land !== undefined) add(s.at + ev.land, "ding");
+    if (ev.land !== undefined) add(s.at + ev.land, s.show === "end" ? "ding" : "hit");
+    if (s.show === "end") s.choices?.forEach((_, k) => add(s.at + ev.land! + 0.35 + k * 0.16, "pop"));
   }
+  if (over?.meter && scenes[0].show === "meter") for (let t = 0.3; t < scenes[0].until; t += 0.25) add(t, "tick", 0.8);
+  if (over?.clock) for (let k = 1, end = scenes[over.clock.endsAt].at; k <= over.clock.seconds; k++) add(end - k, "tick", k <= 3 ? 2.2 : 1.4);
   return cues.filter((c) => c.at >= 0).sort((a, b) => a.at - b.at);
 }
 
