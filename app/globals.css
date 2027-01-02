@@ -406,8 +406,31 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 @keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
 /* What rises from the bar at the foot of a phone (components/shell/BarSheet.tsx). It ends above the bar, which stays in reach. */
 .bar-sheet { bottom: calc(3.5rem + var(--safe-b)); max-height: calc(100dvh - 5.5rem - var(--safe-b)); }
-.bar-sheet.is-tall { height: 44rem; }
+.bar-sheet.is-tall { height: 50rem; }
 [data-sheet] .tabs-bar { z-index: 43; }
+/* The eight jobs, drawn in dots (components/shell/JobDots.tsx). They gather, and then the marigold one does its job for a while. */
+.job-dots { flex-shrink: 0; overflow: visible; }
+.job-dots circle { fill: rgb(var(--tint)); transform-box: fill-box; transform-origin: center; animation: job-dot 460ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 260ms); }
+.job-dots .is-mark { fill: rgb(var(--mark)); }
+.job-dots .job-lens { fill: none; stroke: rgb(var(--fg)); stroke-width: 1.6; animation: job-lens 1500ms ease-in-out 600ms 5 alternate both; }
+.job-one { transform-box: fill-box; transform-origin: center; }
+.job-one.is-market { animation: job-up 1300ms ease-in-out 800ms 8 alternate; }
+.job-one.is-sectors { animation: job-grow 1400ms ease-in-out 800ms 8 alternate; }
+.job-one.is-read { animation: caret 1100ms steps(2) 800ms 9; }
+.job-one.is-check { animation: job-up 1700ms ease-in-out 800ms 6 alternate; }
+.job-one.is-funds { animation: job-fall 2400ms var(--ease-out) 800ms 5; }
+.job-one.is-plan { animation: job-climb 2800ms ease-in-out 800ms 4; }
+.job-one.is-learn { animation: job-up 700ms ease-in-out 800ms 14 alternate; }
+@keyframes job-dot { from { transform: translate(var(--x, 0), var(--y, 0)) scale(0.3); opacity: 0; } }
+@keyframes job-lens { from { transform: translate(-22px, 9px); } }
+@keyframes job-up { to { transform: translateY(-3px); } }
+@keyframes job-grow { to { transform: scale(1.5); } }
+@keyframes job-fall { from { transform: translateY(-12px); opacity: 0; } 35%, to { transform: none; opacity: 1; } }
+@keyframes job-climb { from { transform: translate(-33px, 21px); } 18% { transform: translate(-22px, 14px); } 36% { transform: translate(-11px, 7px); } 54%, to { transform: none; } }
+/* A card in Explore opens like a folder: what is in it comes up under its row, pointing at it. */
+.folder { position: relative; border: 1px solid rgb(var(--border)); border-radius: 16px; background: rgb(var(--card-2)); }
+.folder::before { content: ""; position: absolute; top: -7px; left: var(--at, 25%); width: 12px; height: 12px; margin-left: -6px; rotate: 45deg; border: 1px solid rgb(var(--border)); border-width: 1px 0 0 1px; background: rgb(var(--card-2)); }
+.folder > ul > li { animation: sheet-in 260ms var(--ease-out) both; animation-delay: calc(60ms + var(--i, 0) * 28ms); }
 .sheet-up { animation: sheet-up 260ms var(--ease-out); }
 @keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
 .veil-in { animation: veil-in 200ms ease-out; }
@@ -431,6 +454,17 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
 [data-way="next"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: 28px; }
 [data-way="back"] [data-panel]:not([hidden]) { animation: turn 200ms var(--ease-out) both; --from: -28px; }
 @keyframes turn { from { transform: translateX(var(--from)); opacity: 0; } }
+/* Sections one under another on a long page (StickyScrollLayout with `flow`): room before each, so that its heading reads as a new start. */
+.flow-part:not(:first-child) { padding-top: 2.75rem; }
+.flow-part[data-panel="overview"]:not(#overview) { padding-top: 0; }
+/* Inside a fold (components/ui/Fold.tsx) the fold is the card, so the cards in it lose their own frame. */
+.fold-body > .card, .fold-body > div > .card { border: 0; padding: 0; background: none; border-radius: 0; overflow: visible; }
+/* and a card alone in it does not say its name twice. */
+.fold-body > .card:only-child > .t-h3:first-child, .fold-body > .card:only-child > div:first-child > div > .t-h3:first-child { display: none; }
+/* A fold that turned out to hold nothing is not offered. */
+.fold:has(> .fold-body:empty) { display: none; }
+.fold[open] > .fold-body { animation: fold-in 260ms var(--ease-out); }
+@keyframes fold-in { from { opacity: 0; transform: translateY(-8px); } }
 /* What floats above the phone's tabs moves up while a page's section bar is there too. */
 .above-bar { bottom: 1.5rem; }
 @media (max-width: 1023px) {
@@ -495,7 +529,7 @@ span.sway { animation: sway 700ms ease-in-out 6 alternate; }
   .sky .kite, .sky .sky-stars > span, .sky .sky-clouds svg { animation: none !important; }
   .sky .sky-again { display: none; }
   .bar-in, .col-in, .line-in, .lines-in .recharts-line, .lines-in .recharts-area, .dot-in, .slide-in, .needle-in, .arc-in, .tile-in, .num-in,
-  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .sheet-up, .veil-in, .deal-in, .drop-in, .star-on, .toast-in, .tap-here, .here svg, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
+  .web-tile, .web-tile.sway, .web-tile.is-leaving, .web-face, .sky-why[data-on], .tell-find.is-new, .chain-stop, .burst > i, .saying, span.sway, .word-in, .arrive, .fill-up, .sheet-in, .sheet-up, .job-dots circle, .job-one, .folder > ul > li, .veil-in, .deal-in, .drop-in, .star-on, .toast-in, .tap-here, .here svg, .vote-dot, .caret, .turn > span, .turned-tint, .beat::after, .tip-beat, [data-way] [data-panel] { animation: none !important; }
   .web-tile { transition: none; }
   .burst { display: none; }
 }
@@ -594,6 +628,8 @@ html[data-text] .seg.w-full > button { flex: 1 0 auto; }
   .data-table th > button { min-height: 2.75rem; margin-block: -0.625rem; }
   input:not([type="checkbox"], [type="radio"], [type="range"], .tight), select { min-height: 2.75rem; }
   summary:not([class*="flex"], [class*="py-"]) { padding-block: 0.6875rem; }
+  /* In a list the rows already stand apart, so the area reaches into the gap and adds no height. */
+  li > details > summary:not([class*="flex"], [class*="py-"]) { margin-block: -0.6875rem; }
   /* A short link that stands alone takes a finger too: the area around it counts, the look stays. */
   .hit { position: relative; }
   .hit::after { content: ""; position: absolute; inset: -0.75rem -0.5rem; }

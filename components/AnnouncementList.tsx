@@ -14,7 +14,7 @@ const PAGE = 8;
 export function AnnouncementList({ items, kinds, covered, compact = false }: { items: Announcement[]; kinds: { id: AnnouncementKind; label: string }[]; covered: string[]; compact?: boolean }) {
   const [kind, setKind] = useState<AnnouncementKind | "all">("all");
   const [q, setQ] = useState("");
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(compact ? 4 : PAGE);
   const known = useMemo(() => new Set(covered), [covered]);
   const label = (id: AnnouncementKind) => kinds.find((k) => k.id === id)?.label ?? id;
 

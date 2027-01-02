@@ -20,7 +20,7 @@ export type StickySection = {
   tint?: string;
 };
 
-const Active = createContext<string>("");
+const Active = createContext<{ active: string; flow: boolean }>({ active: "", flow: false });
 
 /**
  * Page head, then one section at a time. Every section is in the page from the start, so
@@ -28,6 +28,9 @@ const Active = createContext<string>("");
  * shown, so nobody scrolls through ten screens. Another one can be chosen from wherever the
  * reader is: a computer keeps the row of tabs at the top, a phone has them in a bar by the
  * thumb (SectionBar), and every section ends with the ones that follow (SectionEnd).
+ *
+ * With `flow` the sections stand one under another instead, for a page people read from top to
+ * bottom, such as a company's. The same bar then says where they are and jumps to another.
  */
 export function StickyScrollLayout({
   hero,
@@ -38,6 +41,7 @@ export function StickyScrollLayout({
   lead,
   compact,
   actions,
+  flow = false,
 }: {
   hero: ReactNode;
   sections: StickySection[];
@@ -50,13 +54,15 @@ export function StickyScrollLayout({
   compact?: ReactNode;
   /** One or two icon buttons at the end of the phone bar. */
   actions?: ReactNode;
+  /** One long page. */
+  flow?: boolean;
 }) {
   // A tab with nothing in it is left out, unless that would leave none.
   const filled = all.filter((s) => s.badge !== 0), sections = filled.length ? filled : all;
   const [active, setActive] = useState<string>(sections[0]?.id ?? "");
   const tabsRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null), bodyRef = useRef<HTMLDivElement>(null);
   const [headGone, setHeadGone] = useState(false);
   const [rowGone, setRowGone] = useState(false);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
@@ -77,6 +83,22 @@ export function StickyScrollLayout({
     const both = [watch(headRef.current, setHeadGone), watch(rowRef.current, setRowGone)];
     return () => both.forEach((io) => io.disconnect());
   }, []);
+  // Where the reader is on a long page: the last section whose first line has passed the upper third of the screen.
+  const jumped = useRef(0);
+  useEffect(() => {
+    if (!flow) return;
+    let raf = 0;
+    const look = () => {
+      raf = 0;
+      if (performance.now() - jumped.current < 600) return;
+      const line = innerHeight / 3, passed = [...(bodyRef.current?.querySelectorAll<HTMLElement>("[data-panel]") ?? [])].filter((e) => e.offsetHeight && e.getBoundingClientRect().top <= line);
+      const id = passed.at(-1)?.dataset.panel;
+      if (id) setActive(id);
+    };
+    const on = () => { raf ||= requestAnimationFrame(look); };
+    addEventListener("scroll", on, { passive: true });
+    return () => { removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+  }, [flow]);
   // Opened means stayed on for a moment, not passed on the way to another.
   useEffect(() => {
     const t = setTimeout(() => setSeen((s) => (s.has(active) ? s : new Set(s).add(active))), 700);
@@ -86,13 +108,20 @@ export function StickyScrollLayout({
   // Keep the current tab visible on narrow screens, without moving the page itself.
   useEffect(() => {
     const list = tabsRef.current;
-    const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const tab = list?.querySelector<HTMLElement>("[data-on]");
     if (list && tab) list.scrollTo({ left: tab.offsetLeft - list.clientWidth / 2 + tab.clientWidth / 2 });
   }, [active]);
 
   /** Opens a section at its first line, unless that is already in view. */
   const go = useCallback((id: string) => {
-    const from = tabsRef.current?.querySelector('[aria-selected="true"]'), to = tabsRef.current?.querySelector(`[data-tab="${id}"]`);
+    if (flow) {
+      jumped.current = performance.now();
+      setActive(id);
+      history.replaceState(history.state, "", `#${id}`);
+      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
+      return;
+    }
+    const from = tabsRef.current?.querySelector("[data-on]"), to = tabsRef.current?.querySelector(`[data-tab="${id}"]`);
     setWay(from && to && from !== to ? (from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING ? "next" : "back") : undefined);
     setActive(id);
     history.replaceState(history.state, "", `#${id}`);
@@ -101,7 +130,7 @@ export function StickyScrollLayout({
     // On a phone the row of tabs scrolls away, and stays away while the bar below is used.
     const start = getComputedStyle(row).position === "sticky" ? head.bottom : row.getBoundingClientRect().bottom;
     window.scrollTo({ top: window.scrollY + start - 55, behavior: "instant" });
-  }, []);
+  }, [flow]);
   useOpenByHash(setActive);
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -115,22 +144,21 @@ export function StickyScrollLayout({
 
   const first = active === sections[0]?.id, next = sections[at + 1], before = sections[at - 1];
   // On a phone, a sideways flick anywhere below the tabs turns to the next section.
-  const swipe = useSwipe((dir) => { const to = dir === "left" ? next : dir === "right" ? before : undefined; if (to) go(to.id); });
+  const swipe = useSwipe((dir) => { if (flow) return; const to = dir === "left" ? next : dir === "right" ? before : undefined; if (to) go(to.id); });
   return (
-    <Active.Provider value={active}>
+    <Active.Provider value={{ active, flow }}>
       <div ref={headRef} className="pb-4">{hero}</div>
-      <div ref={rowRef} className="z-20 -mx-4 flex items-center gap-6 border-b border-border bg-bg px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-14">
-        <div ref={tabsRef} role="tablist" aria-label="Sections" onKeyDown={onKeyDown} className="relative flex min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none]">
+      <div ref={rowRef} className={cn("z-20 -mx-4 flex items-center gap-6 border-b border-border bg-bg px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-14", flow && "max-lg:hidden")}>
+        <div ref={tabsRef} role={flow ? "group" : "tablist"} aria-label="Sections" onKeyDown={onKeyDown} className="relative flex min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none]">
           {sections.map((s) => {
             const on = active === s.id;
             return (
               <button
                 key={s.id}
                 type="button"
-                role="tab"
                 data-tab={s.id}
-                aria-selected={on}
-                tabIndex={on ? 0 : -1}
+                data-on={on || undefined}
+                {...(flow ? { "aria-current": on || undefined } : { role: "tab", "aria-selected": on, tabIndex: on ? 0 : -1 })}
                 onClick={() => go(s.id)}
                 className={cn(
                   "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm",
@@ -146,33 +174,46 @@ export function StickyScrollLayout({
         </div>
         {compact && headGone && <div className="hidden shrink-0 lg:block">{compact}</div>}
       </div>
-      <div data-way={way} {...swipe}>
+      <div ref={bodyRef} data-way={flow ? undefined : way} {...(flow ? {} : swipe)}>
       {lead && (
-        <div hidden={!first} className={cn("gap-4 pt-4 xl:grid-cols-[minmax(0,1fr)_300px]", first && "grid")}>
+        <div hidden={!flow && !first} className={cn("gap-4 pt-4 xl:grid-cols-[minmax(0,1fr)_300px]", (flow || first) && "grid")}>
           <div className="min-w-0">{lead}</div>
           {rightRail && <aside className="hidden xl:block">{rightRail}</aside>}
         </div>
       )}
-      <div className={cn(lead && first ? "pt-4" : "pt-6", rightRail && !lead && "grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px]")}>
+      <div className={cn(lead && (flow || first) ? "pt-4" : "pt-6", rightRail && !lead && "grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px]")}>
         <div className="min-w-0">
           {rightHeader}
           {children}
         </div>
         {rightRail && !lead ? <aside className="hidden xl:block">{rightRail}</aside> : null}
       </div>
-      {sections.length > 1 && <SectionEnd sections={sections} at={at} seen={seen} go={go} usual={usual} />}
+      {sections.length > 1 && !flow && <SectionEnd sections={sections} at={at} seen={seen} go={go} usual={usual} />}
       </div>
-      {sections.length > 1 && <SectionBar sections={sections} at={at} seen={seen} go={go} shown={rowGone} actions={actions} />}
+      {sections.length > 1 && <SectionBar sections={sections} at={at} seen={seen} go={go} shown={flow ? headGone : rowGone} actions={actions} />}
     </Active.Provider>
   );
 }
 
 /** One tab's content. `tab` puts a second block in a tab that already has its section. */
 export function StickySection({ id, tab, children, className }: { id?: string; tab?: string; children: ReactNode; className?: string }) {
-  const mine = tab ?? id ?? "", on = useContext(Active) === mine;
+  const mine = tab ?? id ?? "", { active, flow } = useContext(Active), on = flow || active === mine;
   return (
-    <section id={id} data-panel={mine} role="tabpanel" hidden={!on} className={cn("scroll-mt-[23px] lg:scroll-mt-[68px]", className)}>
+    <section id={id} data-panel={mine} role={flow ? undefined : "tabpanel"} hidden={!on} className={cn("scroll-mt-[23px] lg:scroll-mt-[68px]", flow && "flow-part", className)}>
       {children}
     </section>
+  );
+}
+
+/** Where a section of a long page begins: its drawing, its name and what it answers. */
+export function SectionHeader({ of, title, subtitle }: { of?: StickySection; title: string; subtitle?: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-start gap-3" style={{ ["--tint" as string]: `var(${of?.tint ?? "--brand"})` }}>
+      {of?.icon && <span aria-hidden className="icon-tile tile-in shrink-0">{of.icon}</span>}
+      <div className="min-w-0">
+        <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-sm t-mid">{subtitle}</p>}
+      </div>
+    </div>
   );
 }

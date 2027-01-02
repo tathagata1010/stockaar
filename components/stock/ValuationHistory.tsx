@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { Columns } from "@/components/charts/Columns";
 import { WhatIf } from "@/components/stock/WhatIf";
+import { Fold, Folds } from "@/components/ui/Fold";
 import { Panel } from "@/components/ui/Panel";
 import { fetchYahooHistory } from "@/lib/history";
 import type { YearFigures } from "@/lib/statements";
@@ -38,9 +39,12 @@ export async function ValuationHistory({ symbol, exchange, years, peNow, price, 
         </Panel>
       )}
       {price !== null && eps !== null && eps > 0 && (
-        <Panel className="lg:col-span-2" title="Try your own numbers" lead="A price is profit per share times P/E. Move either one and see what the price would be." note="This multiplies the two numbers you set and nothing more. It is not a forecast or a target.">
-          <WhatIf price={price} eps={eps} pe={price / eps} past={past} />
-        </Panel>
+        <Folds className="lg:col-span-2">
+          <Fold title="Try your own numbers" says="A price is profit per share times P/E. Move either one and see what the price would be.">
+            <WhatIf price={price} eps={eps} pe={price / eps} past={past} />
+            <p className="max-w-3xl t-caption">This multiplies the two numbers you set and nothing more. It is not a forecast or a target.</p>
+          </Fold>
+        </Folds>
       )}
     </>
   );

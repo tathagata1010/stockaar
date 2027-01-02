@@ -2,8 +2,9 @@
 // and every sentence on the page matches the figures beside it.
 import assert from "node:assert/strict";
 import { refreshIssues, type Get } from "../lib/ipo-data";
-import { addDay, addIssues, moneyIn, readDetail, readIssue, readPrices, splitsIn, type Issue, type IssueFile } from "../lib/ipos";
-import { drawsFrom, LAST, listsOn, luckyOf, nowOf, rowsOf, rushOf, rushSays, stageOf, statusSays, tally, water } from "../lib/ipo-view";
+import { addDay, addIssues, calledOff, moneyIn, readDetail, readIssue, readPrices, splitsIn, type Issue, type IssueFile } from "../lib/ipos";
+import { alikeOf, findIssue, hundredOf, ipoHref, lapsOf, leadOf, nearOf, nth, pagesOf, pile, placeOf, placeSays, scaleOf, standingOf } from "../lib/ipo-page";
+import { drawsFrom, LAST, listed, listsOn, luckyOf, nowOf, rowsOf, rushOf, rushSays, stageOf, statusSays, tally, water } from "../lib/ipo-view";
 import SEED from "../lib/ipos-seed.json";
 
 let n = 0;
@@ -104,6 +105,42 @@ await check("the top line and the cards agree about today", () => {
   const file: IssueFile = { builtAt: 0, day: "2026-12-30", list: [issue, { ...issue, s: "B", open: "2027-01-05", close: "2027-01-07" }] };
   assert.equal(statusSays(file, ist("2026-12-29T12:00")), "One IPO is open now. One more opens from Tuesday 5 January.");
   assert.equal(statusSays(file, at), "No IPO is open right now. One is waiting to list, the first around Monday 4 January. One more opens from Tuesday 5 January.");
+});
+await check("every issue has one page of its own, found by its name or its letters", () => {
+  const pages = pagesOf(seed), hrefs = pages.map(ipoHref);
+  assert.equal(new Set(hrefs).size, hrefs.length, "no two share an address"); assert(hrefs.every((h) => /^\/ipos\/[a-z0-9-]{2,}$/.test(h)));
+  for (const i of pages) assert.equal(findIssue(seed, ipoHref(i).slice(6)), i);
+  assert.equal(findIssue(seed, pages[0].s.toUpperCase())?.s, pages[0].s); assert.equal(findIssue(seed, "no-such-company"), undefined);
+  assert(calledOff({ n: "Example Foods - Issue Withdrawn" }) && !calledOff({ n: "Withdrawn Steel" }));
+  const off: IssueFile = { builtAt: 0, day: "2026-12-30", list: [issue, { ...issue, s: "B", n: "B Foods - Issue Withdrawn" }, { ...issue, s: "C", n: "C Steel (Withdrawal option)", on: "2026-12-30", at: 106, first: [110, 111], now: 111 }] };
+  assert.deepEqual(pagesOf(off).map((i) => i.s), ["A"]); assert.equal(rowsOf(off, "main").length, 0, "and it is not counted among the listings");
+});
+await check("what stands at the top of a page is where the issue stands", () => {
+  const says = (t: string, more: Partial<Issue> = {}) => leadOf({ ...issue, ...more }, undefined, ist(t));
+  assert.equal(says("2026-12-27T12:00"), "Bids open at 10 in the morning on Monday 28 December.");
+  assert.match(says("2026-12-29T12:00", { asked: { all: 2.4 } }), /^Open for bids until 5 in the evening on Wednesday 30 December\. Asked for 2\.4 times over so far\.$/);
+  assert.match(says("2026-12-31T12:00"), /should start trading around Monday 4 January/); assert.match(says("2027-01-06T12:00"), /any day now/);
+  assert.equal(standingOf(issue, ist("2027-01-08T12:00")), "closed"); assert.equal(standingOf(issue, ist("2027-01-12T12:00")), "away"); assert.match(says("2027-01-12T12:00"), /no trading in it since/);
+});
+await check("a hundred rupees, dot by dot", () => {
+  const listing = { ...issue, on: "2026-12-30", at: 100, first: [107, 99] as [number, number], now: 96 }, laps = lapsOf(listing, "2027-01-01");
+  assert.deepEqual(laps.map((l) => hundredOf(l.each, 100)), [100, 107, 99, 96]); assert.equal(lapsOf(listing, "2026-12-30").length, 3, "no 'now' on the first day");
+  for (const r of pagesOf(seed).filter(listed)) {
+    const sums = lapsOf(r, seed.day).map((l) => hundredOf(l.each, r.at)), scale = scaleOf(sums);
+    for (const h of sums) for (const [w, tall] of [[280, 200], [560, 240]]) {
+      const { looks, ground } = pile(h, scale, w, tall), seen = looks.filter((l) => l.a !== 0), count = (c: string) => seen.filter((l) => l.c === c).length;
+      assert.equal(looks.length, scale.dots, "the same dots at every stop, so that each can move");
+      assert.equal(count("d1") + count("down"), Math.round(100 / scale.unit), `${r.s}: what was paid is all there`); assert.equal(count("up"), Math.max(0, Math.round(h / scale.unit) - Math.round(100 / scale.unit)));
+      for (const l of seen) { assert(l.x > 0 && l.x < w && l.y > 0 && l.y < tall, `${r.s} ${h}: a dot outside`); assert.equal(l.y > ground, l.c === "down", "only what was lost is under the ground"); }
+    }
+  }
+});
+await check("its place among the others, and the ones like it", () => {
+  for (const r of main) { const p = placeOf(main, r.slug)!; assert(p.one >= 1 && p.one <= p.of && p.now >= 1 && p.now <= p.of); const near = nearOf(main, r); assert(near.length === 6 && !near.some((x) => x.slug === r.slug)); }
+  const same = main.slice(0, 12).map((r) => ({ ...r, one: 5, to: 5 })); assert.deepEqual(placeOf(same, same[7].slug), { of: 12, one: 1, now: 1 }, "equals share the better place"); assert.equal(placeOf(main.slice(0, 5), main[0].slug), null);
+  assert.equal(placeSays({ one: 3, now: 1 }), "3rd on its first day, 1st now: it gained on the others"); assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 102, 113].map(nth), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd", "113th"]);
+  for (const r of main) { const like = alikeOf(main, r.all, r.slug); if (like) assert(like.n >= 5 && like.one <= like.n && like.now <= like.n && like.n < main.length); }
+  assert.equal(alikeOf(main, undefined, "x"), null);
 });
 console.log(`${n} IPO checks passed`);
 process.exit(0);

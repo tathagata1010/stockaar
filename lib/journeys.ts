@@ -55,7 +55,7 @@ export type PageId =
   | "mood" | "rotation" | "valuation" | "volume" | "etfs" | "shapes"
   | "news" | "reader" | "stock" | "home" | "watch"
   | "flows" | "futures" | "world" | "warnings" | "play" | "basket" | "year" | "dots" | "you"
-  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator" | "pictures" | "ipos";
+  | "today" | "funds" | "fund" | "fund-list" | "fund-compare" | "calculators" | "calculator" | "pictures" | "ipos" | "ipo";
 
 /** The five steps of looking into a stock. Every tool belongs to one, and every page shows which one it is part of. */
 export type StageId = "market" | "find" | "read" | "weigh" | "keep";
@@ -73,7 +73,7 @@ const ALSO: Partial<Record<PageId, StageId>> = {
   announcements: "read", guidance: "read", calendar: "read", news: "read", reader: "read",
   warnings: "read", year: "market", pictures: "market",
   "compare-pair": "weigh", "priced-in": "weigh", "stock-check": "weigh", portfolio: "keep",
-  fund: "read", "fund-list": "find", "fund-compare": "weigh", calculator: "weigh",
+  fund: "read", "fund-list": "find", "fund-compare": "weigh", calculator: "weigh", ipo: "market",
 };
 export const stageOf = (page: PageId): StageId | null => ALSO[page] ?? PATH.find((s) => (s.tools as string[]).includes(page))?.id ?? null;
 
@@ -370,6 +370,11 @@ export const NEXT: Record<PageId, Step[]> = {
     { to: "calculators", why: "What a SIP, a loan or a goal comes to, in rupees" },
     { to: "investors", why: "The companies each fund house owns" },
     { to: "returns", why: "The same SIP in a single share" },
+  ],
+  ipo: [
+    { to: "ipos", why: "The last hundred listings in one picture, and what is open now" },
+    { to: "flows", why: "Whether big funds are putting money in or taking it out" },
+    { to: "returns", why: "What older listings became over the years" },
   ],
   fund: [
     { to: "funds", why: "The others of its kind, and every kind" },

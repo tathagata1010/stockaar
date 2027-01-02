@@ -66,7 +66,7 @@ export function Meter({ value, max, ticks = [], format, caption, className }: { 
 /** A few named steps with the current one filled. For management tone, careful to upbeat. */
 export function StepScale({ steps, current, className }: { steps: string[]; current: number; className?: string }) {
   return (
-    <ol className={cn("flex gap-1", className)} aria-label={`${steps[current]}, on a scale from ${steps[0]} to ${steps.at(-1)}`}>
+    <ol className={cn("flex flex-wrap gap-1", className)} aria-label={`${steps[current]}, on a scale from ${steps[0]} to ${steps.at(-1)}`}>
       {steps.map((s, i) => (
         <li key={s} className={cn("rounded px-1.5 py-0.5 text-mini leading-4", i === current ? "bg-brand text-brand-fg" : "bg-bg-2 t-muted")}>{s}</li>
       ))}

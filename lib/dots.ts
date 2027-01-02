@@ -146,9 +146,9 @@ export function asLists(rows: { n: number; ink: Ink }[], w: number, h: number): 
   return rows.flatMap((r, k) => Array.from({ length: r.n }, (_, i) => ({ x: 4 + (Math.floor(i / deep) + 0.5) * step, y: listTop(k, rows.length, h) + 40 + (i % deep) * step, r: step * 0.4, c: r.ink })));
 }
 
-/** One dot for each company in rows of ten, and a ring's worth of room for the one that matters. */
-export function asRank(of: number, at: number, w: number, h: number): Picture {
-  const across = 10, rows = Math.ceil(of / across), step = Math.min((w - 20) / across, (h - 40) / rows, 30), x0 = (w - step * across) / 2, y0 = (h - step * rows) / 2 + 8;
+/** One dot for each company in rows of ten or more, and a ring's worth of room for the one that matters. */
+export function asRank(of: number, at: number, w: number, h: number, across = 10): Picture {
+  const rows = Math.ceil(of / across), step = Math.min((w - 20) / across, (h - 40) / rows, 30), x0 = (w - step * across) / 2, y0 = (h - step * rows) / 2 + 8;
   return { looks: Array.from({ length: of }, (_, i) => ({ x: x0 + ((i % across) + 0.5) * step, y: y0 + (Math.floor(i / across) + 0.5) * step, r: step * (i === at - 1 ? 0.46 : 0.3), c: i === at - 1 ? "mark" as Ink : "soft" as Ink })), tags: [{ x: x0 + step * 1.5, y: y0 - 4, at: "above", big: "", small: "Largest first", wide: 100 }] };
 }
 /** A shape filled with dots. `lit` is a grid of what belongs to it. Any dots left over sit behind the others. */

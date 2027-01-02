@@ -60,6 +60,7 @@ What exists, where it lives, and who can see it. Market pages are open to everyo
 | `/guidance` | Whose management is upbeat or careful, with exact quotes | `lib/outlook.ts`, `lib/guidance/transcripts.ts` |
 | `/materials` | Oil, the dollar, metals, cotton, palm oil and sugar in rupees, with the companies that pay for each and those that earn from it | `lib/materials.ts` |
 | `/ipos` | The last hundred listings over and under the price people paid, on day one and now; what is open, waiting to list or just listed, with who asked for it and where the money goes; a draw that shows the odds; every listing of the past year with what stands out about it. From NSE, main board and small companies | `lib/ipos.ts`, `lib/ipo-view.ts`, `lib/ipo-data.ts` |
+| `/ipos/[name]` | One IPO, before and after it lists: what ₹100 or one lot became at the first trade, on day one and now, in dots; its place among the year's listings; who asked for it and the odds of getting any; what became of others wanted as much; dates, price and where the money goes. Main board and small companies, 222 of the past year and those to come | `lib/ipo-page.ts`, `components/ipos/`, `scripts/check-ipos.mts` |
 | `/calendar`, `/news` | Result dates, headlines | `lib/news.ts` |
 
 ## One stock: `/stock/[symbol]`
@@ -102,7 +103,7 @@ From the companies' own filings with NSE:
 
 ## On a phone
 
-- **Explore** (`components/shell/Explore.tsx`). The fifth place in the bar. Eight jobs by the thumb (Market, Sectors, Find, Read, Check, Funds, Plan, Learn), the tools of one above them, and a tab for the company in hand and for the tools used most.
+- **Explore** (`components/shell/Explore.tsx`). The fifth place in the bar. Eight cards (Market, Sectors, Find, Read, Check, Funds, Plan, Learn), each drawn in dots and naming what is in it. A card opens like a folder with its tools, each with a line on what it is for. Above them a box that finds a tool by the word somebody knows it by; the tools used most; and the company in hand, with all that can be done with it.
 - **You** (`components/shell/YouPanel.tsx`). The face at the top: account, alerts, three text sizes, light or dark, and the way to install.
 - **Install card** (`components/InstallCard.tsx`, rules in `lib/install.ts`). Offered on phones after 20 seconds on the first page of a visit, or 6 on a later one, once the reader has stopped scrolling. At most once a day, then after 2 days, 4 days and weekly. Never over a menu, a search or a half-typed word, and never on the login, account, reading, story or game pages. Android installs in one tap; an iPhone gets three pictured steps; inside Instagram, Facebook, LinkedIn or X it explains how to get to the real browser. Menu always has the same offer until it is installed.
 - **Installed app** (`components/PhoneApp.tsx`, `app/manifest.ts`). Clear of the iPhone's own bars, a back button on the iPhone, a fresh page after ten minutes away, shortcuts from the icon on Android, and a page of our own when there is no internet (`public/sw.js`, which stores nothing else).

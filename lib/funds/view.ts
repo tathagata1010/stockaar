@@ -1,4 +1,5 @@
 // What the fund pages say, worked out from prices and AMFI's report. Arithmetic only.
+import { slugOf } from "../utils";
 import { GROUPS, KIND, KINDS } from "./kinds";
 import type { Fund, FundFile, GroupId, KindId, PriceFile, Years } from "./types";
 
@@ -111,7 +112,7 @@ export type HouseRow = { slug: string; name: string; count: number; size: number
 export type KindRow = { id: KindId; name: string; group: GroupId; holds: string; count: number; mid: Years; cost: number | null; ahead: { ahead: number; of: number } };
 export type Track = { key: string; name: string; funds: Fund[] };
 export type Book = { day: string; costsOn: string; funds: Fund[]; byId: Map<string, Fund>; kinds: KindRow[]; houses: HouseRow[]; tracks: Map<string, Track> };
-export const slugOf = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export { slugOf };
 export function bookOf(file: FundFile): Book {
   const houses = new Map<string, HouseRow>(), tracks = new Map<string, Track>();
   for (const f of file.funds) {
