@@ -6,7 +6,7 @@ import { FreshnessStamp } from "@/components/ui/FreshnessStamp";
 import { smartReaderHref, externalLinkProps } from "@/lib/news/href";
 import { CollapsibleGroup } from "@/components/ui/CollapsibleGroup";
 
-const INITIAL_REST = 4;
+const INITIAL_REST = 3;
 
 export async function NewsSection({
   symbol,

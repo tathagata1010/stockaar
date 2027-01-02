@@ -60,3 +60,6 @@ export async function soon<T>(work: Promise<T>, ms: number): Promise<T | null> {
   const late = new Promise<null>((done) => { timer = setTimeout(() => done(null), ms); });
   return Promise.race([work.catch(() => null), late]).finally(() => clearTimeout(timer));
 }
+
+/** A name as it stands in an address: "Gaudium IVF & Women Health" is gaudium-ivf-and-women-health. */
+export const slugOf = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

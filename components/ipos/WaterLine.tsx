@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { DotStage } from "@/components/anim/DotStage";
 import { Roll } from "@/components/anim/Roll";
 import { still } from "@/components/anim/canvas";
@@ -86,7 +87,7 @@ export function WaterLine({ boards }: { boards: { id: Board; label: string; /** 
         <div aria-live="polite" className="mt-3 min-h-[8.5rem] rounded-md bg-bg-2 p-3.5 sm:min-h-[7.5rem]">
           {one ? (
             <>
-              <p className="flex items-baseline justify-between gap-3"><span className="min-w-0 truncate font-semibold">{one.n}</span><span className="shrink-0 text-xs t-muted">{day(one.on)}</span></p>
+              <p className="flex items-baseline justify-between gap-3"><Link href={`/ipos/${one.slug}`} className="-my-2 block min-w-0 truncate py-2 font-semibold underline underline-offset-4">{one.n}</Link><span className="shrink-0 text-xs t-muted">{day(one.on)}</span></p>
               <p className="mt-0.5 text-sm t-mid">{one.says}</p>
               <dl className="mt-2.5 grid grid-cols-3 gap-2 text-sm">
                 <div><dt className="text-xs t-muted">Paid</dt><dd className="font-medium tabular-nums">{rupees(one.at)}</dd></div>

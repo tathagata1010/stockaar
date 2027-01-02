@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { Fold, Folds } from "@/components/ui/Fold";
 import type { FilingDocument } from "@/lib/guidance";
 import type { DocNote } from "@/lib/guidance/document";
 
@@ -12,7 +13,7 @@ export function ReadItYourself({ documents, notes, summarised }: { documents: Fi
   if (!documents.length) return null;
   const read = documents.filter((d) => notes[d.url]);
   const rest = documents.filter((d) => !notes[d.url]);
-  return (
+  const card = (
     <section className="card min-w-0 p-4 sm:p-5">
       <h3 className="t-h3">Read it yourself</h3>
       {read.length > 0 && (
@@ -63,4 +64,6 @@ export function ReadItYourself({ documents, notes, summarised }: { documents: Fi
       {read.length > 0 && <p className="mt-2 t-caption">Summaries are written by AI from the document itself. A point is kept only if every figure in it appears in the lines it cites.</p>}
     </section>
   );
+  // With the call summed up above it, this is for whoever wants the papers.
+  return summarised ? <Folds><Fold title="Read it yourself" says={`${documents.length} ${documents.length === 1 ? "document" : "documents"} the company filed, the newest on ${day(documents.reduce((a, d) => (d.at > a ? d.at : a), ""))}`}>{card}</Fold></Folds> : card;
 }

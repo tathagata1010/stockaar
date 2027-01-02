@@ -1,15 +1,17 @@
+import Link from "next/link";
+import { ipoHref } from "@/lib/ipo-page";
 import { gain, listsOn, stageOf, timesText, today, type Stage } from "@/lib/ipo-view";
 import type { Issue } from "@/lib/ipos";
 import { cn } from "@/lib/utils";
 
 const short = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const rupees = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
+export const rupees = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const crore = (v: number) => `₹${(v >= 100 ? Math.round(v) : v).toLocaleString("en-IN")} crore`;
-const price = (i: Issue) => (i.at ? `₹${i.at}` : i.lo === i.hi ? `₹${i.hi}` : `₹${i.lo} to ₹${i.hi}`);
+export const priceOf = (i: Issue) => (i.at ? `₹${i.at}` : i.lo === i.hi ? `₹${i.hi}` : `₹${i.lo} to ₹${i.hi}`);
 const LABEL: Record<Stage, string> = { open: "Open now", closed: "Waiting to list", soon: "Coming up", listed: "Just listed" };
 
 /** Opens, closes, first day of trading, with the dot where things stand. It breathes while bids are being taken. */
-function Steps({ issue, stage, now }: { issue: Issue; stage: Stage; now: number }) {
+export function Steps({ issue, stage, now }: { issue: Issue; stage: Stage; now: number }) {
   const expected = listsOn(issue), late = stage === "closed" && expected < today(now), steps: [string, string][] = [["Opens", short(issue.open)], ["Closes", short(issue.close)], [stage === "listed" ? "Listed" : "Lists around", issue.on ? short(issue.on) : late ? "Any day now" : short(expected)]];
   const at = stage === "soon" ? -1 : stage === "open" ? 0 : stage === "closed" ? 1 : 2;
   return (
@@ -26,7 +28,7 @@ function Steps({ issue, stage, now }: { issue: Issue; stage: Stage; now: number 
 }
 
 /** Who wanted it: three groups on one scale, by ratio, since one can ask for a hundred times what another does. */
-function Wanted({ asked }: { asked: NonNullable<Issue["asked"]> }) {
+export function Wanted({ asked }: { asked: NonNullable<Issue["asked"]> }) {
   const groups = ([["Big funds", asked.big], ["Bids above ₹2 lakh", asked.rich], ["Small investors", asked.small]] as [string, number | undefined][]).filter((g): g is [string, number] => g[1] !== undefined), wide = (v: number) => Math.max(3, Math.min(100, (Math.log10(1 + v) / Math.log10(301)) * 100));
   return (
     <div className="mt-4">
@@ -43,7 +45,7 @@ function Wanted({ asked }: { asked: NonNullable<Issue["asked"]> }) {
 }
 
 /** Where each hundred rupees goes: into the company, or to those selling their own shares. */
-function Money({ fresh = 0, sale = 0 }: { fresh?: number; sale?: number }) {
+export function Money({ fresh = 0, sale = 0 }: { fresh?: number; sale?: number }) {
   const all = fresh + sale, share = Math.round((fresh / all) * 100);
   return (
     <div className="mt-4 text-sm">
@@ -60,13 +62,13 @@ export function NowCards({ issues, now }: { issues: Issue[]; now: number }) {
       {issues.map((i) => {
         const stage = stageOf(i, now), paid = i.at ?? i.hi, one = i.first && i.at ? (i.first[1] / i.at - 1) * 100 : null;
         return (
-          <li key={`${i.s}${i.open}`} className="card flex min-w-0 flex-col p-4">
+          <li key={`${i.s}${i.open}`} className="card relative flex min-w-0 flex-col p-4">
             <div className="flex items-center justify-between gap-2">
               <span className={cn("chip shrink-0", stage === "open" && "chip-accent")}>{stage === "open" && <span aria-hidden className="beat mr-1.5" />}{LABEL[stage]}</span>
               {i.b === "sme" && <span className="text-xs t-muted">Small company</span>}
             </div>
-            <h3 className="mt-2.5 truncate text-lg font-semibold leading-snug" title={i.n}>{i.n}</h3>
-            <p className="text-sm tabular-nums t-mid">{price(i)} a share</p>
+            <h3 className="mt-2.5 truncate text-lg font-semibold leading-snug" title={i.n}><Link href={ipoHref(i)} className="after:absolute after:inset-0 hover:underline">{i.n}</Link></h3>
+            <p className="text-sm tabular-nums t-mid">{priceOf(i)} a share</p>
             <Steps issue={i} stage={stage} now={now} />
             {one !== null ? <p className="mt-4 text-sm">Ended its first day <span className={cn("font-semibold tabular-nums", one > 0 ? "text-accent" : "text-danger")}>{gain(one)}</span> against the price paid.</p>
               : i.lot ? <p className="mt-4 text-sm"><span className="text-lg font-semibold tabular-nums">{rupees(i.lot * paid)}</span> <span className="t-mid">for {i.b === "sme" ? "two lots" : "one lot"}, {i.lot.toLocaleString("en-IN")} shares</span></p> : null}

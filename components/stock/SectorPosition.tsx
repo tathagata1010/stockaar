@@ -69,13 +69,13 @@ export async function SectorPosition({ symbol, sector }: { symbol: string; secto
 
   return (
     <div>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="max-md:card max-md:divide-y max-md:divide-hairline md:grid md:grid-cols-2 md:gap-4 xl:grid-cols-3">
         {rows.map(({ m, mine, all, place }) => (
-          <li key={m.question} className="card p-4 sm:p-5">
+          <li key={m.question} className="p-4 md:card md:p-5">
             <h3 className="text-sm t-muted">{m.question}</h3>
-            <p className="mt-0.5 t-h2">{place}</p>
-            <div className="mt-4"><PairBars mine={mine} typical={middleOf(all)} format={m.short} top={m.top} /></div>
-            <p className="mt-3 text-sm t-mid">{m.say(mine)}.</p>
+            <p className="mt-0.5 font-semibold md:t-h2">{place}</p>
+            <div className="mt-2.5 md:mt-4"><PairBars mine={mine} typical={middleOf(all)} format={m.short} top={m.top} /></div>
+            <p className="mt-2 text-sm t-mid md:mt-3">{m.say(mine)}.</p>
           </li>
         ))}
       </ul>
