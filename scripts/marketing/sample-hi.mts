@@ -40,7 +40,7 @@ const long: Shot[] = [
   { say: "आगे क्या होगा, यह *कोई नहीं जानता*। लेकिन किसी भी शेयर में *तीन चीज़ें* देखी जा सकती हैं।", show: "title", sign: "3", look: "sun" },
   { say: "मुनाफ़ा *नक़द में* मिला या नहीं। दाम *कितना ऊँचा* है। और वह अपने शिखर से *कितना नीचे* है।", show: "cards", take: "page", marks: ["look"] },
   { say: "यह सब Bazaardots पर *हर कंपनी* के पेज पर मिलता है। मुफ़्त, और बिना लॉगिन के।", show: "phone", take: "page", from: { zoom: 1.02 }, moves: [{ at: 0.3, to: { mark: "grow", zoom: 1.1 } }, { at: 0.62, to: { mark: "price", zoom: 1.1 } }] },
-  { say: "इस पेज का *लिंक नीचे* डिस्क्रिप्शन में है। अगली कहानी *किस शेयर* की हो? नीचे लिखिए।", show: "end", path: "/stock/CUPID" },
+  { say: "इस पेज का *लिंक नीचे* डिस्क्रिप्शन में है। अगली कहानी *कौन से शेयर* की हो? नीचे लिखिए।", show: "end", path: "/stock/CUPID" },
 ];
 const bad = [...short, ...long].flatMap((s) => unreadable(plainSay(s.say)));
 if (bad.length) throw new Error(`the voice cannot read: ${bad.join(", ")}`);
