@@ -16,6 +16,7 @@ export function useOpenByHash(open: (panel: string) => void) {
       const panel = target?.closest<HTMLElement>("[data-panel]")?.dataset.panel;
       if (!target || !panel) return;
       open(panel);
+      for (let e = target.closest("details"); e; e = e.parentElement?.closest("details") ?? null) e.open = true;
       // After the panel is on screen; a second time once its charts have taken their height.
       if (move) for (const wait of [0, 350]) setTimeout(() => target.scrollIntoView({ block: "start", behavior: "instant" }), wait);
     };

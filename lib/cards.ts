@@ -21,7 +21,8 @@ import { getIndexFile } from "./market-days";
 import { asBurst, asYear, seasonAt } from "./new-year";
 import { getYearTurn } from "./new-year-data";
 import { getIssues } from "./ipo-data";
-import { LANE, LAST, rowsOf as listings, tally, water } from "./ipo-view";
+import { findIssue, hundredOf, leadOf, pile, scaleOf } from "./ipo-page";
+import { gain, LANE, LAST, listed, luckyOf, rowsOf as listings, tally, water } from "./ipo-view";
 import { dateOf, moodView } from "./market-view";
 import { fileSlug } from "./index-links";
 import { ALL_SECTORS, NSE_SYMBOLS, SYMBOL_META_BY_SYMBOL } from "./nse-symbols";
@@ -198,6 +199,19 @@ async function ipos(): Promise<Card | null> {
   };
 }
 
+/** One IPO: what ₹100 became, or the odds of getting any. */
+async function ipo(word: string): Promise<Card | null> {
+  const file = await getIssues(), i = findIssue(file, word), foot = `NSE prices of ${dateOf(file.day)}. Not investment advice.`;
+  if (!i) return null;
+  const row = listed(i) ? listings(file, i.b).find((r) => r.s === i.s && r.on === i.on) : undefined;
+  if (row) {
+    const hundred = hundredOf(row.now, row.at), scale = scaleOf([hundred]);
+    return { kicker: "IPO corner", head: `${i.n}: ₹100 put in at the IPO is ₹${hundred} now.`, tail: `Day one ended ${gain(row.one)}.`, more: `Each dot is ₹${scale.unit}.`, foot, art: (w, h) => ({ looks: pile(hundred, scale, w, h, 40).looks }) };
+  }
+  const times = i.b === "main" ? i.asked?.small : undefined, k = times ? luckyOf(times) : 100, lead = leadOf(i, undefined, Date.now());
+  return { kicker: "IPO corner", head: `${i.n} IPO.`, tail: lead, foot, ...(times && k < 100 ? { more: "Of a hundred small investors who ask for one lot.", art: (w: number, h: number) => groups([{ n: k, big: String(k), small: "get shares", ink: "d1" }, { n: 100 - k, big: String(100 - k), small: "do not", ink: "soft" }], w, h) } : { art: plainDots() }) };
+}
+
 async function calls(): Promise<Card> {
   const data = await getScanData().catch(() => null), up = data?.results.counts["targets-raised"] ?? 0, cut = data?.results.counts["targets-cut"] ?? 0;
   if (!data || up + cut < 3) return { kicker: "Earnings calls", head: "Every earnings call in three lines.", tail: "With the exact words behind each one.", art: plainDots(), foot: NOT_ADVICE };
@@ -254,7 +268,7 @@ export async function cardOf(of: string | null): Promise<Card> {
   const page = pageOf(of), [, a = "", b = ""] = (page?.path ?? "/").split("/").map((s) => { try { return decodeURIComponent(s); } catch { return ""; } }), path = page?.path ?? "/";
   const own = b
     ? a === "stock" ? await stock(b) : a === "scans" && b !== "match" ? await scan(b) : a === "themes" ? await theme(b) : a === "sectors" ? await sector(b) : a === "compare" ? await compare(b) : a === "calculators" ? calculator(b, page!.query)
-      : a === "funds" && !["find", "compare", "category", "house"].includes(b) ? await fund(b) : a === "investors" ? await investor(b) : a === "indices" ? await index(b) : a === "learn" ? await guide(b) : null
+      : a === "funds" && !["find", "compare", "category", "house"].includes(b) ? await fund(b) : a === "investors" ? await investor(b) : a === "indices" ? await index(b) : a === "learn" ? await guide(b) : a === "ipos" ? await ipo(b) : null
     : path === "/week" ? await week() : path === "/mood" ? await mood() : path === "/concalls" ? await calls() : path === "/results" ? await results() : path === "/funds" ? await funds() : path === "/wish" ? await wish() : path === "/ipos" ? await ipos() : null;
   if (own) return own;
   if (MARKET_PAGES[path]) return market(MARKET_PAGES[path]);

@@ -5,6 +5,8 @@ import { getIndexFile } from "@/lib/market-days";
 import { INDICES } from "@/lib/market";
 import { getAllArticles } from "@/lib/learn";
 import { CALCS } from "@/lib/calc";
+import { getIssues } from "@/lib/ipo-data";
+import { ipoHref, pagesOf } from "@/lib/ipo-page";
 import { getFundBook } from "@/lib/funds/data";
 import { SCANS } from "@/lib/scans";
 import { getScanData } from "@/lib/scan-data";
@@ -122,6 +124,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const calculatorEntries: MetadataRoute.Sitemap = CALCS.filter((c) => !c.href).map((c) => ({ url: sitemapUrl(`/calculators/${c.id}`), changeFrequency: "monthly", priority: 0.8 }));
+  const issues = await getIssues().catch(() => null);
+  const ipoEntries: MetadataRoute.Sitemap = issues ? pagesOf(issues).map((i) => ({ url: sitemapUrl(ipoHref(i)), lastModified: new Date(`${issues.day}T12:30:00Z`), changeFrequency: "daily", priority: i.on ? 0.7 : 0.8 })) : [];
   const book = await getFundBook().catch(() => null);
   // Fund prices come once a day, in the evening.
   const priced = book ? { lastModified: new Date(`${book.day}T17:30:00Z`) } : {};
@@ -142,5 +146,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {}
 
   const daily = [...staticEntries.filter((e) => e.changeFrequency === "daily" || e.changeFrequency === "hourly"), ...indexEntries, ...themeEntries, ...sectorEntries, ...scanEntries, ...stockEntries, ...compareEntries].map((e) => ({ ...e, ...fresh }));
-  return [...daily, ...staticEntries.filter((e) => e.changeFrequency !== "daily" && e.changeFrequency !== "hourly"), ...investorEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
+  return [...daily, ...staticEntries.filter((e) => e.changeFrequency !== "daily" && e.changeFrequency !== "hourly"), ...investorEntries, ...ipoEntries, ...calculatorEntries, ...fundEntries, ...learnEntries];
 }

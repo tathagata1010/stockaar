@@ -26,6 +26,8 @@ export type Issue = {
   /** How many shares one became through splits and bonuses, when not 1. */
   k?: number;
 };
+/** Withdrawn or put off, or the extra days NSE lists as an issue of their own when people may take their bids back. NSE says so in the name. */
+export const calledOff = (i: Pick<Issue, "n">) => /-\s*issue\s+(?:withdrawn|postponed)|withdrawal option/i.test(i.n);
 export type IssueFile = { builtAt: number; /** Last session folded in. */ day: string; list: Issue[] };
 
 /* ---------- Reading NSE ---------- */

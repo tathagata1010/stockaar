@@ -2,12 +2,13 @@
 // here, so scripts/check-ipos.mts can hold every sentence against the figures.
 import { isTradingDay } from "./constants";
 import type { Look } from "./dots";
-import type { Board, Issue, IssueFile } from "./ipos";
+import { calledOff, type Board, type Issue, type IssueFile } from "./ipos";
+import { slugOf } from "./utils";
 
-const DAY = 86_400_000, IST = 19_800_000;
+export const DAY = 86_400_000, IST = 19_800_000;
 /** Bids are taken from 10 in the morning until 5 in the afternoon. */
 const OPENS_MIN = 600, CLOSES_MIN = 1020;
-const at = (day: string, minute = 0) => Date.parse(day) - IST + minute * 60_000;
+export const at = (day: string, minute = 0) => Date.parse(day) - IST + minute * 60_000;
 
 /** Where an issue stands. Worked out when it is looked at, never stored: a stored "open" is wrong the day after. */
 export type Stage = "soon" | "open" | "closed" | "listed";
@@ -22,15 +23,16 @@ export const today = (now: number) => new Date(now + IST).toISOString().slice(0,
 
 /** One listed company, with its gain or loss against the price people paid, in percent. */
 export type Row = {
-  s: string; n: string; b: Board; on: string; at: number; now: number;
+  s: string; n: string; /** Its own page is /ipos/<slug>. */ slug: string; b: Board; on: string; at: number; now: number;
   /** End of the first day, and now. */
   one: number; to: number;
   lot?: number; all?: number; small?: number; fresh?: number; sale?: number;
   /** What stands out about this one. */
   says: string;
 };
-const pct = (v: number, from: number) => Math.round((v / from - 1) * 1000) / 10;
-const listed = (i: Issue): i is Issue & { on: string; at: number; now: number; first: [number, number] } => !!(i.on && i.at && i.now && i.first);
+export const pct = (v: number, from: number) => Math.round((v / from - 1) * 1000) / 10;
+export type Listed = Issue & { on: string; at: number; now: number; first: [number, number] };
+export const listed = (i: Issue): i is Listed => !!(i.on && i.at && i.now && i.first) && !calledOff(i);
 
 const whole = (n: number) => Math.round(Math.abs(n)).toLocaleString("en-IN");
 export const timesText = (t: number) => (t >= 9.95 ? String(Math.round(t)) : String(Math.round(t * 10) / 10));
@@ -65,7 +67,7 @@ export const LAST = 100;
 /** The latest listings of a board, newest first. */
 export function rowsOf(file: IssueFile, board: Board): Row[] {
   const plain = file.list.filter((i) => i.b === board).filter(listed).sort((a, b) => (a.on === b.on ? a.s.localeCompare(b.s) : a.on < b.on ? 1 : -1)).map((i) => ({
-    s: i.s, n: i.n, b: i.b, on: i.on, at: i.at, now: i.now, one: pct(i.first[1], i.at), to: pct(i.now, i.at),
+    s: i.s, n: i.n, slug: slugOf(i.n), b: i.b, on: i.on, at: i.at, now: i.now, one: pct(i.first[1], i.at), to: pct(i.now, i.at),
     ...(i.lot ? { lot: i.lot } : {}), ...(i.asked ? { all: i.asked.all } : {}), ...(i.asked?.small !== undefined ? { small: i.asked.small } : {}), ...(i.fresh ? { fresh: i.fresh } : {}), ...(i.sale ? { sale: i.sale } : {}),
   }));
   const top = plain.slice(0, LAST), far = (sign: number) => top.reduce((a, b) => (b.to * sign > a.to * sign ? b : a), top[0]), best = far(1), worst = far(-1), sum = (r: Omit<Row, "says">) => (r.fresh ?? 0) + (r.sale ?? 0), large = plain.reduce((a, b) => (sum(b) > sum(a) ? b : a), plain[0]);
@@ -78,10 +80,10 @@ export const tally = (rows: Pick<Row, "one" | "to">[]): Tally => ({ n: rows.leng
 
 export const middle = (list: number[]) => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length ? Math.round((s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) * 10) / 10 : 0; };
 export type Rush = { label: string; n: number; one: number; to: number; /** How many of them are above the price paid now. */ up: number };
+export const RUSH: [string, number, number][] = [["Under 3 times", 0, 3], ["3 to 20 times", 3, 20], ["20 to 60 times", 20, 60], ["Over 60 times", 60, Infinity]];
 /** Listings by how many times over they were asked for, with the middle result of each group. */
 export function rushOf(rows: Row[]): Rush[] {
-  const steps: [string, number, number][] = [["Under 3 times", 0, 3], ["3 to 20 times", 3, 20], ["20 to 60 times", 20, 60], ["Over 60 times", 60, Infinity]];
-  return steps.map(([label, from, to]) => { const g = rows.filter((r) => r.all !== undefined && r.all >= from && r.all < to); return { label, n: g.length, one: middle(g.map((r) => r.one)), to: middle(g.map((r) => r.to)), up: g.filter((r) => r.to > 0).length }; }).filter((g) => g.n >= 5);
+  return RUSH.map(([label, from, to]) => { const g = rows.filter((r) => r.all !== undefined && r.all >= from && r.all < to); return { label, n: g.length, one: middle(g.map((r) => r.one)), to: middle(g.map((r) => r.to)), up: g.filter((r) => r.to > 0).length }; }).filter((g) => g.n >= 5);
 }
 
 /**
@@ -132,7 +134,7 @@ export function water(rows: Pick<Row, "one" | "to" | "on">[], when: "one" | "to"
 
 const ORDER: Record<Stage, number> = { open: 0, closed: 1, soon: 2, listed: 3 };
 /** Not trading yet. Ten days after the last bid something else has happened to it, such as a withdrawal. */
-const pending = (file: IssueFile, now: number) => file.list.filter((i) => !i.on && now - at(i.close) < 10 * DAY);
+const pending = (file: IssueFile, now: number) => file.list.filter((i) => !i.on && !calledOff(i) && now - at(i.close) < 10 * DAY);
 /** Issues of the moment: open, waiting to list, coming up, and then the newest listings until there are four. */
 export function nowOf(file: IssueFile, now: number, least = 4, most = 8): Issue[] {
   const live = pending(file, now).sort((a, b) => ORDER[stageOf(a, now)] - ORDER[stageOf(b, now)] || (a.b === b.b ? 0 : a.b === "main" ? -1 : 1) || a.close.localeCompare(b.close) || (b.asked?.all ?? 0) - (a.asked?.all ?? 0)).slice(0, most);
@@ -142,7 +144,7 @@ export function nowOf(file: IssueFile, now: number, least = 4, most = 8): Issue[
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const count = (n: number) => COUNT[n] ?? String(n);
-const long = (day: string) => `${new Date(day).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" })} ${new Date(day).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" })}`;
+export const long = (day: string) => `${new Date(day).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" })} ${new Date(day).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" })}`;
 /** One line for the top of the page: what can be done today. */
 export function statusSays(file: IssueFile, now: number): string {
   const live = pending(file, now), of = (s: Stage) => live.filter((i) => stageOf(i, now) === s), open = of("open"), closed = of("closed"), soon = of("soon").sort((a, b) => a.open.localeCompare(b.open));

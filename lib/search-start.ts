@@ -4,8 +4,11 @@ import { CALCS, hrefOf } from "./calc";
 import { KINDS } from "./funds/kinds";
 import { change } from "./index-days";
 import { indexHref } from "./index-links";
+import { getIssues } from "./ipo-data";
+import { ipoHref, pagesOf } from "./ipo-page";
 import { getIndexFile, getStockDays, oncePer } from "./market-days";
 import type { IndexFile } from "./index-days";
+import type { IssueFile } from "./ipos";
 import { NSE_SYMBOLS } from "./nse-symbols";
 import { SCANS } from "./scans";
 import type { StockDays } from "./stock-days";
@@ -13,7 +16,7 @@ import { seriesOf } from "./stock-days";
 import { THEMES } from "./themes";
 
 export type MiniMarket = { name: string; href: string; closes: number[]; move: number };
-export type Place = { label: string; href: string; kind: "Index" | "Theme" | "Scan" | "Calculator" | "Funds"; words?: string };
+export type Place = { label: string; href: string; kind: "Index" | "Theme" | "Scan" | "Calculator" | "Funds" | "IPO"; words?: string };
 export type SearchStart = { day: string | null; main: MiniMarket[]; sectors: MiniMarket[]; traded: { symbol: string; name: string; move: number | null }[]; places: Place[] };
 
 const MONTH = 21;
@@ -47,8 +50,11 @@ const LISTS: Place[] = [
   ...SCANS.map((s): Place => ({ label: s.name, href: `/scans/${s.id}`, kind: "Scan" })),
 ];
 
+/** Newly listed companies are not in our list of stocks yet, so this is where a search finds them. */
+const iposOf = (file: IssueFile | null): Place[] => (file ? pagesOf(file).map((i) => ({ label: `${i.n} IPO`, href: ipoHref(i), kind: "IPO", words: i.s })) : []);
+
 export async function searchStart(): Promise<SearchStart> {
-  const [index, stocks] = await Promise.all([getIndexFile(), getStockDays()]);
+  const [index, stocks, issues] = await Promise.all([getIndexFile(), getStockDays(), getIssues().catch(() => null)]);
   const { main, sectors, places } = marketsOf(index);
-  return { day: stocks.days.at(-1) ?? null, main, sectors, traded: tradedOf(stocks), places: [...places, ...LISTS] };
+  return { day: stocks.days.at(-1) ?? null, main, sectors, traded: tradedOf(stocks), places: [...places, ...LISTS, ...iposOf(issues)] };
 }

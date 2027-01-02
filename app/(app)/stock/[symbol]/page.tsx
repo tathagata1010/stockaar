@@ -9,7 +9,7 @@ import { getShareholdingTimeline } from "@/lib/xbrl-shp";
 import { fetchCorporateActions } from "@/lib/events";
 import { buildScorecard } from "@/lib/scorecard";
 import { NSE_SYMBOLS } from "@/lib/nse-symbols";
-import { symbolParam } from "@/lib/utils";
+import { cn, symbolParam } from "@/lib/utils";
 import { jsonLdText, preview, siteUrl } from "@/lib/seo";
 import { AddStockDetailButton } from "@/components/AddStockDetailButton";
 import { PriceChartAdvanced, type ChartMarker } from "@/components/PriceChartAdvanced";
@@ -30,13 +30,12 @@ import { Everywhere } from "@/components/stock/Everywhere";
 import { NextSteps } from "@/components/NextSteps";
 import { SinceLastVisit } from "@/components/stock/SinceLastVisit";
 import { FitsYou } from "@/components/you/Touches";
-import { StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
+import { SectionHeader, StickyScrollLayout, StickySection, type StickySection as TS } from "@/components/StickyScrollLayout";
 import { NewsSection } from "@/components/NewsSection";
 import { GoodAndWatch, PassesScans, QuickChecks, StrengthAndTrend } from "@/components/stock/StockInsights";
 import { has, BalanceSheet, CashFlow, Ratios, SalesAndProfit } from "@/components/stock/Accounts";
 import { CompactHead } from "@/components/stock/CompactHead";
 import { Panel } from "@/components/ui/Panel";
-import { Parts } from "@/components/ui/Parts";
 import { HealthScore } from "@/components/stock/Statements";
 import { ManagementOutlook } from "@/components/stock/ManagementOutlook";
 import { ConcallSummary } from "@/components/stock/ConcallSummary";
@@ -57,6 +56,7 @@ import { AnnouncementList } from "@/components/AnnouncementList";
 import { KINDS, getAnnouncements } from "@/lib/announcements";
 import { HeroMetrics } from "@/components/stock/HeroMetrics";
 import { ShareButton } from "@/components/stock/ShareButton";
+import { Fold, Folds } from "@/components/ui/Fold";
 import { SendRow } from "@/components/share/SendRow";
 import { QuickActions } from "@/components/stock/QuickActions";
 import { YouHold } from "@/components/holdings/YouHold";
@@ -74,7 +74,7 @@ import { segmentView } from "@/lib/segments";
 import { accountChecks } from "@/lib/red-flags";
 import { compareHref } from "@/lib/compare";
 import { getOwners, ownerKey, ownerName, ownerSlug } from "@/lib/owners";
-import { getStakes } from "@/lib/stake-changes";
+import { getStakes, promoterNet } from "@/lib/stake-changes";
 import { IndicesHolding, PriceLevels } from "@/components/stock/PriceLevels";
 import { StakeNotes } from "@/components/stock/StakeNotes";
 import { NamedOwners } from "@/components/stock/NamedOwners";
@@ -178,6 +178,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
     { id: "about", label: "About", hint: "The business and its dividends", icon: <Building2 className={icon} />, tint: "--t-plum" },
   ];
 
+  const part = (id: string) => sections.find((s) => s.id === id);
   const site = siteUrl();
   const jsonLd = [
     {
@@ -205,6 +206,7 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }}
       />
       <StickyScrollLayout
+        flow
         hero={heroShell}
         sections={sections}
         rightRail={<StockRightRail symbol={symbol} exchange={meta.exchange} sector={meta.sector} />}
@@ -228,37 +230,36 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         </StickySection>
 
         <StickySection id="price">
-          <SectionHeader title="Price" subtitle="Where it stands, whether buyers are holding on, and how it has done beside the market" />
+          <SectionHeader of={part("price")} title="Price" subtitle="Where it stands, whether buyers are holding on, and how it has done beside the market" />
           <div className="space-y-4">
             <Suspense fallback={<SectionSkeleton h={320} />}>
               <PriceLevels symbol={symbol} exchange={meta.exchange} name={meta.name} />
             </Suspense>
-            <div className="swipe grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+            <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <Suspense fallback={<SectionSkeleton h={300} />}><StrengthAndTrend entry={meta} /></Suspense>
               <Suspense fallback={<SectionSkeleton h={300} />}><ReturnsAgainstNifty symbol={symbol} /></Suspense>
-              <Suspense fallback={null}><FuturesCard symbol={symbol} /></Suspense>
-              <Suspense fallback={null}><IndicesHolding symbol={symbol} /></Suspense>
             </div>
+            <Suspense fallback={null}><MoreOnPrice symbol={symbol} /></Suspense>
             <Suspense fallback={<SectionSkeleton h={200} />}><PassesScans entry={meta} /></Suspense>
           </div>
         </StickySection>
 
         <StickySection id="outlook">
-          <SectionHeader title="What management said" subtitle="Their latest earnings call or results presentation, in short. Open any line to read the exact words." />
+          <SectionHeader of={part("outlook")} title="What management said" subtitle="Their latest earnings call or results presentation, in short. Open any line to read the exact words." />
           <Suspense fallback={<SectionSkeleton h={420} />}>
             <OutlookSection symbol={symbol} exchange={meta.exchange} />
           </Suspense>
         </StickySection>
 
         <StickySection id="financials">
-          <SectionHeader title="Results" subtitle="What the company sold, what it kept, and what it owns and owes" />
+          <SectionHeader of={part("financials")} title="Results" subtitle="What the company sold, what it kept, and what it owns and owes" />
           <Suspense fallback={<SectionSkeleton h={600} />}>
             <ResultsSection symbol={symbol} exchange={meta.exchange} />
           </Suspense>
         </StickySection>
 
         <StickySection id="checks">
-          <SectionHeader title="Checks" subtitle="Fixed rules, the same for every company. Each shows its working." />
+          <SectionHeader of={part("checks")} title="Checks" subtitle="Fixed rules, the same for every company. Each shows its working." />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="min-w-0 space-y-4">
               <Suspense fallback={<SectionSkeleton h={360} />}><QuickChecks entry={meta} /></Suspense>
@@ -271,14 +272,14 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         </StickySection>
 
         <StickySection id="value">
-          <SectionHeader title="Value" subtitle="What today's price asks of the company" />
+          <SectionHeader of={part("value")} title="Value" subtitle="What today's price asks of the company" />
           <Suspense fallback={<SectionSkeleton h={480} />}>
             <ValueSection symbol={symbol} exchange={meta.exchange} name={meta.name} />
           </Suspense>
         </StickySection>
 
         <StickySection id="peers">
-          <SectionHeader title="Against its peers" subtitle={`${meta.name} ${besideWords(symbol, meta.sector)}`} />
+          <SectionHeader of={part("peers")} title="Against its peers" subtitle={`${meta.name} ${besideWords(symbol, meta.sector)}`} />
           <Suspense fallback={<SectionSkeleton h={320} />}>
             <div className="space-y-4">
               <SectorPosition symbol={symbol} sector={meta.sector} />
@@ -288,14 +289,14 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         </StickySection>
 
         <StickySection id="shareholding">
-          <SectionHeader title="Owners" subtitle="Who holds the shares, and how that has changed" />
+          <SectionHeader of={part("shareholding")} title="Owners" subtitle="Who holds the shares, and how that has changed" />
           <Suspense fallback={<SectionSkeleton h={360} />}>
             <OwnersSection symbol={symbol} exchange={meta.exchange} />
           </Suspense>
         </StickySection>
 
         <StickySection id="announcements">
-          <SectionHeader title="News" subtitle="What the company told the exchange, and headlines that name it" />
+          <SectionHeader of={part("announcements")} title="News" subtitle="What the company told the exchange, and headlines that name it" />
           <div className="space-y-4">
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <Panel title="Told to the exchange" lead="Without the routine notices">
@@ -313,14 +314,14 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         </StickySection>
 
         <StickySection id="about">
-          <SectionHeader title={`About ${meta.name}`} subtitle="The business, what it pays out, and who follows it" />
+          <SectionHeader of={part("about")} title={`About ${meta.name}`} subtitle="The business, what it pays out, and who follows it" />
           <div className="space-y-4">
             <Suspense fallback={<SectionSkeleton h={200} />}>
               <AboutSection symbol={symbol} exchange={meta.exchange} name={meta.name} sector={meta.sector} industry={meta.industry} />
             </Suspense>
             <div className="grid items-start gap-4 lg:grid-cols-2">
-              <Suspense fallback={<SectionSkeleton />}><Payouts symbol={symbol} exchange={meta.exchange} /></Suspense>
               <Suspense fallback={<SectionSkeleton />}><Analysts symbol={symbol} exchange={meta.exchange} /></Suspense>
+              <Suspense fallback={<SectionSkeleton h={72} />}><Payouts symbol={symbol} exchange={meta.exchange} /></Suspense>
             </div>
           </div>
         </StickySection>
@@ -334,6 +335,18 @@ export default async function StockDetailPage(props: { params: Promise<{ symbol:
         <Everywhere entry={meta} />
       </Suspense>
     </main>
+  );
+}
+
+/** Bets on the price, and the indices that hold the share. Either can be missing, so they are read before the lines are written. */
+async function MoreOnPrice({ symbol }: { symbol: string }) {
+  const [futures, indices] = await Promise.all([FuturesCard({ symbol }), IndicesHolding({ symbol })]);
+  if (!futures && !indices) return null;
+  return (
+    <Folds>
+      {futures && <Fold title="Bets in the futures market" says="Whether new buyers or new sellers came in">{futures}</Fold>}
+      {indices && <Fold title="Indices it is part of" says="And how they are doing">{indices}</Fold>}
+    </Folds>
   );
 }
 
@@ -398,12 +411,18 @@ async function OwnersSection({ symbol, exchange }: { symbol: string; exchange: "
   // FII/DII/MF/Retail timeline only available for NSE-listed names.
   const nse = exchange === "NSE";
   const [timeline, owners, stakes] = await Promise.all([nse ? getShareholdingTimeline(symbol) : null, nse ? getOwners().then((o) => o[symbol]) : undefined, nse ? getStakes().then((s) => s[symbol]) : undefined]);
+  const own = stakes ? promoterNet(stakes, owners) : null;
+  const outsider = owners?.holders.filter((h) => h.kind !== "promoter").sort((a, b) => b.pct - a.pct)[0];
   const named = new Map((owners?.holders ?? []).map((h) => [ownerKey(ownerName(h.name, h.kind)), `/investors/${ownerSlug(ownerName(h.name, h.kind))}`]));
   return (
     <div className="space-y-4">
       <Shareholding timeline={timeline} />
-      {stakes && <StakeNotes notes={stakes} owners={owners} linkTo={(who) => named.get(ownerKey(who)) ?? null} />}
-      {owners && <NamedOwners owners={owners} />}
+      {(stakes || outsider) && (
+        <Folds>
+          {stakes && <Fold title="Large holders buying and selling" says={own?.net ? `Promoters ${own.net > 0 ? "bought" : "sold"} ${Math.abs(own.net).toFixed(2)}% of the company on the exchange in six months` : `${stakes.length} ${stakes.length === 1 ? "notice" : "notices"} filed in the past year`}><StakeNotes notes={stakes} owners={owners} linkTo={(who) => named.get(ownerKey(who)) ?? null} /></Fold>}
+          {owners && outsider && <Fold title="Who they are, by name" says={`${ownerName(outsider.name, outsider.kind)} holds ${outsider.pct.toFixed(1)}%, the most outside the promoters`}><NamedOwners owners={owners} /></Fold>}
+        </Folds>
+      )}
     </div>
   );
 }
@@ -437,7 +456,9 @@ async function PeersSection({ symbol, sector }: { symbol: string; sector: import
 }
 
 async function Payouts({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
-  return <CorporateActions actions={await fetchCorporateActions(symbol, exchange)} />;
+  const actions = await fetchCorporateActions(symbol, exchange), last = [...actions.dividends].sort((a, b) => b.date - a.date)[0], all = actions.dividends.length + actions.splits.length;
+  if (!all) return <CorporateActions actions={actions} />;
+  return <Folds><Fold title="Dividends and splits" says={last ? `The last dividend was ₹${last.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} a share, in ${new Date(last.date).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}` : "Every split of the past five years"}><CorporateActions actions={actions} /></Fold></Folds>;
 }
 
 async function Analysts({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
@@ -474,25 +495,19 @@ async function ResultsSection({ symbol, exchange }: { symbol: string; exchange: 
     <div className="space-y-4">
       <ResultsInWords lines={words} />
       {f && <Financials f={f} />}
-      <Parts label="Parts of the accounts" items={[
-        { id: "sales", label: "Sales and profit", content: (
-          <div className="space-y-4">
-            <SalesAndProfit quarters={f?.quarters ?? []} years={yearly} statements={years} currency={f?.currency} />
-            <LongGrowth years={long} />
-          </div>
-        ) },
-        ...(has(years, "assets", "equity") || (!lender && has(years, "ocf", "profit")) ? [{ id: "balance", label: lender ? "What it owns and owes" : "Debt and cash", content: (
-          <div className="grid gap-4 lg:grid-cols-2 [&>:only-child]:lg:col-span-2">
-            <BalanceSheet years={years} lender={lender} />
-            {!lender && <CashFlow years={years} />}
-          </div>
-        ) }] : []),
-        ...(years.length > 1 ? [{ id: "ratios", label: "Ratios", content: <Ratios years={years} lender={lender} /> }] : []),
-        ...(segments || materials.length ? [{ id: "parts", label: segments ? "Where sales come from" : "Raw materials", content: (
-          <div className="space-y-4">{segments && <Segments view={segments} url={filed?.url} />}<RawMaterials links={materials} /></div>
-        ) }] : []),
-        ...(reports.length ? [{ id: "reports", label: "Annual reports", content: <AnnualReports reports={reports} /> }] : []),
-      ]} />
+      <SalesAndProfit quarters={f?.quarters ?? []} years={yearly} statements={years} currency={f?.currency} />
+      <Folds>
+        {long.length > 3 && <Fold title="Growth over the long run" says={`${long.length} years of sales and profit`}><LongGrowth years={long} /></Fold>}
+        {(has(years, "assets", "equity") || (!lender && has(years, "ocf", "profit"))) && (
+          <Fold title={lender ? "What it owns and owes" : "Debt and cash"} says={lender ? "Where its money comes from, year by year" : "Who paid for what it owns, and whether profit arrives as cash"}>
+            <div className="grid gap-6 lg:grid-cols-2 [&>:only-child]:lg:col-span-2"><BalanceSheet years={years} lender={lender} />{!lender && <CashFlow years={years} />}</div>
+          </Fold>
+        )}
+        {years.length > 1 && <Fold title="Ratios, year by year" says={lender ? "What it earns on its money, and more" : "Margins, returns, debt and days to collect"}><Ratios years={years} lender={lender} /></Fold>}
+        {segments && <Fold title="Where the sales come from" says={segments.words[0] ?? "Each business, its share and its growth"}><Segments view={segments} url={filed?.url} /></Fold>}
+        {materials.length > 0 && <Fold title="What it buys" says={materials.map((m) => m.material.name).slice(0, 3).join(", ")}><RawMaterials links={materials} /></Fold>}
+        {reports.length > 0 && <Fold title="Annual reports" says={`${reports.length} of them, as filed`}><AnnualReports reports={reports} /></Fold>}
+      </Folds>
     </div>
   );
 }
@@ -501,7 +516,18 @@ async function ResultsSection({ symbol, exchange }: { symbol: string; exchange: 
 async function AccountCards({ symbol, exchange }: { symbol: string; exchange: "NSE" | "BSE" }) {
   const { filed, lender, years } = await accountsOf(symbol, exchange);
   const checks = accountChecks(years, filed, lender), tests = healthTests(years, lender);
-  return <>{checks && <RedFlags checks={checks} />}{tests && <HealthScore tests={tests} />}</>;
+  if (!checks && !tests) return null;
+  const odd = checks?.filter((c) => c.flagged).length ?? 0, passed = tests?.filter((t) => t.pass).length ?? 0;
+  // Something to ask about stands in the open. Nothing odd takes a line.
+  return (
+    <>
+      {checks && odd > 0 && <RedFlags checks={checks} />}
+      <Folds className={cn("self-start", !odd && "lg:col-span-2")}>
+        {checks && !odd && <Fold title="Nothing odd in the accounts" says="The checks it passed, and the rule for each"><RedFlags checks={checks} /></Fold>}
+        {tests && <Fold title={`Healthier than last year? ${passed} of ${tests.length}`} says={passed >= 7 ? "Strong on the nine questions of the Piotroski score" : passed <= 3 ? "Weak on the nine questions of the Piotroski score" : "In between, on the nine questions of the Piotroski score"}><HealthScore tests={tests} /></Fold>}
+      </Folds>
+    </>
+  );
 }
 
 /** The yearly chart and the statements below it must agree, so both read the statements when those are complete. */
@@ -522,7 +548,7 @@ async function ValueSection({ symbol, exchange, name }: { symbol: string; exchan
         </Panel>
         <ValuationHistory symbol={symbol} exchange={exchange} years={years} peNow={f?.trailingPE ?? null} price={quote?.lastPrice ?? null} eps={f?.trailingEps ?? null} />
       </div>
-      {f && <KeyStats f={f} year={await yearRange(symbol, quote, f)} />}
+      {f && <Folds><Fold title="Every key number" says="With a line on what each one means"><KeyStats f={f} year={await yearRange(symbol, quote, f)} /></Fold></Folds>}
     </div>
   );
 }
@@ -567,15 +593,6 @@ async function AboutSection({
       fallbackSector={sector}
       fallbackIndustry={industry}
     />
-  );
-}
-
-function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="mb-4">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      {subtitle && <p className="mt-0.5 text-sm t-mid">{subtitle}</p>}
-    </div>
   );
 }
 

@@ -100,7 +100,7 @@ export async function PassesScans({ entry }: { entry: SymbolEntry }) {
   return (
     <Panel title={scans.length ? `On ${scans.length} of our lists today` : "On none of our lists today"} lead="Open one to see the rule, the other stocks on it, and how such stocks did next">
       {scans.length > 0 && (
-        <MoreItems first={6} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <MoreItems first={3} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {scans.map((s) => (
             <li key={s.id}>
               <Link href={`/scans/${s.id}`} prefetch={false} className="card-link flex h-full items-center gap-3 rounded-lg border border-hairline bg-card-2 p-2.5">

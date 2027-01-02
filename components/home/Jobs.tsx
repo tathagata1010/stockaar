@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export function Jobs({ className }: { className?: string }) {
   return (
     <section aria-label="What do you want to do?" className={cn("lg:hidden", className)}>
-      <div className="grid grid-cols-4 gap-2">{MENU.map((g) => <JobTile key={g.id} job={g} onClick={() => openExplore(g.id)} aria-haspopup="dialog" className="!border-border bg-card" />)}</div>
+      <div className="grid grid-cols-4 gap-2">{MENU.map((g) => <JobTile key={g.id} job={g} onClick={() => openExplore(g.id)} aria-haspopup="dialog" />)}</div>
     </section>
   );
 }

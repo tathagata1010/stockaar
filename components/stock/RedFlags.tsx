@@ -27,7 +27,7 @@ export function RedFlags({ checks }: { checks: AccountCheck[] }) {
           ))}
         </ul>
       )}
-      <details className="group border-b border-hairline">
+      <details open={!flags.length} className="group border-b border-hairline">
         <summary className="cursor-pointer py-3 text-sm font-medium hover:underline">{clear} checks it passed, and the rule for each</summary>
         <ul className="grid gap-x-12 pb-3 md:grid-cols-2">
           {rest.map((c) => (

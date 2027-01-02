@@ -45,7 +45,7 @@ function fit(typed: string, name: string, symbol = ""): number {
 const best = <T,>(list: T[], score: (x: T) => number, most: number) =>
   list.map((x) => ({ x, s: score(x) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, most).map((r) => r.x);
 
-const PAGES: { label: string; desc?: string; href: string }[] = MENU.flatMap((g) => g.items);
+const PAGES: { label: string; desc?: string; href: string; also?: string }[] = MENU.flatMap((g) => g.items);
 let kept: Promise<SearchStart | null> | null = null;
 /** Fetched when the box is first opened, once a visit. */
 const load = () => (kept ??= fetch("/api/search/start").then((r) => (r.ok ? r.json() : null)).then((b) => b?.data ?? null).catch(() => null).then((d) => { if (!d) kept = null; return d; }));
@@ -82,7 +82,7 @@ export function StockSearch({ compact = false }: { compact?: boolean }) {
     return {
       stocks: best(NSE_SYMBOLS, (s: SymbolEntry) => (s.symbol === nick ? 1100 : fit(typed, s.name.toLowerCase(), s.symbol.toLowerCase())), 6),
       places: typed.length < 2 ? [] : best<Place>(start?.places ?? [], (p) => fit(typed, p.label.toLowerCase().replace(/^nifty (india )?/, "")) || fit(typed, p.label.toLowerCase()) || (p.words?.toLowerCase().includes(typed) ? 50 : 0), 4),
-      pages: typed.length < 2 ? [] : best(PAGES, (p) => fit(typed, p.label.toLowerCase()) || (typed.length > 3 && p.desc?.toLowerCase().includes(typed) ? 50 : 0), 3),
+      pages: typed.length < 2 ? [] : best(PAGES, (p) => fit(typed, p.label.toLowerCase()) || (p.also?.split(" ").some((w) => w.startsWith(typed)) ? 60 : typed.length > 3 && p.desc?.toLowerCase().includes(typed) ? 50 : 0), 3),
     };
   }, [typed, start]);
 
