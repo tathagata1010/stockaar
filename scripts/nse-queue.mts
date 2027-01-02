@@ -93,11 +93,11 @@ export function nseQueue({ gapMs, marker = path.join(os.tmpdir(), "stockaar-nse-
 
 /** Text of any NSE address, in its turn, as a visitor who opened `page` first. Null when it does not exist; throws when it was not read. */
 export async function nseFetcher(queue: ReturnType<typeof nseQueue>, page: string) {
-  const { getNseCookie, NSE_UA } = await import("../lib/shareholding");
+  const { getNseCookie, NSE_UA } = await import("../lib/shareholding"), { cookieFor } = await import("../lib/nse-site");
   let cookie = (await getNseCookie()) ?? "";
   return (url: string) => queue.run(async (): Promise<string | null> => {
     for (let i = 0; i < 3; i++) {
-      const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: page, Cookie: cookie }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+      const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: page, ...cookieFor(url, cookie) }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
       const text = r?.ok ? await r.text().catch(() => "") : "";
       // A refusal can also arrive as a web page with status 200.
       if (r?.status === 403 || r?.status === 429 || /^\s*<(!doctype )?html/i.test(text)) throw new NseRefused(url);

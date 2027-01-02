@@ -8,6 +8,7 @@ import { ownerKey, ownerName, tidyName, type Owners } from "./owners";
 import { getNseCookie, NSE_UA } from "./shareholding";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
 import seed from "./stake-changes-seed.json";
+import { NSE_SITE } from "./nse-site";
 
 /** Bought or sold on the exchange; passed within a group or family; new shares; anything else, such as a gift. */
 export type How = "market" | "within" | "issue" | "other";
@@ -122,9 +123,9 @@ export const getStakes = cache(async (): Promise<StakesFile> => {
   return joined.out;
 });
 
-export const STAKES_PAGE = "https://www.nseindia.com/companies-listing/corporate-filings-regulation-29";
+export const STAKES_PAGE = `${NSE_SITE}/companies-listing/corporate-filings-regulation-29`;
 const slashDay = (ms: number) => { const [y, m, d] = new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 10).split("-"); return `${d}-${m}-${y}`; };
-export const stakesUrl = (from: number, to: number) => `https://www.nseindia.com/api/corporate-sast-reg29?index=equities&from_date=${slashDay(from)}&to_date=${slashDay(to)}`;
+export const stakesUrl = (from: number, to: number) => `${NSE_SITE}/api/corporate-sast-reg29?index=equities&from_date=${slashDay(from)}&to_date=${slashDay(to)}`;
 async function nseJson(url: string): Promise<unknown> {
   const cookie = await getNseCookie();
   const res = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "application/json, text/plain, */*", Referer: STAKES_PAGE, ...(cookie ? { Cookie: cookie } : {}) }, cache: "no-store", signal: AbortSignal.timeout(15_000) });

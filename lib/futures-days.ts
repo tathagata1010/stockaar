@@ -9,6 +9,7 @@ import { NSE_SYMBOLS } from "./nse-symbols";
 import { NSE_UA } from "./shareholding";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
 import { unzip } from "./unzip";
+import { NSE_SITE } from "./nse-site";
 
 const FUTURES_KEY = "futures-days:v1", WATCH_KEY = "exchange-watch-days:v1", TTL_SEC = 45 * 24 * 60 * 60;
 const SEED = futuresSeed as unknown as FuturesFile, WATCH_SEED = watchSeed as unknown as WatchFile;
@@ -16,7 +17,7 @@ const flip = (day: string, sep = "") => day.split("-").reverse().join(sep);
 export const contractsUrl = (day: string) => `https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_${day.replaceAll("-", "")}_F_0000.csv.zip`;
 export const peopleUrl = (day: string) => `https://nsearchives.nseindia.com/content/nsccl/fao_participant_oi_${flip(day)}.csv`;
 export const watchUrl = (day: string) => `https://nsearchives.nseindia.com/content/cm/REG1_IND${flip(day).slice(0, 4)}${day.slice(2, 4)}.csv`;
-const FUNDS_URL = "https://www.nseindia.com/api/fiidiiTradeReact";
+const FUNDS_URL = `${NSE_SITE}/api/fiidiiTradeReact`;
 
 /** A later deployment can carry newer data than the saved copy, so the newer of the two wins. */
 export const getFutures = cache(async (): Promise<FuturesFile> => {
@@ -30,7 +31,7 @@ export const getWatch = cache(async (): Promise<WatchFile> => {
 
 async function ask(url: string): Promise<Buffer | "none" | "failed"> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: "https://www.nseindia.com/all-reports" }, signal: AbortSignal.timeout(25_000), cache: "no-store" });
+    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: `${NSE_SITE}/all-reports` }, signal: AbortSignal.timeout(25_000), cache: "no-store" });
     return r.status === 404 ? "none" : r.ok ? Buffer.from(await r.arrayBuffer()) : "failed";
   } catch { return "failed"; }
 }

@@ -9,12 +9,13 @@ import { daysAfter } from "./market-days";
 import { getNseCookie, NSE_UA } from "./shareholding";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
 import { isFor, splitsByDay, type CorporateAction } from "./stock-days";
+import { cookieFor, NSE_SITE } from "./nse-site";
 
 export const IPOS_KEY = "ipos:v1";
 const TTL_SEC = 60 * 86_400;
 /** Thirteen months: enough for the last hundred on each board. */
 const KEEP_MS = 400 * 86_400_000;
-const NSE = "https://www.nseindia.com/api";
+const NSE = `${NSE_SITE}/api`;
 export const LISTS = [`${NSE}/public-past-issues`, `${NSE}/ipo-current-issue`, `${NSE}/all-upcoming-issues?category=ipo`];
 export const detailUrl = (i: Issue) => `${NSE}/ipo-detail?symbol=${encodeURIComponent(i.s)}&series=${i.b === "sme" ? "SME" : "EQ"}`;
 const dmy = (day: string, sep = "") => day.split("-").reverse().join(sep);
@@ -68,7 +69,7 @@ export async function warmIssues() {
   const get: Get = async (url) => {
     // One at a time, with a pause: NSE turns away whoever asks too fast.
     await new Promise((r) => setTimeout(r, 400));
-    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: "https://www.nseindia.com/market-data/all-upcoming-issues-ipo", Cookie: cookie }, signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: `${NSE_SITE}/market-data/all-upcoming-issues-ipo`, ...cookieFor(url, cookie) }, signal: AbortSignal.timeout(20_000), cache: "no-store" });
     if (r.status === 404) return null;
     const text = r.ok ? await r.text() : "";
     if (!text || /^\s*</.test(text)) throw new Error(`NSE ${r.status}`);

@@ -11,6 +11,7 @@ import { NSE_SYMBOLS } from "../lib/nse-symbols";
 import { addActions, type PayoutFile } from "../lib/payouts";
 import { getNseCookie, NSE_UA } from "../lib/shareholding";
 import type { CorporateAction } from "../lib/stock-days";
+import { cookieFor, NSE_SITE } from "../lib/nse-site";
 
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib");
 const PAYOUTS = path.join(LIB, "payouts-seed.json"), KNOWN = path.join(LIB, "known-as-seed.json");
@@ -19,7 +20,7 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10), dmy = (t: num
 const cookie = (await getNseCookie()) ?? "";
 async function get(url: string): Promise<string> {
   for (let i = 0; ; i++) {
-    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: "https://www.nseindia.com/companies-listing/corporate-filings-actions", Cookie: cookie }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: `${NSE_SITE}/companies-listing/corporate-filings-actions`, ...cookieFor(url, cookie) }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
     if (r?.ok) return r.text();
     if (i === 3) throw new Error(`${url} answered ${r?.status ?? "nothing"}`);
     await new Promise((go) => setTimeout(go, 3_000 * (i + 1)));
@@ -42,7 +43,7 @@ const find = (symbol: string, code?: string) => (code && isin.get(code)) ?? foll
 const rows: Row[] = [];
 const from = all ? Date.parse("2015-01-01") : Date.now() - 90 * DAY, step = 150 * DAY;
 for (let t = from; t < Date.now(); t += step + DAY) {
-  const list = JSON.parse(await get(`https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${dmy(t)}&to_date=${dmy(Math.min(Date.now(), t + step))}`)) as Row[];
+  const list = JSON.parse(await get(`${NSE_SITE}/api/corporates-corporateActions?index=equities&from_date=${dmy(t)}&to_date=${dmy(Math.min(Date.now(), t + step))}`)) as Row[];
   console.log(`${iso(t)}: ${list.length} notices`);
   rows.push(...list);
   await new Promise((go) => setTimeout(go, 1_200));

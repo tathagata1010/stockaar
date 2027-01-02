@@ -7,6 +7,7 @@
 
 import { redis } from "./redis";
 import { getNseCookie } from "./shareholding";
+import { NSE_SITE } from "./nse-site";
 
 export type Filing = {
   id: string; // NSE seq_id — stable per announcement
@@ -26,7 +27,7 @@ const NSE_HEADERS: Record<string, string> = {
   "User-Agent": NSE_UA,
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-US,en;q=0.9",
-  Referer: "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+  Referer: `${NSE_SITE}/companies-listing/corporate-filings-announcements`,
 };
 
 const LIST_CACHE_TTL_SEC = 180; // cron polls every few minutes anyway
@@ -71,7 +72,7 @@ export async function fetchTodayFilings(): Promise<Filing[]> {
   if (!cookie) return [];
 
   const today = ddmmyyyy(new Date());
-  const url = `https://www.nseindia.com/api/corporate-announcements?index=equities&from_date=${today}&to_date=${today}`;
+  const url = `${NSE_SITE}/api/corporate-announcements?index=equities&from_date=${today}&to_date=${today}`;
 
   let rows: NseRow[] = [];
   try {

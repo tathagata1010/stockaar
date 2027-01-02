@@ -14,6 +14,7 @@ import { addIndexDay, emptyIndexFile, indexGroup, indexName, indexSlug } from ".
 import { readEtfList } from "../lib/etfs";
 import { addStockDay, emptyStockDays, splitsByDay, type CorporateAction, gapsIn, unitSplits } from "../lib/stock-days";
 import { NSE_SYMBOLS } from "../lib/nse-symbols";
+import { NSE_SITE } from "../lib/nse-site";
 
 const KEPT = path.join(os.tmpdir(), "stockaar-days");
 fs.mkdirSync(KEPT, { recursive: true });
@@ -62,7 +63,7 @@ if (!process.argv.includes("--assemble")) {
   console.log(`${recent.length} sessions from ${recent[0]}, ${weekly.length} weekly readings from ${weekly[0]}; ${jobs.length} files to download`);
   const queue = nseQueue({ gapMs: 1000 });
   await queue.rested();
-  const get = await nseFetcher(queue, "https://www.nseindia.com/all-reports");
+  const get = await nseFetcher(queue, `${NSE_SITE}/all-reports`);
   let ok = 0, none = 0, later = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     for (let job = jobs.shift(); job && !queue.stopped; job = jobs.shift()) {
@@ -87,12 +88,12 @@ const held = (kind: "stocks" | "indices") => fs.readdirSync(KEPT).filter((f) => 
 
 if (!fs.existsSync(LISTS) || process.argv.includes("--lists")) {
   const queue = nseQueue({ gapMs: 1000 });
-  const get = await nseFetcher(queue, "https://www.nseindia.com/market-data/live-equity-market");
+  const get = await nseFetcher(queue, `${NSE_SITE}/market-data/live-equity-market`);
   const dmy = (t: number) => new Date(t).toISOString().slice(0, 10).split("-").reverse().join("-");
   const actions: CorporateAction[] = [];
   const start = Date.parse(held("stocks")[0] ?? new Date(Date.now() - 370 * 86_400_000).toISOString().slice(0, 10));
   for (let from = start; from <= Date.now(); from += 60 * 86_400_000) {
-    const text = await get(`https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${dmy(from)}&to_date=${dmy(Math.min(Date.now(), from + 59 * 86_400_000))}`);
+    const text = await get(`${NSE_SITE}/api/corporates-corporateActions?index=equities&from_date=${dmy(from)}&to_date=${dmy(Math.min(Date.now(), from + 59 * 86_400_000))}`);
     actions.push(...(JSON.parse(text ?? "[]") as CorporateAction[]).map(({ symbol, exDate, subject }) => ({ symbol, exDate, subject })));
   }
   const etfs = await get("https://nsearchives.nseindia.com/content/equities/eq_etfseclist.csv") ?? "";

@@ -12,6 +12,7 @@ import { XMLParser } from "fast-xml-parser";
 import { redis } from "./redis";
 import { fetchScreenerShareholding } from "./screener-shp";
 import { getNseCookie, NSE_UA, parseNseDate } from "./shareholding";
+import { NSE_SITE } from "./nse-site";
 
 export type ShareholdingBreakdown = {
   asOnDate: string; // ISO date like "2026-03-31"
@@ -228,14 +229,14 @@ async function fetchQuarterBreakdown(xbrlUrl: string): Promise<ShareholdingBreak
 async function listFilings(symbol: string): Promise<{ xbrlUrl: string; asOnDate: string }[]> {
   const cookie = await getNseCookie();
   if (!cookie) return [];
-  const url = `https://www.nseindia.com/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`;
+  const url = `${NSE_SITE}/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`;
   try {
     const res = await fetch(url, {
       headers: {
         "User-Agent": NSE_UA,
         Accept: "application/json, text/plain, */*",
         Cookie: cookie,
-        Referer: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
+        Referer: `${NSE_SITE}/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
       },
       next: { revalidate: 0 },
       signal: AbortSignal.timeout(12_000),
