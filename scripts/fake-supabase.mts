@@ -230,7 +230,9 @@ export async function startFakeSupabase(port = 0, { tokenSeconds = 3600 } = {}) 
       if (among !== undefined) { where.push(`${id(k)}::text in (${among.split(",").map((x) => put(x.replace(/^"|"$/g, ""))).join(", ") || "null"})`); continue; }
       const [, op, val] = v.match(/^(eq|gte|lte|neq)\.(.*)$/) ?? [];
       if (!op) throw new Stop(400, "bad_filter", v);
-      where.push(`${id(k)}::text ${{ eq: "=", gte: ">=", lte: "<=", neq: "<>" }[op]} ${put(val)}`);
+      // A time is compared as a time: written out, "2027-01-08 09:00" sorts before "2027-01-08T03:00".
+      const time = /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(val);
+      where.push(`${id(k)}${time ? "" : "::text"} ${{ eq: "=", gte: ">=", lte: "<=", neq: "<>" }[op]} ${put(val)}${time ? "::text::timestamptz" : ""}`);
     }
     const cols = (q.get("select") ?? "*").split(",").map((c) => (c === "*" ? "*" : id(c.trim()))).join(", "), cond = where.length ? ` where ${where.join(" and ")}` : "";
     const back = h.prefer?.includes("return=representation") ? ` returning ${cols}` : "";

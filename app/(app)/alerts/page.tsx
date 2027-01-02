@@ -79,7 +79,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile value={active} label="Watching now" note={Number.isFinite(max) ? `Your plan allows ${max}` : "No limit on your plan"} />
-        <StatTile value={sent7d ?? 0} label="Sent this week" note="At most one from each alert every six hours" />
+        <StatTile value={sent7d ?? 0} label="Sent this week" note="At most one message on price or volume and one on news or filings, from each alert every six hours" />
         <StatTile value={open ? "On" : "Paused"} label="Price checks" note="Every 15 minutes on trading days, 9:38 am to 3:23 pm" />
         <StatTile value={isNight() ? "Paused" : "On"} label="News and filings" note="At least every half hour, 8:38 am to 9:08 pm, weekends too. Later ones are sent in the morning" />
       </div>

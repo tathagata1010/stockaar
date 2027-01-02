@@ -32,7 +32,7 @@ export async function pushTo(device: Device, note: Note, post: typeof publicPost
       TTL: KEEP_SECONDS,
       // Otherwise a sleeping phone may hold it back for an hour.
       urgency: "high",
-      // While the phone is off, a newer message about the same alert takes the place of the older one.
+      // While the phone is off, a newer message with the same tag takes the place of the older one.
       topic: note.tag.replace(/[^A-Za-z0-9]/g, "").slice(0, 32) || undefined,
     });
     const status = await post(to, Object.fromEntries(Object.entries(headers).map(([k, v]) => [k, String(v)])), body as Buffer, 8_000);
