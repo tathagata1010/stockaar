@@ -31,6 +31,7 @@ export function AlertForm({ disabled, defaultSymbol, onSaved }: { disabled?: boo
   const [label, setLabel] = useState("");
   const [t, setT] = useState<TriggerState>(INITIAL);
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
 
   const anyEnabled = t.price.enabled || t.move.enabled || t.volume.enabled || t.news.enabled || t.filing.enabled;
 
@@ -74,6 +75,7 @@ export function AlertForm({ disabled, defaultSymbol, onSaved }: { disabled?: boo
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return setError(json.error ?? "Could not create alert");
       setSymbol(defaultSymbol ?? "");
+      setRound(round + 1);
       setLabel("");
       setT(INITIAL);
       onSaved?.();
@@ -86,10 +88,14 @@ export function AlertForm({ disabled, defaultSymbol, onSaved }: { disabled?: boo
       <h2 className="mb-4 t-h3">New alert</h2>
 
       <div className="grid gap-3 md:grid-cols-[1.4fr_0.7fr_1.4fr]">
+        {/* What the box says is what is saved: a pick stays in it, and typing over it lets go of the pick. */}
         <SymbolPicker
+          key={round}
           size="sm"
           placeholder="Company, such as TCS"
-          defaultSymbol={symbol}
+          defaultSymbol={defaultSymbol}
+          clearOnSelect={false}
+          onEdit={() => setSymbol("")}
           disabled={disabled || pending}
           onSelect={onPick}
           recentKey="stockaar:alerts:recents"

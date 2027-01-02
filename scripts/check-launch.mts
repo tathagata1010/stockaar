@@ -52,7 +52,9 @@ assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "stru
 {
   const { crons } = JSON.parse(fs.readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
   const routes = fs.readdirSync("app/api/cron").filter((d) => fs.existsSync(`app/api/cron/${d}/route.ts`)).sort();
-  assert.deepEqual(crons.map((c) => c.path.replace("/api/cron/", "")).sort(), routes, "every route in app/api/cron must be scheduled exactly once in vercel.json");
+  assert.deepEqual([...new Set(crons.map((c) => c.path.replace("/api/cron/", "")))].sort(), routes, "every route in app/api/cron must be scheduled in vercel.json, and nothing else");
+  const twice = crons.map((c) => c.path).filter((p, i, all) => all.indexOf(p) !== i);
+  assert.deepEqual(twice, ["/api/cron/check-alerts"], "one schedule each, but for the alerts: every half hour all week, and twice as often while the market is open");
   for (const c of crons) assert.equal(c.schedule.split(" ").length, 5, c.path);
   for (const r of routes) assert.match(fs.readFileSync(`app/api/cron/${r}/route.ts`, "utf8"), /if \(!isJob\(req\)\)/, `${r} must check CRON_SECRET with isJob`);
   // Search engines trust a notice only if the same word is served at the site's root.

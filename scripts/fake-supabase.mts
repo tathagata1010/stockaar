@@ -225,6 +225,9 @@ export async function startFakeSupabase(port = 0, { tokenSeconds = 3600 } = {}) 
     if (method === "PATCH") set = Object.entries(body as object).map(([k, v]) => `${id(k)} = ${put(v)}`).join(", ");
     for (const [k, v] of q) {
       if (["select", "order", "limit", "columns", "on_conflict"].includes(k)) continue;
+      // None of the values our code sends this way holds a comma.
+      const among = v.match(/^in\.\((.*)\)$/)?.[1];
+      if (among !== undefined) { where.push(`${id(k)}::text in (${among.split(",").map((x) => put(x.replace(/^"|"$/g, ""))).join(", ") || "null"})`); continue; }
       const [, op, val] = v.match(/^(eq|gte|lte|neq)\.(.*)$/) ?? [];
       if (!op) throw new Stop(400, "bad_filter", v);
       where.push(`${id(k)}::text ${{ eq: "=", gte: ">=", lte: "<=", neq: "<>" }[op]} ${put(val)}`);
@@ -236,8 +239,8 @@ export async function startFakeSupabase(port = 0, { tokenSeconds = 3600 } = {}) 
       const [col, dir] = (q.get("order") ?? "").split(".");
       sql = `select ${cols} from public.${id(table)}${cond}${col ? ` order by ${id(col)} ${dir === "desc" ? "desc" : "asc"}` : ""}${q.get("limit") ? ` limit ${Number(q.get("limit"))}` : ""}`;
     } else if (method === "POST") {
-      const row = (Array.isArray(body) ? body[0] : body) as Record<string, unknown>;
-      sql = `insert into public.${id(table)} (${Object.keys(row).map(id).join(", ")}) values (${Object.values(row).map(put).join(", ")})${back}`;
+      const all = [body].flat() as Record<string, unknown>[], names = Object.keys(all[0]);
+      sql = `insert into public.${id(table)} (${names.map(id).join(", ")}) values ${all.map((row) => `(${names.map((n) => put(row[n])).join(", ")})`).join(", ")}${back}`;
     } else if (method === "PATCH") sql = `update public.${id(table)} set ${set}${cond}${back}`;
     else sql = `delete from public.${id(table)}${cond}${back}`;
     const { rows } = await as(db, role, claims, sql, args);

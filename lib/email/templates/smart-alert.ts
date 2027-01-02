@@ -3,6 +3,7 @@ import type { TriggerKind, Triggers } from "@/lib/alerts/schema";
 import type { NewsItem } from "@/lib/news";
 import type { Filing } from "@/lib/filings";
 import { APP_NAME } from "@/lib/constants";
+import { changeIsToday } from "@/lib/alerts/hours";
 
 export type SmartAlertEmailInput = {
   symbol: string;
@@ -18,7 +19,8 @@ export type SmartAlertEmailInput = {
   };
   brief: string;
   news?: NewsItem;
-  filing?: Filing;
+  /** The one that matters most first. */
+  filings?: Filing[];
   llmAvailable: boolean;
 };
 
@@ -55,7 +57,7 @@ export function smartAlertEmailSubject(i: SmartAlertEmailInput): string {
       case "news":
         return `${i.symbol} — material news`;
       case "filing":
-        return `${i.symbol} — corporate filing`;
+        return `${i.symbol} — ${(i.filings?.length ?? 0) > 1 ? `${i.filings!.length} corporate filings` : "corporate filing"}`;
       default:
         return `${i.symbol} — alert`;
     }
@@ -93,12 +95,12 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
       <div style="margin-top:6px;font-size:14px;font-weight:600;color:#0e1525">${escapeHtml(i.news.title)}</div>
       <div style="margin-top:4px;font-size:12px;color:#5a6478">${escapeHtml(i.news.publisher)} · <a href="${escapeHtml(i.news.url)}" style="color:#4f46e5;text-decoration:none">Read source ↗</a></div>
     </div>` : "";
-  const filingBlock = i.filing ? `
+  const filingBlock = (i.filings ?? []).map((f) => `
     <div style="margin-top:18px;border-top:1px solid #e2e7f0;padding-top:18px">
-      <div style="font-size:11px;color:#5a6478;text-transform:uppercase;font-weight:700;letter-spacing:0.05em">${escapeHtml(i.filing.subject)}</div>
-      <div style="margin-top:6px;font-size:14px;font-weight:600;color:#0e1525">${escapeHtml(i.filing.body || i.filing.subject)}</div>
-      ${i.filing.pdfUrl ? `<div style="margin-top:4px;font-size:12px;color:#5a6478"><a href="${escapeHtml(i.filing.pdfUrl)}" style="color:#4f46e5;text-decoration:none">View filing \u2197</a></div>` : ""}
-    </div>` : "";
+      <div style="font-size:11px;color:#5a6478;text-transform:uppercase;font-weight:700;letter-spacing:0.05em">${escapeHtml(f.subject)}</div>
+      <div style="margin-top:6px;font-size:14px;font-weight:600;color:#0e1525">${escapeHtml(f.body || f.subject)}</div>
+      ${f.pdfUrl ? `<div style="margin-top:4px;font-size:12px;color:#5a6478"><a href="${escapeHtml(f.pdfUrl)}" style="color:#4f46e5;text-decoration:none">View filing \u2197</a></div>` : ""}
+    </div>`).join("");
   const llmFooter = i.llmAvailable ? "" : `
     <div style="margin-top:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px 12px;font-size:11px;color:#9a3412">
       AI brief unavailable today — basic snapshot only.
@@ -123,7 +125,7 @@ export function smartAlertEmailHtml(i: SmartAlertEmailInput): string {
         <div style="font-size:18px;font-weight:700;margin-top:2px">${inr(i.snapshot.price)}</div>
       </div>
       <div>
-        <div style="font-size:10px;color:#5a6478;text-transform:uppercase;font-weight:700">Day</div>
+        <div style="font-size:10px;color:#5a6478;text-transform:uppercase;font-weight:700">${changeIsToday() ? "Day" : "Last trading day"}</div>
         <div style="font-size:18px;font-weight:700;color:${changeColor};margin-top:2px">${pct(i.snapshot.changePct)}</div>
       </div>
       <div>

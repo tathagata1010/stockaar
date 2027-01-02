@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { pageUser } from "@/lib/auth/user";
+import { isNight } from "@/lib/alerts/hours";
 import { PLANS, type PlanId, isMarketOpen } from "@/lib/constants";
+import { NSE_SYMBOLS } from "@/lib/nse-symbols";
 import { NewAlert } from "@/components/alerts/NewAlert";
 import { AlertsList } from "@/components/AlertsList";
 import { StockLogo } from "@/components/StockLogo";
@@ -33,8 +35,9 @@ function timeAgo(iso: string): string {
 
 const KIND_LABEL: Record<ActivityRow["kind"], string> = { price: "Price reached", move: "Big move", volume: "Heavy volume", news: "News", filing: "Filing" };
 
-export default async function AlertsPage() {
-  const me = await pageUser("/alerts");
+export default async function AlertsPage({ searchParams }: { searchParams: Promise<{ symbol?: string | string[] }> }) {
+  const asked = [(await searchParams).symbol].flat()[0]?.toUpperCase(), symbol = NSE_SYMBOLS.find((s) => s.symbol === asked)?.symbol;
+  const me = await pageUser(symbol ? `/alerts?symbol=${encodeURIComponent(symbol)}` : "/alerts");
   if (!me) redirect("/auth/login?next=/alerts");
   const { supabase, user } = me;
 
@@ -72,16 +75,17 @@ export default async function AlertsPage() {
     <main>
       <div className="page-head">
         <h1 className="t-hero">Alerts</h1>
-        <p className="mt-1 max-w-2xl text-sm t-mid">Choose a stock and what you want to hear about. We email you when it happens, with two or three lines on what changed{push && <>, and can <a href="#phone" className="underline underline-offset-4">tell your phone too</a></>}.</p>
+        <p className="mt-1 max-w-2xl text-sm t-mid">Choose a stock and what you want to hear about. We email you soon after it happens, with two or three lines on what changed{push && <>, and can <a href="#phone" className="underline underline-offset-4">tell your phone too</a></>}.</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile value={active} label="Watching now" note={Number.isFinite(max) ? `Your plan allows ${max}` : "No limit on your plan"} />
-        <StatTile value={sent7d ?? 0} label="Sent this week" note="At most one a stock every six hours" />
-        <StatTile className="max-sm:col-span-2" value={open ? "On" : "Paused"} label="Price checks" note={open ? "Every ten minutes until 3:30 pm" : "They start again when the market opens. News and filings are watched all day"} />
+        <StatTile value={sent7d ?? 0} label="Sent this week" note="At most one from each alert every six hours" />
+        <StatTile value={open ? "On" : "Paused"} label="Price checks" note="Every 15 minutes on trading days, 9:38 am to 3:23 pm" />
+        <StatTile value={isNight() ? "Paused" : "On"} label="News and filings" note="At least every half hour, 8:38 am to 9:08 pm, weekends too. Later ones are sent in the morning" />
       </div>
 
       <section className="mt-4">
-        <NewAlert disabled={atLimit} first={!alerts?.length} push={push} />
+        <NewAlert disabled={atLimit} symbol={symbol} first={!alerts?.length} push={push} />
       </section>
 
       {recent.length > 0 && (

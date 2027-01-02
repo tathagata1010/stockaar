@@ -102,7 +102,7 @@ export function TickerChip({ symbol, name, variant = "outline", size = "sm", cla
             <ChipAction href={`/stock/${symbol}`} icon={LineChart} label="Open stock page" />
             <ChipAction href={`/tools/doctor?symbol=${symbol}`} icon={Stethoscope} label="Doctor verdict" />
             <ChipAction href={`/tools/stock-check?symbol=${symbol}`} icon={SearchCheck} label="Stock check" />
-            <ChipAction href={`/alerts?symbol=${symbol}`} icon={Bell} label="Set an alert" />
+            <ChipAction href={`/alerts?symbol=${encodeURIComponent(symbol)}`} icon={Bell} label="Set an alert" />
             <ChipAction href={`/watchlist?add=${symbol}`} icon={Star} label="Add to watchlist" />
             <ChipAction href={`/news?stock=${symbol}`} icon={Newspaper} label="Read news" />
           </span>

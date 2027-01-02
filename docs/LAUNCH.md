@@ -18,7 +18,7 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
    | --- | --- | --- |
    | `/api/cron/warm-universe` | Weekdays 10:02, 12:02, 14:02 and 16:02 | The first visitor waits while figures load |
    | `/api/cron/warm-technicals` | Weekdays 10:17, 12:17, 14:17 and 16:17 | No scans, map, market health or strength ratings until someone waits for them |
-   | `/api/cron/check-alerts` | Weekdays every 15 minutes, 9:38 to 15:23 | Price alerts are not sent |
+   | `/api/cron/check-alerts` | Every 30 minutes, 8:38 to 21:08, every day; every 15 minutes from 9:38 to 15:23 on weekdays (two lines in `vercel.json`) | No alerts are sent. News and filings are made up for by the next run, prices are not |
    | `/api/cron/daily-brief` | Weekdays 7:27 | No morning email. Nobody gets two in a day, however often it is called |
    | `/api/cron/crawl-news` | Hourly, 5:41 to 23:41 | News goes stale, and announcements are missed. NSE's feed only holds one day, so a missed day cannot be recovered |
    | `/api/cron/guidance` | Every 2 hours | New call transcripts, press releases and presentations are not read or summarised |
