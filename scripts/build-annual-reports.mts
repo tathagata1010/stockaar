@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NSE_SITE } from "../lib/nse-site";
 
 for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
@@ -25,14 +26,14 @@ const KEEP = 10;
 
 const queue = nseQueue({ gapMs: 1000 });
 await queue.rested();
-const get = await nseFetcher(queue, "https://www.nseindia.com/companies-listing/corporate-filings-annual-reports");
+const get = await nseFetcher(queue, `${NSE_SITE}/companies-listing/corporate-filings-annual-reports`);
 const work = NSE_SYMBOLS.map((e) => e.symbol).filter((s) => (only.size ? only.has(s) : all ? !fresh[s] : !(done[s]?.[0]?.[0] >= latestDue)));
 console.log(`${Object.keys(done).length} companies stored, reading ${work.length}`);
 let ok = 0, none = 0, later = 0;
 await Promise.all([1, 2].map(async () => {
   for (let s = work.shift(); s && !queue.stopped; s = work.shift()) {
     try {
-      const t = await get(`https://www.nseindia.com/api/annual-reports?index=equities&symbol=${encodeURIComponent(s)}`);
+      const t = await get(`${NSE_SITE}/api/annual-reports?index=equities&symbol=${encodeURIComponent(s)}`);
       let rows: { toYr?: string; fileName?: string }[] = [];
       try { const j = JSON.parse(t ?? "[]"); rows = Array.isArray(j) ? j : j.data ?? []; } catch { throw new NotRead(s); }
       const years = new Map<number, string>();

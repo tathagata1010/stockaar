@@ -13,6 +13,7 @@ import { addActions, addSplits, type PayoutFile } from "./payouts";
 import { getNseCookie, NSE_UA } from "./shareholding";
 import { loadSnapshot, saveSnapshot } from "./snapshot-store";
 import { addStockDay, gapsIn, isoDay, unitSplits, splitsByDay, type CorporateAction, type StockDays } from "./stock-days";
+import { cookieFor, NSE_SITE } from "./nse-site";
 
 const INDEX_KEY = "index-days:v1";
 const STOCK_KEY = "stock-days:v1";
@@ -65,7 +66,7 @@ export function daysAfter(from: string, now = Date.now(), most = 20): string[] {
 type Answer = { text: string } | "none" | "failed";
 async function ask(url: string, cookie: string): Promise<Answer> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: "https://www.nseindia.com/all-reports", Cookie: cookie }, signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    const r = await fetch(url, { headers: { "User-Agent": NSE_UA, Accept: "*/*", Referer: `${NSE_SITE}/all-reports`, ...cookieFor(url, cookie) }, signal: AbortSignal.timeout(20_000), cache: "no-store" });
     if (r.status === 404) return "none";
     const text = r.ok ? await r.text() : "";
     return text && !/^\s*</.test(text) ? { text } : "failed";
@@ -115,7 +116,7 @@ export async function warmMarketDays(): Promise<{ indices: string; stocks: strin
   const stocks = structuredClone(s0), etfs = structuredClone(e0);
   const due = daysAfter(newest(stocks));
   if (due.length) {
-    const list = await ask(`https://www.nseindia.com/api/corporates-corporateActions?index=equities&from_date=${ddmmyyyy(due[0], "-")}&to_date=${ddmmyyyy(due.at(-1)!, "-")}`, cookie);
+    const list = await ask(`${NSE_SITE}/api/corporates-corporateActions?index=equities&from_date=${ddmmyyyy(due[0], "-")}&to_date=${ddmmyyyy(due.at(-1)!, "-")}`, cookie);
     // Without the list a split would look like a crash, so Yahoo is asked instead.
     let splits: ReturnType<typeof splitsByDay> | null = null, actions: CorporateAction[] | null = null;
     try { actions = list !== "failed" && list !== "none" ? (JSON.parse(list.text) as CorporateAction[]) : null; splits = actions && splitsByDay(actions); } catch { /* Not JSON: a refusal. */ }

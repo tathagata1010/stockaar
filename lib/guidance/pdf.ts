@@ -10,11 +10,13 @@
 // (DOMMatrix, Path2D) at module load. Eager import would crash any server
 // route that transitively imports this file (e.g. the /guidance read page).
 
+import { NSE_SITE } from "../nse-site";
+
 const PDF_HEADERS: Record<string, string> = {
   "User-Agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
   Accept: "application/pdf,*/*",
-  Referer: "https://www.nseindia.com/",
+  Referer: `${NSE_SITE}/`,
 };
 
 // Cap PDF download to ~10 MB; transcripts/decks rarely exceed this and bigger

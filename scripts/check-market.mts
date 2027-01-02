@@ -1,7 +1,9 @@
 // Run: npx tsx scripts/check-market.mts
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { classify, merge, parseFeed, tidy } from "../lib/announcements";
 import { extractSymbols, mentions } from "../lib/mentions";
+import { cookieFor, NSE_SITE } from "../lib/nse-site";
 import { pack, unpack } from "../lib/snapshot-store";
 import { ALL_SECTORS } from "../lib/nse-symbols";
 import { PRICE_RULES } from "../lib/price-rules";
@@ -14,6 +16,14 @@ import { treemap } from "../lib/treemap";
 import { summariseWeek, weekHeadline } from "../lib/week";
 import { formatMoney } from "../lib/utils";
 import { growthText } from "../components/ui/StockCells";
+
+// --- NSE's address is written in one place, and its cookie goes to its own domain only
+const naming = ["lib", "app", "components", "scripts"].flatMap((d) => (fs.readdirSync(d, { recursive: true }) as string[]).map((f) => `${d}/${f.replaceAll("\\", "/")}`)).filter((f) => /\.(m?[jt]sx?|mts)$/.test(f) && /https:\/\/www\.nseindia\./.test(fs.readFileSync(f, "utf8")));
+assert.deepEqual(naming, ["lib/nse-site.ts"], "use NSE_SITE from lib/nse-site.ts");
+assert.deepEqual(cookieFor(`${NSE_SITE}/api/x`, "a=1"), { Cookie: "a=1" });
+assert.deepEqual(cookieFor(NSE_SITE.replace("www.", "nsearchives."), "a=1"), { Cookie: "a=1" });
+for (const other of ["https://nsearchives.nseindia.com/a.csv", "https://notnseindia.in/a", `${NSE_SITE}.example.com/a`]) assert.deepEqual(cookieFor(other, "a=1"), {}, other);
+assert.deepEqual(cookieFor(NSE_SITE, ""), {});
 
 // --- prices after an unadjusted split are kept, the ones before are dropped
 const series = (closes: number[]) => ({ closes, volumes: closes.map(() => 1), candles: closes.map((c) => ({ o: c, h: c, l: c, c })), days: closes.map((_, i) => `d${i}`), times: closes.map((_, i) => i) });

@@ -6,6 +6,7 @@
 // administrative noise. Reuses the same cookie-warmup as lib/shareholding.ts.
 
 import { getNseCookie } from "./shareholding";
+import { NSE_SITE } from "./nse-site";
 
 export type Filing = {
   id: string; // NSE seq_id — stable per announcement
@@ -25,7 +26,7 @@ const NSE_HEADERS: Record<string, string> = {
   "User-Agent": NSE_UA,
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-US,en;q=0.9",
-  Referer: "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+  Referer: `${NSE_SITE}/companies-listing/corporate-filings-announcements`,
 };
 
 // Routine disclosures with no economic content — never worth an alert.
@@ -62,7 +63,7 @@ export async function fetchFilingsSince(since: number): Promise<Filing[]> {
   const cookie = await getNseCookie();
   if (!cookie) return [];
 
-  const url = `https://www.nseindia.com/api/corporate-announcements?index=equities&from_date=${nseDay(since)}&to_date=${nseDay(Date.now())}`;
+  const url = `${NSE_SITE}/api/corporate-announcements?index=equities&from_date=${nseDay(since)}&to_date=${nseDay(Date.now())}`;
 
   let rows: NseRow[] = [];
   try {
