@@ -150,7 +150,7 @@ export async function postBluesky(post: Post, image: Image): Promise<PostResult>
         $type: "app.bsky.feed.post",
         text: rich.text,
         facets: rich.facets,
-        langs: ["en"],
+        langs: [post.lang ?? "en"],
         createdAt: new Date().toISOString(),
         ...(i === 0 && embed ? { embed } : {}),
         ...(root && parent ? { reply: { root, parent } } : {}),
@@ -195,7 +195,7 @@ export async function postMastodon(post: Post, image: Image, idempotencyKey: str
     const res = await fetch(`${base}/api/v1/statuses`, {
       method: "POST",
       headers: { ...auth, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify({ status: post.channels.mastodon.text, media_ids: mediaIds, visibility: "public", language: "en" }),
+      body: JSON.stringify({ status: post.channels.mastodon.text, media_ids: mediaIds, visibility: "public", language: post.lang ?? "en" }),
     });
     if (!res.ok) throw new Error(await failText(res));
     const json = (await res.json()) as { id?: string; url?: string };
@@ -270,7 +270,7 @@ export async function postYouTube(post: Post, video: NonNullable<Video>): Promis
       method: "POST",
       headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": video.mime, "X-Upload-Content-Length": String(bytes.length) },
       body: JSON.stringify({
-        snippet: { title: v.title, description: v.text, tags: videoTags(post), categoryId: "27", defaultLanguage: "en" },
+        snippet: { title: v.title, description: v.text, tags: videoTags(post), categoryId: "27", defaultLanguage: post.lang ?? "en", ...(post.lang ? { defaultAudioLanguage: post.lang } : {}) },
         status: { privacyStatus: env("YOUTUBE_PRIVACY") || "public", selfDeclaredMadeForKids: false },
       }),
     });

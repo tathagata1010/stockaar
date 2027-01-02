@@ -54,6 +54,8 @@ export type Story = {
   alt: string;
   /** What this post used up, remembered once it is published so later posts do not repeat it. */
   covers?: { stock?: string; calls?: Record<string, string>; offering?: string; short?: string };
+  /** The language it is spoken and written in; English when left out. Networks show a post to people who read its language. */
+  lang?: "en" | "hi";
   /** Choices made for this post (its opening, topic, voice), so results can be compared by them. */
   traits?: Record<string, string>;
 };
