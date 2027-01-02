@@ -13,6 +13,7 @@ import { follow, readWatch, type WatchFile } from "../lib/exchange-watch";
 import { contractsUrl, peopleUrl, watchUrl } from "../lib/futures-days";
 import { NSE_SYMBOLS } from "../lib/nse-symbols";
 import type { IndexFile } from "../lib/index-days";
+import { NSE_SITE } from "../lib/nse-site";
 
 const KEPT = path.join(os.tmpdir(), "stockaar-futures");
 fs.mkdirSync(KEPT, { recursive: true });
@@ -25,7 +26,7 @@ const jobs = [
   ...[...recent, ...weekly.toReversed()].map((d) => ["people", d, peopleUrl(d)] as const),
 ];
 const fileOf = (kind: string, d: string) => path.join(KEPT, `${kind}-${d}`);
-const UA = { "User-Agent": "Mozilla/5.0", Referer: "https://www.nseindia.com/all-reports" };
+const UA = { "User-Agent": "Mozilla/5.0", Referer: `${NSE_SITE}/all-reports` };
 if (!process.argv.includes("--assemble")) {
   const due = jobs.filter(([k, d]) => !fs.existsSync(fileOf(k, d)));
   console.log(`${due.length} of ${jobs.length} files to download`);
@@ -48,7 +49,7 @@ if (!process.argv.includes("--assemble")) {
     }
   }));
   console.log(`${done} saved, ${none} not published, ${later + due.length} left`);
-  const cash = await fetch("https://www.nseindia.com/api/fiidiiTradeReact", { headers: UA }).then((r) => r.json()).catch(() => null);
+  const cash = await fetch(`${NSE_SITE}/api/fiidiiTradeReact`, { headers: UA }).then((r) => r.json()).catch(() => null);
   if (readFunds(cash)) fs.writeFileSync(fileOf("funds", readFunds(cash)!.day), JSON.stringify(cash));
 }
 

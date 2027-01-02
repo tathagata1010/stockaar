@@ -7,6 +7,7 @@
 // here; tracked separately). Filings are quarterly so a 24h cache is plenty.
 
 import { redis } from "./redis";
+import { NSE_HOST, NSE_SITE } from "./nse-site";
 
 export type ShareholdingPattern = {
   asOnDate: string;
@@ -20,7 +21,7 @@ export type ShareholdingPattern = {
 const CACHE_TTL_SECONDS = 60 * 60 * 24;
 const NEG_TTL_SECONDS = 60 * 60 * 24;
 const COOKIE_TTL_SECONDS = 60 * 60 * 2;
-const COOKIE_KEY = "nse:cookie:v2";
+const COOKIE_KEY = `nse:cookie:${NSE_HOST}`;
 export const NSE_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
@@ -37,7 +38,7 @@ export async function getNseCookie(forceRefresh = false): Promise<string | null>
     if (cached) return cached;
   }
   try {
-    const res = await fetch("https://www.nseindia.com/", {
+    const res = await fetch(`${NSE_SITE}/`, {
       headers: { "User-Agent": NSE_UA, Accept: "text/html,*/*" },
       redirect: "manual",
       signal: AbortSignal.timeout(8_000),
@@ -100,13 +101,13 @@ async function fetchFromNse(symbol: string, refreshedCookie = false): Promise<Sh
   }
 
   try {
-    const url = `https://www.nseindia.com/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`;
+    const url = `${NSE_SITE}/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`;
     const res = await fetch(url, {
       headers: {
         "User-Agent": NSE_UA,
         Accept: "application/json, text/plain, */*",
         Cookie: cookie,
-        Referer: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
+        Referer: `${NSE_SITE}/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`,
       },
       next: { revalidate: 0 },
       signal: AbortSignal.timeout(8_000),

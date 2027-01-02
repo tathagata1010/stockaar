@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NSE_SITE } from "../lib/nse-site";
 
 for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
@@ -31,10 +32,10 @@ const due = (() => { const d = new Date(Date.now() - 25 * 86_400_000); return ne
 
 const queue = nseQueue({ gapMs: 1000 });
 await queue.rested();
-const get = await nseFetcher(queue, "https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern");
+const get = await nseFetcher(queue, `${NSE_SITE}/companies-listing/corporate-filings-shareholding-pattern`);
 
 async function company(symbol: string): Promise<Owners | null> {
-  const t = await get(`https://www.nseindia.com/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`);
+  const t = await get(`${NSE_SITE}/api/corporate-share-holdings-master?index=equities&symbol=${encodeURIComponent(symbol)}`);
   let rows: { xbrl?: string; date?: string; pr_and_prgrp?: string }[] = [];
   try { const j = JSON.parse(t ?? "[]"); rows = Array.isArray(j) ? j : j.data ?? []; } catch { throw new NotRead(symbol); }
   // The newest filing for each quarter; a corrected one is filed later for the same date.

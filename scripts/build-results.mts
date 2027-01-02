@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NSE_SITE } from "../lib/nse-site";
 
 for (const line of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
@@ -31,10 +32,10 @@ const WORKERS = 3;
 
 const queue = nseQueue({ gapMs: 1000 });
 await queue.rested();
-const get = await nseFetcher(queue, "https://www.nseindia.com/companies-listing/corporate-filings-financial-results");
+const get = await nseFetcher(queue, `${NSE_SITE}/companies-listing/corporate-filings-financial-results`);
 type Row = { consolidated: string; xbrl?: string; ixbrl?: string; toDate?: string; qe_Date?: string; broadCastDate?: string; broadcast_Date?: string };
 async function list(what: string): Promise<Row[]> {
-  const t = await get(`https://www.nseindia.com/api/${what}`);
+  const t = await get(`${NSE_SITE}/api/${what}`);
   try { const j = JSON.parse(t ?? "[]"); return ((Array.isArray(j) ? j : j.data) ?? []).filter((r: Row) => /\.xml$/i.test(r.xbrl ?? "")); } catch { throw new NotRead(what); }
 }
 // A filing never changes, so each is downloaded once and its figures kept beside the

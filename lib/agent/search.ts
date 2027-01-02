@@ -34,7 +34,7 @@ function shapeQuery(query: string, source: SearchSource): string {
     case "concall":
       // Trendlyne + screener.in + researchbytes host most Indian concall
       // transcripts; the "concall transcript" phrase filters IR-page hits too.
-      return `${query} concall transcript OR "earnings call" (site:trendlyne.com OR site:screener.in OR site:researchbytes.com OR site:bseindia.com OR site:nseindia.com)`;
+      return `${query} concall transcript OR "earnings call" (site:trendlyne.com OR site:screener.in OR site:researchbytes.com OR site:bseindia.com OR site:nseindia.in OR site:nseindia.com)`;
     case "presentation":
       return `${query} investor presentation filetype:pdf`;
     case "news":

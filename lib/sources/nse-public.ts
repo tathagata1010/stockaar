@@ -6,9 +6,9 @@
 
 import { redis } from "../redis";
 import type { Quote } from "../upstox";
+import { NSE_HOST, NSE_SITE } from "../nse-site";
 
-const NSE_BASE = "https://www.nseindia.com";
-const COOKIE_KEY = "nse:cookie:v1";
+const COOKIE_KEY = `nse:cookie:quote:${NSE_HOST}`;
 const COOKIE_TTL_S = 60 * 20; // 20 min, < NSE's 30min expiry
 
 const NSE_HEADERS: Record<string, string> = {
@@ -16,13 +16,13 @@ const NSE_HEADERS: Record<string, string> = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-US,en;q=0.9",
-  Referer: `${NSE_BASE}/get-quotes/equity`,
+  Referer: `${NSE_SITE}/get-quotes/equity`,
 };
 
 let cookieInflight: Promise<string | null> | null = null;
 
 async function warmCookies(): Promise<string | null> {
-  const warmup = await fetch(`${NSE_BASE}/get-quotes/equity?symbol=RELIANCE`, {
+  const warmup = await fetch(`${NSE_SITE}/get-quotes/equity?symbol=RELIANCE`, {
     headers: NSE_HEADERS,
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
@@ -65,7 +65,7 @@ type NseQuoteResponse = {
 };
 
 async function fetchNseQuoteRaw(symbol: string, cookie: string): Promise<NseQuoteResponse | null> {
-  const url = `${NSE_BASE}/api/quote-equity?symbol=${encodeURIComponent(symbol)}`;
+  const url = `${NSE_SITE}/api/quote-equity?symbol=${encodeURIComponent(symbol)}`;
   const res = await fetch(url, {
     headers: { ...NSE_HEADERS, Cookie: cookie },
     cache: "no-store",

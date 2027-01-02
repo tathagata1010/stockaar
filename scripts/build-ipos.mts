@@ -11,12 +11,13 @@ import { nseFetcher, nseQueue, NotRead } from "./nse-queue.mts";
 import { actionsUrls, detailUrl, LISTS, pricesUrl } from "../lib/ipo-data";
 import { addDay, addIssues, readDetail, readIssue, readPrices, type Issue, type IssueFile, type NseDetail, type NseIssue } from "../lib/ipos";
 import { isFor, splitsByDay, type CorporateAction } from "../lib/stock-days";
+import { NSE_SITE } from "../lib/nse-site";
 
 const TMP = os.tmpdir(), DAYS = path.join(TMP, "stockaar-days"), HELD = path.join(TMP, "stockaar-ipos.partial.json");
 const details: Record<string, NseDetail> = fs.existsSync(HELD) ? JSON.parse(fs.readFileSync(HELD, "utf8")) : {};
 const queue = nseQueue({ gapMs: 1200 });
 await queue.rested();
-const get = await nseFetcher(queue, "https://www.nseindia.com/market-data/all-upcoming-issues-ipo");
+const get = await nseFetcher(queue, `${NSE_SITE}/market-data/all-upcoming-issues-ipo`);
 
 const priced = (day: string) => path.join(DAYS, `stocks-${day}.csv.gz`), today = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
 let days = fs.readdirSync(DAYS).filter((f) => f.startsWith("stocks-")).map((f) => f.slice(7, -7)).sort();

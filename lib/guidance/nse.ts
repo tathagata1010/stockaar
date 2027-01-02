@@ -1,16 +1,18 @@
 // NSE Corporate Announcements fetcher.
 //
-// Endpoint: https://www.nseindia.com/api/corporate-announcements
-// Requires a cookie warmup against nseindia.com (NSE blocks bot-shaped clients).
+// Endpoint: www.nseindia.in/api/corporate-announcements
+// Requires a cookie warmup against the same site (NSE blocks bot-shaped clients).
 // Returns a flat array; each row already includes the NSE symbol, attachment URL,
 // timestamp, and a `desc` field we map to our internal category enum.
+
+import { NSE_SITE } from "../nse-site";
 
 const NSE_HEADERS: Record<string, string> = {
   "User-Agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-US,en;q=0.9",
-  Referer: "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+  Referer: `${NSE_SITE}/companies-listing/corporate-filings-announcements`,
 };
 
 export type GuidanceCategory =
@@ -101,7 +103,7 @@ export function ddmmyyyy(d: Date): string {
 export async function getCookieHeader(): Promise<string> {
   try {
     const r = await fetch(
-      "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+      `${NSE_SITE}/companies-listing/corporate-filings-announcements`,
       { headers: NSE_HEADERS, cache: "no-store", signal: AbortSignal.timeout(15_000) },
     );
     const raw = r.headers.get("set-cookie") ?? "";
@@ -126,7 +128,7 @@ export async function fetchNseFilings({
   cookie?: string;
 }): Promise<NseFiling[]> {
   const cookie = given ?? (await getCookieHeader());
-  const url = `https://www.nseindia.com/api/corporate-announcements?index=equities&from_date=${fromDate}&to_date=${toDate}`;
+  const url = `${NSE_SITE}/api/corporate-announcements?index=equities&from_date=${fromDate}&to_date=${toDate}`;
   let rows: NseRow[] = [];
   try {
     const res = await fetch(url, {
