@@ -38,6 +38,7 @@ import { compose, effects, seedOf } from "../lib/marketing/sound";
 import type { Takes } from "../lib/marketing/takes";
 import { layOut, parseSay, plainSay, type Shot } from "../lib/marketing/timeline";
 import { HOOKS, companyPlan, hooksFor, marketPlan, planProblems, shareTag, shortStory, thin, typedName } from "../lib/marketing/short";
+import { inHindi, soundsHindi, unreadable } from "../lib/marketing/hindi";
 import { aloud, inWords, speak, spokenWords, timeWords } from "../lib/marketing/voice";
 import { SCANS } from "../lib/scans";
 
@@ -650,6 +651,12 @@ for (const p of daily.posts) assert(p.channels.facebook.text.includes("utm_sourc
   assert.deepEqual([101, 943000, 20000000].map(inWords), ["one hundred one", "nine lakh forty three thousand", "two crore"], "numbers the Indian way");
   assert.deepEqual(aloud("₹9,750 of tax, up 0.8%."), ["nine thousand seven hundred fifty rupees", "of", "tax,", "up", "zero point eight percent."]);
   assert.deepEqual(aloud("Free on Bazaardots!"), ["Free", "on", "Bazaar dots!"]);
+  // Hindi: every number up to a hundred has its own word, rupees come after the whole amount, and nothing is left in English letters.
+  assert.equal(new Set(Array.from({ length: 100 }, (_, n) => inHindi(n))).size, 100, "a hundred different words");
+  assert.deepEqual([52, 198, 943000, 20000000].map(inHindi), ["बावन", "एक सौ अट्ठानवे", "नौ लाख तैंतालीस हज़ार", "दो करोड़"]);
+  assert.deepEqual(soundsHindi("₹1 लाख के बचे ₹52 हज़ार!"), ["एक", "लाख रुपये", "के", "बचे", "बावन", "हज़ार रुपये!"]);
+  assert.deepEqual(soundsHindi("F&O में 6.1% ऊपर।"), ["एफ एंड ओ", "में", "छह पॉइंट एक परसेंट", "ऊपर।"]);
+  assert.deepEqual([unreadable("Bazaardots पर ₹34"), unreadable("Swiggy का शेयर")], [[], ["Swiggy"]], "a name he cannot read is caught before he speaks");
   const timed = timeWords("Up 9% today.", [[0, 0.2], [0.3, 0.5], [0.5, 0.9], [1, 1.4]], 1.5);
   assert.deepEqual(timed.map((w) => [w.start, w.end]), [[0, 0.2], [0.3, 0.9], [1, 1.4]], "'9%' is two spoken words");
   const shared = timeWords("Up 9% today.", [[0.1, 1.3]], 1.5);

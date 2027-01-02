@@ -22,6 +22,8 @@ export function inHindi(n: number): string {
 const SAY: [RegExp, string][] = [
   [/^Bazaardots$/, "बाज़ार डॉट्स"], [/^F&O$/, "एफ एंड ओ"], [/^P\/E$/, "पी ई"], [/^NSE$/, "एन एस ई"], [/^BSE$/, "बी एस ई"], [/^SEBI$/, "सेबी"], [/^RBI$/, "आर बी आई"],
   [/^IPO$/, "आई पी ओ"], [/^SIP$/, "एस आई पी"], [/^Nifty$/, "निफ़्टी"], [/^Sensex$/, "सेंसेक्स"], [/^Cupid$/, "क्यूपिड"],
+  // With its nose sound the word for a bet is heard as the word for a price.
+  [/^दाँव$/, "दाव"],
 ];
 
 /** What is said for each word on the screen: "₹52 हज़ार" is "बावन" and "हज़ार रुपये". */

@@ -62,7 +62,8 @@ if LANG == "hi":
     from transformers import Wav2Vec2ForCTC
     ears_hi = Wav2Vec2ForCTC.from_pretrained(os.path.join(home, "ears-hi")).eval()
     spelling = json.load(open(os.path.join(home, "ears-hi", "vocab.json"), encoding="utf-8"))
-    labels, BLANK, FILL = sorted(spelling, key=spelling.get), spelling["<pad>"], "\u0905"
+    # In this model the sign for "nothing said" is the first one, whatever its name says.
+    labels, BLANK, FILL = sorted(spelling, key=spelling.get), spelling["<s>"], "\u0905"
     ears = lambda x: (ears_hi((x - x.mean()) / (x.std() + 1e-7)).logits, None)
     HEARS = 16000
     known = {c for c in labels if len(c) == 1 and c != "|"}
@@ -153,6 +154,22 @@ def likeness(scores, words):
     return difflib.SequenceMatcher(None, fold(heard), fold(letters("".join(words))), autojunk=False).ratio()
 
 
+def lost(scores, words):
+    """The words a listener did not write down at all. Only asked of Hindi, whose listener is the better one."""
+    if LANG != "hi":
+        return []
+    want = [fold(letters(w)) for w in words]
+    sure = [False] * len("".join(want))
+    for m in difflib.SequenceMatcher(None, fold(letters(written(scores))), "".join(want), autojunk=False).get_matching_blocks():
+        sure[m.b:m.b + m.size] = [True] * m.size
+    at, out = 0, []
+    for w, spelt in zip(words, want):
+        if len(spelt) > 1 and sum(sure[at:at + len(spelt)]) < len(spelt) * 0.34:
+            out.append(w)
+        at += len(spelt)
+    return out
+
+
 def written(scores):
     """The line as the listener wrote it down."""
     return "".join(labels[i] for i in torch.unique_consecutive(scores[0].argmax(-1)) if i != BLANK).replace("|", " ")
@@ -201,12 +218,13 @@ def speak(i, line):
         words = place(scores, line["words"], seconds) if scores.shape[1] > 2 * len("|".join(line["words"])) * 0.6 else None
         long = (words[-1][1] - words[0][0]) / want if words else 0
         pause = stumble(x, words, line["text"]) if words else 0
+        gone = lost(scores, line["words"])
         say(f"line {i} try {k}: {like:.2f} alike, {long:.2f} of the usual length, stops {pause:.2f} s mid-phrase, {seconds:.1f} s of speech in {time.time() - at:.0f} s")
-        say(f"  heard: {written(scores)}")
-        if words and like >= 0.75 and 0.55 < long < 1.6 and (kept is None or pause < kept[0]):
-            kept = (pause, x, words, k + 1, like)
+        say(f"  heard: {written(scores)}{' | not heard: ' + ', '.join(gone) if gone else ''}")
+        if words and like >= 0.75 and 0.55 < long < 1.6 and (kept is None or (len(gone), pause) < kept[0]):
+            kept = ((len(gone), pause), x, words, k + 1, like)
         # Every word right, and no stop in the middle of a phrase. Otherwise the take that stops least.
-        if kept and kept[0] <= PAUSE:
+        if kept and not kept[0][0] and kept[0][1] <= PAUSE:
             break
     if kept:
         return kept[1:]
