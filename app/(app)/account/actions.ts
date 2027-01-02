@@ -12,6 +12,7 @@ import { currentUser } from "@/lib/auth/user";
 import { codeFactor, type Me } from "@/lib/auth/who";
 import { APP_NAME } from "@/lib/constants";
 import { clientIp } from "@/lib/doctor/rate-limit";
+import { forgetDevices } from "@/lib/push/devices";
 import { siteUrl } from "@/lib/seo";
 
 export type SecurityState = { error?: string; done?: string; setup?: { id: string; picture: string; key: string } } | null;
@@ -41,6 +42,9 @@ async function adopt(user: Me, fresh: SupabaseClient): Promise<boolean> {
   return !error;
 }
 
+/** Whoever had to log out should not go on getting the alerts either. We cannot tell which device is this one, so all of them stop. */
+const quieted = async ({ supabase, user }: Me) => ((await forgetDevices(supabase, user.id)) ? " Notifications are off everywhere: turn them on again under Alerts." : "");
+
 export async function changePassword(_prev: SecurityState, form: FormData): Promise<SecurityState> {
   const who = await me(), password = field(form, "password");
   // Before asking for the old one again, so a weak choice does not use up a try.
@@ -52,7 +56,7 @@ export async function changePassword(_prev: SecurityState, form: FormData): Prom
   if (error?.code === "same_password") return { error: "That is your current password. Choose a different one." };
   if (error) { console.error("[account:password]", error.code, error.status); return { error: error.code === "weak_password" ? "That password is too weak. Make it longer." : LATER }; }
   revalidatePath("/account");
-  return { done: "Your password is changed. Other devices are logged out." };
+  return { done: `Your password is changed. Other devices are logged out.${await quieted(checked.user)}` };
 }
 
 export async function changeEmail(_prev: SecurityState, form: FormData): Promise<SecurityState> {
@@ -84,13 +88,13 @@ export async function startTwoStep(_prev: SecurityState, form: FormData): Promis
 
 /** Step two: a first code shows that the app is set up, and only then is it asked for at login. */
 export async function finishTwoStep(prev: SecurityState, form: FormData): Promise<SecurityState> {
-  const { supabase, user } = await me(), id = field(form, "factor");
+  const who = await me(), { supabase, user } = who, id = field(form, "factor");
   if (!z.string().uuid().safeParse(id).success) return { error: LATER };
   if (!(await allowed("code", { ip: clientIp({ headers: await headers() }), account: user.id }))) return { ...prev, error: TOO_MANY };
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: field(form, "code").replace(/\s/g, "") });
   if (error) return { ...prev, error: "That code did not work. Use the newest one from your app." };
   revalidatePath("/account");
-  return { done: "Two-step login is on. Other devices are logged out." };
+  return { done: `Two-step login is on. Other devices are logged out.${await quieted(who)}` };
 }
 
 export async function stopTwoStep(_prev: SecurityState, form: FormData): Promise<SecurityState> {

@@ -202,6 +202,7 @@ flowchart LR
 | `watchlist_items` | user_id | symbol + exchange tracked by user | self CRUD, unique `(user_id, symbol, exchange)` |
 | `alerts` | user_id | price targets + condition (`above` / `below`) | self CRUD; status: `active` / `triggered` / `cancelled` |
 | `alert_history` | user_id (via alert) | audit trail when alert fires | self read |
+| `push_devices` | user_id | phones and computers that get a notification | self read (name and date only), add and delete; the address is read by the alert job alone |
 | `newsletter_subscribers` | email | public signup w/ unsubscribe token | service role only |
 | `ipo_snapshot` | — | no longer used; new listings are a snapshot now (`lib/ipo-data.ts`) | service-role only |
 

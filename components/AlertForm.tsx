@@ -23,7 +23,7 @@ const INITIAL: TriggerState = {
   filing: { enabled: true },
 };
 
-export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; defaultSymbol?: string }) {
+export function AlertForm({ disabled, defaultSymbol, onSaved }: { disabled?: boolean; defaultSymbol?: string; onSaved?: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [symbol, setSymbol] = useState(defaultSymbol ?? "");
@@ -76,6 +76,7 @@ export function AlertForm({ disabled, defaultSymbol }: { disabled?: boolean; def
       setSymbol(defaultSymbol ?? "");
       setLabel("");
       setT(INITIAL);
+      onSaved?.();
       router.refresh();
     });
   }

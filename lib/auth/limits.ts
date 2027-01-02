@@ -20,6 +20,8 @@ export const LIMITS = {
   // Asking for the password again before a change to the account.
   prove: [{ per: "account", max: 8, minutes: 15 }],
   export: [{ per: "account", max: 10, minutes: 60 }],
+  // Turning notifications on sends one at once, so this also limits how often our server can be made to send.
+  device: [{ per: "account", max: 20, minutes: 60 }],
   // Open to people without an account, so only the network is counted.
   feedback: [{ per: "network", max: 20, minutes: 60 }],
   vote: [{ per: "network", max: 200, minutes: 60 }],

@@ -14,6 +14,8 @@ import { evaluate, type EvalFired } from "@/lib/alerts/evaluate";
 import { TriggersSchema, type Triggers, type TriggerKind } from "@/lib/alerts/schema";
 import { isNvidiaConfigured } from "@/lib/nvidia";
 import { isJob } from "@/lib/auth/job-key";
+import { pushToPerson } from "@/lib/push/send";
+import { alertNote } from "@/lib/push/words";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,6 +36,8 @@ type AlertRow = {
 };
 
 type ParsedAlert = AlertRow & { parsedTriggers: Triggers };
+/** `pushed`: how many phones and computers took the notification. */
+type Triggered = { alertId: string; kinds: TriggerKind[]; emailed: boolean; pushed: number };
 
 export async function GET(req: Request) {
   if (!isJob(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -86,7 +90,7 @@ export async function GET(req: Request) {
     ? groupFilingsBySymbol(await fetchTodayFilings().catch(() => []))
     : new Map<string, Filing[]>();
 
-  const triggered: { alertId: string; kinds: TriggerKind[]; emailed: boolean }[] = [];
+  const triggered: Triggered[] = [];
 
   for (const [bucketKey, bucket] of buckets) {
     const quote = quoteMap.get(bucketKey);
@@ -161,6 +165,7 @@ export async function GET(req: Request) {
     checked: alerts.length,
     triggered: triggered.length,
     emailed: triggered.filter((t) => t.emailed).length,
+    pushed: triggered.reduce((n, t) => n + t.pushed, 0),
   });
 }
 
@@ -173,7 +178,7 @@ async function processAlert(args: {
   freshFilings: Filing[];
   marketOpen: boolean;
   llmAvailable: boolean;
-  triggered: { alertId: string; kinds: TriggerKind[]; emailed: boolean }[];
+  triggered: Triggered[];
 }) {
   const { admin, alert, snapshot, freshNews, materialityByUrl, freshFilings, marketOpen, llmAvailable, triggered } = args;
 
@@ -189,7 +194,7 @@ async function processAlert(args: {
   const fired = evaluate(effectiveTriggers, snapshot, freshNews, materialityByUrl, freshFilings);
   if (fired.length === 0) return;
 
-  // Content dedup — drop fired news/filing entries we've already emailed for this alert.
+  // Content dedup — drop fired news/filing entries we've already sent for this alert.
   const hashesToCheck = fired.map(contentHash).filter((h): h is string => !!h);
   let firedAfterDedup: EvalFired[] = fired;
   if (hashesToCheck.length > 0) {
@@ -223,7 +228,7 @@ async function processAlert(args: {
         news_url_hash: contentHash(f),
       })),
     );
-    triggered.push({ alertId: alert.id, kinds: firedKinds, emailed: false });
+    triggered.push({ alertId: alert.id, kinds: firedKinds, emailed: false, pushed: 0 });
     return;
   }
 
@@ -236,11 +241,10 @@ async function processAlert(args: {
     filing: primaryFiling,
   });
 
-  const { data: userRes } = await admin.auth.admin.getUserById(alert.user_id);
-  const email = userRes?.user?.email;
-
-  let emailed = false;
-  if (email && isEmailConfigured()) {
+  const mail = async () => {
+    const { data: userRes } = await admin.auth.admin.getUserById(alert.user_id);
+    const email = userRes?.user?.email;
+    if (!email || !isEmailConfigured()) return false;
     const emailArgs = {
       symbol: alert.symbol,
       exchange: alert.exchange,
@@ -258,28 +262,35 @@ async function processAlert(args: {
       subject: smartAlertEmailSubject(emailArgs),
       html: smartAlertEmailHtml(emailArgs),
     });
-    emailed = sendRes.ok;
-  }
+    return sendRes.ok;
+  };
+  // Side by side, and neither waits for or depends on the other.
+  const [emailed, pushed] = await Promise.all([
+    mail().catch((e) => { console.error("[cron:smart-alerts] email", e); return false; }),
+    pushToPerson(admin, alert.user_id, alertNote({ id: alert.id, symbol: alert.symbol, kinds: firedKinds, triggers: alert.parsedTriggers, snapshot, news: primaryNews, filing: primaryFiling })),
+  ]);
+  // Told one way is told: sending again every quarter of an hour because the other failed would be worse.
+  const told = emailed || pushed > 0;
 
   await admin.from("alert_notifications").insert(
     firedAfterDedup.map((f) => ({
       alert_id: alert.id,
       kind: f.kind,
-      brief: emailed ? brief : null,
+      brief: told ? brief : null,
       payload: buildPayload(f, snapshot, alert.parsedTriggers),
       news_url_hash: contentHash(f),
-      suppressed: !emailed,
+      suppressed: !told,
     })),
   );
 
-  if (emailed) {
+  if (told) {
     await admin
       .from("alerts")
       .update({ last_notified_at: new Date().toISOString() })
       .eq("id", alert.id);
   }
 
-  triggered.push({ alertId: alert.id, kinds: firedKinds, emailed });
+  triggered.push({ alertId: alert.id, kinds: firedKinds, emailed, pushed });
 }
 
 function buildPayload(f: EvalFired, snapshot: { price: number; changePct: number; volume?: number; avg20dVolume?: number }, triggers: Triggers) {

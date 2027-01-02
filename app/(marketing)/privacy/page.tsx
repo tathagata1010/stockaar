@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <h1 className="t-hero">
           Privacy Policy
         </h1>
-        <p className="mt-3 text-sm text-muted">Last updated: 29 December 2026</p>
+        <p className="mt-3 text-sm text-muted">Last updated: 2 January 2027</p>
       </section>
 
       <article className="card max-w-4xl p-5 sm:p-8 space-y-6 text-sm leading-relaxed text-fg/90 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-fg [&_h2]:mt-2 [&_p]:mt-2">
@@ -35,6 +35,7 @@ export default function PrivacyPage() {
           <h2>1. What we collect</h2>
           <p><strong>Account:</strong> your email address and a hashed password, or your Google account identifier, name and email if you sign in with Google.</p>
           <p><strong>What you save:</strong> your watchlist, alerts, the holdings you enter in Portfolio Doctor, and your research-assistant chats.</p>
+          <p><strong>Notifications:</strong> only if you turn them on for a phone or computer. Your browser then gives us an address at its maker&apos;s notification service and the keys to seal messages for that device. We keep these with a name such as &ldquo;Chrome on Android&rdquo; and the date.</p>
           <p><strong>Newsletter:</strong> your email address and whether you are subscribed.</p>
           <p><strong>What you tell us:</strong> your message, the address of the page you sent it from, and your email if you leave it for an answer. We keep them until you ask us to delete them. A vote on an idea is kept with a random number your browser made up, so that it counts once.</p>
           <p><strong>Technical:</strong> your IP address, used for a short time to limit abuse, and standard server logs. To limit guessing we count login attempts for up to an hour under a scrambled form of your email and IP address.</p>
@@ -66,6 +67,10 @@ export default function PrivacyPage() {
             Google if you sign in with Google. Razorpay will process payments if paid plans open.
           </p>
           <p>
+            A notification travels through the service your browser uses: Google, Apple, Mozilla or Microsoft. It is
+            encrypted for your device, so they pass it on without being able to read it.
+          </p>
+          <p>
             When you use an AI feature, the text you send goes to Groq or NVIDIA to produce the answer. In Portfolio
             Doctor that includes your holdings and any screenshot you upload, so crop out your name and account number
             first. The research assistant may also send a search query to Serper.
@@ -81,7 +86,9 @@ export default function PrivacyPage() {
           <h2>5. How long we keep it</h2>
           <p>
             We keep account data until you delete your account. Deleting it removes your profile, watchlist, alerts,
-            portfolio checks, chats and newsletter subscription from our live database. Portfolio checks made without
+            portfolio checks, chats, notification devices and newsletter subscription from our live database. A
+            device&apos;s address goes as soon as you turn its notifications off, log out of it with our log-out button,
+            or its service tells us it is gone. Portfolio checks made without
             an account are not saved; the answer is held for up to six hours, with nothing that says who asked. Backups and provider logs expire on those providers&apos; own schedules,
             and we may keep records that tax law requires.
           </p>

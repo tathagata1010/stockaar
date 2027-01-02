@@ -31,7 +31,8 @@ For posts, budget and ads, see [MARKETING.md](MARKETING.md).
 
 5. **AI models:** providers retire models without warning, and a model can answer yet be useless (cut off by its own thinking, or too slow for a page). Run `npm run check:ai` monthly: it asks every model for a real summary with its real settings. "busy" means the free tier's per-minute limit, not a fault. Groq's free tier allows each model 8,000 tokens a minute (about four summaries), so the AI cache in Redis matters: without it every page view calls a model.
 6. **Grievance contact:** set `NEXT_PUBLIC_GRIEVANCE_OFFICER` to a real person's name.
-7. **Database:** run every file in `supabase/migrations/` that production does not have yet, including `0044_filing_alerts.sql`.
+7. **Database:** run every file in `supabase/migrations/` that production does not have yet, including `0044_filing_alerts.sql`. Supabase, SQL Editor: paste the file, Run.
+   - **Notifications on phones** need `0047_push_devices.sql` and a pair of keys. Make the pair once with `npx web-push generate-vapid-keys`, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in Vercel (Production only, the private one marked Sensitive) and redeploy. Run the SQL first. Without the keys nothing about notifications is shown. Keep the pair: a new one turns everybody's notifications off.
 8. **Domain:** see "Going live on your own domain" below.
 
 ## Going live on your own domain

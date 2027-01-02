@@ -76,7 +76,7 @@ export function AlertsList({ alerts }: { alerts: Alert[] }) {
     return (
       <div className="card p-8 text-center">
         <p className="font-semibold">No alerts yet</p>
-        <p className="mx-auto mt-1 max-w-md text-sm t-mid">Choose a stock above. We will email you when it reaches your price, moves sharply or files something that matters.</p>
+        <p className="mx-auto mt-1 max-w-md text-sm t-mid">Choose a stock above. We will tell you when it reaches your price, moves sharply or files something that matters.</p>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export function AlertsList({ alerts }: { alerts: Alert[] }) {
 
                 {lastFired && (
                   <div className="mt-2 t-caption t-muted">
-                    Last emailed <span className="font-semibold text-text">{lastFired}</span>
+                    Last sent <span className="font-semibold text-text">{lastFired}</span>
                   </div>
                 )}
               </div>

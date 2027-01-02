@@ -34,4 +34,6 @@ fs.writeFileSync("app/apple-icon.png", await png("public/icon-square.svg", 180))
 fs.writeFileSync("public/icon-192.png", await png("public/icon-square.svg", 192));
 fs.writeFileSync("public/icon-512.png", await png("public/icon-square.svg", 512));
 fs.writeFileSync("public/icon-maskable-512.png", await png("public/icon-maskable.svg", 512));
+// The small sign at the top of an Android screen when a notification arrives. Android keeps only its outline, so it has no square behind it.
+fs.writeFileSync("public/badge-96.png", await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 6 48 52"><g fill="#fff"><circle cx="17.5" cy="15" r="5"/><circle cx="17.5" cy="26.3" r="5"/><circle cx="17.5" cy="37.7" r="5"/><circle cx="17.5" cy="49" r="5"/><circle cx="38" cy="40" r="14"/></g></svg>')).resize(96, 96, { fit: "contain", background: "#0000" }).png({ compressionLevel: 9 }).toBuffer());
 console.log("icons written");

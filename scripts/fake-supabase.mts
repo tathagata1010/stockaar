@@ -213,7 +213,7 @@ export async function startFakeSupabase(port = 0, { tokenSeconds = 3600 } = {}) 
   }
 
   // --- database half: the few query shapes our code sends through PostgREST ---
-  const id = (s: string) => { if (!/^[a-z_]+$/.test(s)) throw new Stop(400, "bad_name", s); return `"${s}"`; };
+  const id = (s: string) => { if (!/^[a-z0-9_]+$/.test(s)) throw new Stop(400, "bad_name", s); return `"${s}"`; };
   async function rest(method: string, table: string, q: URLSearchParams, body: unknown, bearer: string, h: http.IncomingHttpHeaders) {
     const claims = bearer === serviceKey || bearer === anonKey ? null : read(bearer);
     if (!claims && bearer !== serviceKey && bearer !== anonKey) throw new Stop(401, "PGRST301", "JWT expired");
