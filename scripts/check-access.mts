@@ -162,6 +162,12 @@ const bobIs = await bob.run(async () => { const w = await load("lib/auth/who.ts"
 const tool = (name: string) => buildAgentTools({ me: { supabase: bobIs.supabase, user: { id: alices.account.id } } }).find((t: { name: string }) => t.name === name);
 assert.equal((await tool("get_my_alerts").invoke({})).count, 0, "even told it is Alice, it reads only what Bob may");
 assert((await tool("add_to_watchlist").invoke({ symbol: "WIPRO", exchange: "NSE" })).error);
+// A field with a usual value may be left out. If its description says "required", Groq refuses the whole turn.
+const { convertToOpenAITool } = require("@langchain/core/utils/function_calling");
+for (const t of buildAgentTools({ me: { supabase: bobIs.supabase, user: { id: alices.account.id } } })) {
+  const { properties = {}, required = [] } = convertToOpenAITool(t).function.parameters as { properties?: Record<string, object>; required?: string[] };
+  for (const [field, about] of Object.entries(properties)) assert(!("default" in about && required.includes(field)), `${t.name}: ${field} has a usual value, so it may not be required`);
+}
 
 // --- other sites ------------------------------------------------------------------------------
 for (const headers of [{ "sec-fetch-site": "cross-site" }, { origin: "https://evil.test" }, {}] as Record<string, string>[]) {

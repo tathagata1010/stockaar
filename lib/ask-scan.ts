@@ -7,7 +7,7 @@ import { CAPS, FILTERS, STAGES, cleanParams, describe } from "./screen";
 import { THEMES, themeIn } from "./themes";
 
 const replySchema = z.object({
-  filters: z.record(z.union([z.number(), z.string()])).default({}),
+  filters: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
   missing: z.array(z.string()).max(8).default([]),
 });
 
