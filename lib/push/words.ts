@@ -1,3 +1,4 @@
+import { sideOf } from "@/lib/alerts/pause";
 import type { Triggers, TriggerKind } from "@/lib/alerts/schema";
 import { APP_NAME } from "@/lib/constants";
 import { SEBI_BANNED_RE } from "@/lib/sebi";
@@ -31,7 +32,8 @@ export function alertNote({ id, symbol, kinds, triggers, snapshot: { price, chan
     filing: () => [filings > 1 ? `${filings} new filings from ${symbol}` : `New filing from ${symbol}`, plain(filing?.summary) ?? plain(filing?.subject) ?? "Filed with the exchange."],
   };
   const [title, body] = say[kinds[0]](), also = kinds.slice(1).map((k) => ALSO[k]);
-  return { title, body: cut(body) + (also.length ? ` Also: ${also.join(", ")}.` : ""), to: `/stock/${encodeURIComponent(symbol)}`, tag: id };
+  // A later price takes the place of an earlier one on the phone, but not of news or a filing still unread there.
+  return { title, body: cut(body) + (also.length ? ` Also: ${also.join(", ")}.` : ""), to: `/stock/${encodeURIComponent(symbol)}`, tag: sideOf(kinds[0]) === "market" ? id : `read-${id}` };
 }
 
 /** Sent at once to a device that was just turned on, so its owner sees that it works. */

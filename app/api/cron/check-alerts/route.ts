@@ -11,6 +11,7 @@ import { smartAlertEmailHtml, smartAlertEmailSubject } from "@/lib/email/templat
 import { scoreHeadlines, urlHash, type MaterialityScore } from "@/lib/alerts/materiality";
 import { generateBrief } from "@/lib/alerts/brief";
 import { isNight } from "@/lib/alerts/hours";
+import { pausesNow, sideOf, type Side } from "@/lib/alerts/pause";
 import { evaluate, type EvalFired } from "@/lib/alerts/evaluate";
 import { TriggersSchema, type Triggers, type TriggerKind } from "@/lib/alerts/schema";
 import { isNvidiaConfigured } from "@/lib/nvidia";
@@ -21,8 +22,6 @@ import { alertNote } from "@/lib/push/words";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// 6h per alert. Two minutes short, or the run that comes six hours later would be a moment too early.
-const COOLDOWN_MS = (6 * 60 - 2) * 60 * 1000;
 // How far back each run reads news and filings. Longer than any night, so what came after the last run,
 // or while NSE gave no answer, is found by the next one. What was told already is known by its hash.
 const FRESH_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -82,6 +81,7 @@ export async function GET(req: Request) {
   if (alerts.length === 0) return NextResponse.json({ ok: true, checked: 0, triggered: 0 });
 
   const llmAvailable = isNvidiaConfigured();
+  const pauses = await pausesNow(admin, alerts);
 
   // Bucket alerts by symbol so we share the per-symbol fetches.
   const buckets = new Map<string, { exchange: "NSE" | "BSE"; alerts: ParsedAlert[] }>();
@@ -158,9 +158,13 @@ export async function GET(req: Request) {
     };
 
     for (const a of bucket.alerts) {
+      const pause = pauses.get(a.id);
+      // Not known: the next run asks again, rather than tell somebody twice.
+      if (pause === null) continue;
       await processAlert({
         admin,
         alert: a,
+        pause: pause ?? new Set(),
         // Somebody with two alerts on one company is still one person, to be told once.
         sameReader: alerts.filter((b) => b.user_id === a.user_id && b.symbol === a.symbol).map((b) => b.id),
         late,
@@ -203,6 +207,8 @@ export async function GET(req: Request) {
 async function processAlert(args: {
   admin: SupabaseClient;
   alert: ParsedAlert;
+  /** What of this alert is quiet, since it told something like it in the last six hours. */
+  pause: Set<Side>;
   /** This alert and the same person's others on the same company. */
   sameReader: string[];
   late: () => boolean;
@@ -214,7 +220,7 @@ async function processAlert(args: {
   llmAvailable: boolean;
   triggered: Triggered[];
 }) {
-  const { admin, alert, sameReader, late, snapshot, freshNews, materialityByUrl, marketOpen, llmAvailable, triggered } = args;
+  const { admin, alert, pause, sameReader, late, snapshot, freshNews, materialityByUrl, marketOpen, llmAvailable, triggered } = args;
 
   // Outside market hours: only news and filing triggers run.
   const effectiveTriggers: Triggers = { ...alert.parsedTriggers };
@@ -228,27 +234,27 @@ async function processAlert(args: {
   // What was filed before they asked is not something that just happened.
   const asked = Date.parse(alert.created_at);
   const freshFilings = args.freshFilings.filter((f) => Date.parse(f.filedAt) >= asked);
-  const lastNotifiedMs = alert.last_notified_at ? Date.parse(alert.last_notified_at) : 0;
-  const inCooldown = lastNotifiedMs > 0 && Date.now() - lastNotifiedMs < COOLDOWN_MS;
+  const quiet = (kind: TriggerKind) => pause.has(sideOf(kind));
 
-  // A filing that comes during the pause waits for its end: results often follow an afternoon whose
-  // price alert began one. News is let go, since ten papers write the same and the first has been told.
-  const fired = evaluate(effectiveTriggers, snapshot, freshNews, materialityByUrl, freshFilings).filter((f) => !inCooldown || f.kind !== "filing");
+  // A filing that comes during its pause waits for the end: results often follow an afternoon of news.
+  // News is let go, since ten papers write the same and the first has been told.
+  const fired = evaluate(effectiveTriggers, snapshot, freshNews, materialityByUrl, freshFilings).filter((f) => f.kind !== "filing" || !quiet(f.kind));
   if (fired.length === 0) return;
 
   const firedAfterDedup = await notToldYet(admin, alert, sameReader, snapshot, fired);
   if (firedAfterDedup.length === 0) return;
 
-  const firedKinds = Array.from(new Set(firedAfterDedup.map((f) => f.kind)));
-  const primaryNews = firedAfterDedup.find((f) => f.kind === "news")?.news;
+  const toTell = firedAfterDedup.filter((f) => !quiet(f.kind));
+  const firedKinds = Array.from(new Set(toTell.map((f) => f.kind)));
+  const primaryNews = toTell.find((f) => f.kind === "news")?.news;
   // Several can come at once, after a night or a pause. The one that matters most speaks for them, and the email lists all.
-  const filings = firedAfterDedup.flatMap((f) => f.filing ?? []).sort((a, b) => (b.materiality ?? 0) - (a.materiality ?? 0));
+  const filings = toTell.flatMap((f) => f.filing ?? []).sort((a, b) => (b.materiality ?? 0) - (a.materiality ?? 0));
   const primaryFiling = filings.at(0);
 
-  // In the pause: log the suppressed firings.
-  if (inCooldown) {
+  // All of it in its pause: only noted.
+  if (toTell.length === 0) {
     await admin.from("alert_notifications").insert(asRows(alert, firedAfterDedup, snapshot));
-    triggered.push({ alertId: alert.id, kinds: firedKinds, emailed: false, pushed: 0 });
+    triggered.push({ alertId: alert.id, kinds: Array.from(new Set(firedAfterDedup.map((f) => f.kind))), emailed: false, pushed: 0 });
     return;
   }
 
@@ -265,7 +271,8 @@ async function processAlert(args: {
   if (late()) return;
   // Written down before it is sent. If this run is cut off, or Vercel starts the same one twice, somebody
   // may miss a message but nobody gets one twice: the database takes each news item or filing once per alert.
-  const { data: noted, error } = await admin.from("alert_notifications").insert(asRows(alert, firedAfterDedup, snapshot)).select("id");
+  // What is in its pause is noted along with it, and stays marked as not sent.
+  const { data: noted, error } = await admin.from("alert_notifications").insert(asRows(alert, firedAfterDedup, snapshot)).select("id, kind");
   if (error) {
     if (error.code !== "23505") console.error("[cron:smart-alerts] not sent, could not be noted", error.code, error.message);
     return;
@@ -305,7 +312,7 @@ async function processAlert(args: {
   if (told) {
     const now = new Date().toISOString();
     const done = await Promise.all([
-      admin.from("alert_notifications").update({ suppressed: false, brief }).in("id", noted.map((n) => n.id)),
+      admin.from("alert_notifications").update({ suppressed: false, brief, sent_at: now }).in("id", noted.filter((n) => !quiet(n.kind)).map((n) => n.id)),
       admin.from("alerts").update({ last_notified_at: now }).eq("id", alert.id),
     ]);
     for (const { error } of done) if (error) console.error("[cron:smart-alerts] sent, not marked as sent", error.code);

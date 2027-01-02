@@ -54,6 +54,9 @@ assert.deepEqual(says(["filing"], { filing: { subject: "Buyback" }, filings: 3 }
 for (const title of ["Buy TCS, target ₹5,000: broker", "Should you sell TCS now?", "Analysts recommend TCS", "TCS: buying opportunity", "TCS price target raised", "Three multibagger picks", "Stop-loss for TCS"]) assert.deepEqual(says(["news"], { news: { title, publisher: "Mint" } }), ["TCS is in the news", "A new headline from Mint."], title);
 assert.equal(says(["filing"], { filing: { subject: "Press release", summary: "Recommended as a buy by the chairman" } })[1], "Press release");
 assert.equal(alertNote({ ...of, symbol: "M&M", kinds: ["price"] }).to, "/stock/M%26M");
+// On the phone a price may take the place of an older price, never of this morning's unread news. The services keep 32 letters of a tag.
+const [tagPrice, tagMove, tagNews, tagFiling] = (["price", "move", "news", "filing"] as const).map((k) => alertNote({ ...of, id: "1b4e28ba-2fa1-41d2-883f-0016d3cca427", kinds: [k] }).tag.replace(/[^A-Za-z0-9]/g, "").slice(0, 32));
+assert(tagPrice === tagMove && tagNews === tagFiling && tagPrice !== tagNews);
 const long = alertNote({ ...of, kinds: ["filing", "price", "move", "volume", "news"], filing: { subject: "x", summary: "word ".repeat(500) } });
 assert(long.body.length < 260 && Buffer.byteLength(JSON.stringify(long)) < 2_000, "short enough to read at a glance, and well under what the services take");
 

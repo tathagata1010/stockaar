@@ -41,14 +41,15 @@ assert.deepEqual([sunday[0], sunday.at(-1), gap(sunday)], ["08:38", "21:08", 30]
 // What the page says about it.
 const page = fs.readFileSync("app/(app)/alerts/page.tsx", "utf8");
 assert(page.includes("Every 15 minutes on trading days, 9:38 am to 3:23 pm") && page.includes("At least every half hour, 8:38 am to 9:08 pm, weekends too"), "the Alerts page must say when the job really runs");
-assert(!/ten minutes|all day|a stock every six hours/i.test(page));
+assert(!/ten minutes|all day|a stock every six hours|at most one from each alert/i.test(page));
+assert(page.includes("At most one message on price or volume and one on news or filings, from each alert every six hours"));
 
 // --- the world outside ---------------------------------------------------------------------------
 type Row = { seq_id: string; symbol: string; desc: string; attchmntText: string; sort_date: string; sm_name: string };
 const nse: Row[] = [], file = (when: string, symbol: string, text = `${symbol} board approved the results.`, desc = "Outcome of Board Meeting") => {
   nse.unshift({ seq_id: String(1000 + nse.length), symbol, desc, attchmntText: text, sm_name: symbol, sort_date: `2027-01-${when}:00` });
 };
-const mails: { to: string; subject: string; html: string; when: string }[] = [], asked: string[] = [], net = globalThis.fetch;
+const mails: { to: string; subject: string; html: string; when: string }[] = [], asked: string[] = [], pausesRead: string[] = [], net = globalThis.fetch;
 let nseUp = true, lookup = true, prices: Record<string, number> = {}, headlines: { symbol: string; title: string; when: string }[] = [], slow = 0, mailTakes = 0;
 globalThis.fetch = (async (u: RequestInfo | URL, o?: RequestInit) => {
   const to = String(u instanceof Request ? u.url : u);
@@ -60,6 +61,7 @@ globalThis.fetch = (async (u: RequestInfo | URL, o?: RequestInit) => {
   }
   const person = to.match(/\/auth\/v1\/admin\/users\/(.+)$/)?.[1];
   if (person) return Response.json({ id: person, email: fake.accounts.get(person)!.email });
+  if (to.includes("alert_notifications?") && to.includes("sent_at=gte")) pausesRead.push(shown(clock));
   if (to.startsWith(fake.url)) return !lookup && to.includes("alert_notifications?select=alert_id") ? Response.json({ message: "down" }, { status: 500 }) : net(u, o);
   if (/^https:\/\/www\.nseindia\.(com|in)\//.test(to)) {
     const q = new URL(to);
@@ -97,7 +99,7 @@ const got = (name: string) => mails.filter((m) => m.to === `${name}@example.test
 const log = async (id: string) => (await fake.db.query<{ kind: string; suppressed: boolean }>("select kind, suppressed from public.alert_notifications where alert_id = $1 order by sent_at", [id])).rows;
 
 // --- Friday to Tuesday ---------------------------------------------------------------------------
-const [ann, ben, cat, dev, eva, fay] = await Promise.all(["ann", "ben", "cat", "dev", "eva", "fay"].map(person));
+const [ann, ben, cat, dev, eva, fay, hema] = await Promise.all(["ann", "ben", "cat", "dev", "eva", "fay", "hema"].map(person));
 // Ann has two alerts on TCS, one of them at the other exchange: still one person.
 const annFirst = await alert(ann, "TCS", FILING), annSecond = await alert(ann, "TCS", { ...FILING, ...above(1e6) }, "07 10:00", "BSE");
 file("08 18:00", "TCS");
@@ -105,15 +107,20 @@ file("08 18:01", "TCS", "TCS has sent a routine certificate.");
 // Ben hears of what is filed at night in the morning, on a Saturday.
 await alert(ben, "INFY", FILING);
 file("08 23:20", "INFY", "INFY won an order."); file("09 01:10", "INFY", "INFY signed its largest order.");
-// Cat's price alert goes off on Friday afternoon. The results that evening come during its pause and are kept for its end.
-const catAlert = await alert(cat, "WIPRO", { ...FILING, ...above(200) });
-file("08 17:30", "WIPRO");
+// Cat's price is reached on Friday afternoon, which holds back nothing she reads: the results come that evening.
+// A second filing within six hours of them is kept for the end of that pause.
+await alert(cat, "WIPRO", { ...FILING, ...above(200) });
+file("08 17:30", "WIPRO"); file("08 18:40", "WIPRO", "WIPRO named a new chief.");
 // Dev: Saturday's news and Sunday's filing. By Monday morning the news would have been too old to look at.
 await alert(dev, "ITC", NEWS); await alert(dev, "SBIN", FILING);
 headlines = [{ symbol: "ITC", title: "ITC to split a business", when: "09 11:00" }];
 file("10 13:00", "SBIN");
 // Eva asks at 7 pm about a company that filed at 6.
 await alert(eva, "TCS", FILING, "08 19:00");
+// Hema has what a new alert starts with: a price, news and filings. News comes on Sunday night, her price is reached on Monday at eleven.
+const hemaAlert = await alert(hema, "TITAN", { ...NEWS, ...FILING, ...above(300) });
+headlines.push({ symbol: "TITAN", title: "TITAN opens in Dubai", when: "10 22:00" }, { symbol: "TITAN", title: "More on TITAN in Dubai", when: "11 11:00" });
+file("11 12:00", "TITAN", "TITAN board approved the results.");
 // Fay's company files while NSE gives no answer all evening.
 await alert(fay, "HAL", FILING);
 
@@ -123,7 +130,7 @@ prices.WIPRO = 250;
 await live("08 14:30", "08 18:30");
 assert.deepEqual(got("ann"), ["08 18:08 TCS — corporate filing"], "filed at 6 pm, told at 6:08");
 assert.match(mails.find((m) => m.to.startsWith("ann"))!.html, /\+1\.20% today/);
-assert.deepEqual(got("cat"), ["08 14:38 WIPRO — price hit ₹200"]);
+assert.deepEqual(got("cat"), ["08 14:38 WIPRO — price hit ₹200", "08 17:38 WIPRO — corporate filing"], "a price does not hold back the results");
 prices.WIPRO = 150;
 await live("08 18:30", "08 19:10");
 nseUp = false; file("08 19:20", "HAL");
@@ -131,20 +138,41 @@ await live("08 19:10", "08 23:59");
 nseUp = true;
 // On Saturday she follows a price that is past her level already, and stays there all weekend.
 await alert(eva, "LT", above(50), "09 00:00");
-assert.deepEqual(got("cat").slice(1), [], "her pause lasts until 8:38 pm, and NSE was silent then");
-await live("08 23:59", "12 09:00");
+assert.equal(got("cat").length, 2, "the second filing waits for the end of the pause, and nothing goes out at night");
+await live("08 23:59", "11 10:55");
+assert.deepEqual(got("hema"), ["11 08:38 TITAN — material news"], "the night's news, in the morning");
+prices.TITAN = 320;
+await live("11 10:55", "11 11:10");
+assert.deepEqual(got("hema").slice(1), ["11 11:08 TITAN — price hit ₹300"], "the news at 8:38 does not hold back the price at eleven");
+await live("11 11:10", "12 09:00");
+assert.deepEqual(got("hema").slice(2), ["11 14:38 TITAN — corporate filing"], "a filing waits six hours after news, and a price that stays past its level is told once in six");
+assert.deepEqual((await log(hemaAlert)).filter((n) => !n.suppressed).map((n) => n.kind), ["news", "price", "filing"], "the page shows what was sent, and not the second headline");
+assert.equal((await log(hemaAlert)).filter((n) => n.kind === "news" && n.suppressed).length, 1, "which was let go");
 assert.deepEqual(got("ann"), ["08 18:08 TCS — corporate filing"], "and never again, whatever else she has on TCS");
 assert.deepEqual([await log(annFirst), await log(annSecond)], [[{ kind: "filing", suppressed: false }], [{ kind: "filing", suppressed: true }]], "the page shows it once");
 assert.deepEqual(got("ben"), ["09 08:38 INFY — 2 corporate filings"], "two filed in the night are one message in the morning");
 const night = mails.find((m) => m.to.startsWith("ben"))!.html;
 assert(night.indexOf("largest order") < night.indexOf("won an order") && night.includes("INFY won an order."), "both are in it, the one that matters most first");
 assert(/on the last trading day\)/.test(night) && />Last trading day</.test(night) && !/% today/.test(night), "no Friday price is called today's on a Saturday");
-assert.deepEqual(got("cat"), ["08 14:38 WIPRO — price hit ₹200", "09 08:38 WIPRO — corporate filing"], "kept, not lost");
+assert.deepEqual(got("cat").slice(2), ["09 08:38 WIPRO — corporate filing"], "kept, not lost");
 assert.deepEqual(got("dev"), ["09 11:08 ITC — material news", "10 13:08 SBIN — corporate filing"], "the weekend is covered");
 assert.deepEqual(got("fay"), ["09 08:38 HAL — corporate filing"], "a silent evening at NSE is made up for");
 assert.deepEqual(got("eva"), ["11 09:38 LT — price hit ₹50"], "no old filing, and a price only when the market opens on Monday");
 for (const m of mails) { const t = m.when.slice(3); assert(t >= "08:30" && t < "21:30", `${m.to} was written to at ${m.when}`); }
 assert(asked.length > 100 && asked.every((a) => { const [from, to] = a.split(" "); return (RealDate.parse(to) - RealDate.parse(from)) / DAY === 1; }), "one request to NSE a run, for yesterday and today");
+
+assert(pausesRead.length > 0 && new Set(pausesRead).size === pausesRead.length, "one question a run about the pauses");
+assert(!pausesRead.some((t) => t < "08 14:53"), "and none while nobody has been told anything");
+
+// Hema's price is still past its level the next day: told again, once. When the log cannot say what is in its pause, she is left for the next run.
+await run("12 09:38"); await run("12 09:53");
+lookup = false; await run("12 10:08"); lookup = true;
+await run("12 10:23");
+assert.deepEqual(got("hema").slice(3), ["12 09:38 TITAN — price hit ₹300"]);
+// Sent, but the log could not be marked with what: then everything about it is quiet, as it was before the two were kept apart.
+await fake.db.query("update public.alert_notifications set suppressed = true where alert_id = $1", [hemaAlert]);
+await run("12 10:38");
+assert.equal(got("hema").length, 4, "nobody is told twice for that");
 
 // A run started by hand at night does nothing, even with something to tell.
 file("12 21:40", "SBIN", "SBIN raised money.");
