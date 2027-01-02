@@ -4,9 +4,12 @@
 // Run: npx tsx scripts/check-access.mts
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createECDH } from "node:crypto";
 import fs from "node:fs";
+import https from "node:https";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { generateVAPIDKeys } from "web-push";
 import { startFakeSupabase, totp } from "./fake-supabase.mts";
 
 // Next.js brings this along on Node 20; Supabase wants to see it there, and never opens one here.
@@ -156,6 +159,45 @@ assert(alices.alerts.length === 1 && alices.watchlist_items.length === 1 && alic
 assert.equal((await alice.api(ALERT, "PATCH", { id: alert.id, body: { status: "paused" } })).json.data.status, "paused", "her own she can change");
 for (const id of ["1", "' or 1=1 --", "../x"]) assert.equal((await alice.api(ALERT, "DELETE", { id })).status, 404);
 
+// Notifications. What would reach a phone is caught here instead of being sent.
+const PUSH = "app/api/push/route.ts", DEVICE = "app/api/push/[id]/route.ts", rung: string[] = [];
+let service = 201;
+https.request = ((url: URL, _o: unknown, answer: (r: unknown) => void) => ({ on() { return this; }, end() { rung.push(url.href); setImmediate(() => answer({ statusCode: service, destroy() {} })); } })) as unknown as typeof https.request;
+const phoneAt = (name: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${name}`, expirationTime: null, keys: { p256dh: createECDH("prime256v1").generateKeys().toString("base64url"), auth: "a".repeat(22) } });
+const shared = phoneAt("shared-phone"), ring = (b: Browser, body: unknown) => b.api(PUSH, "POST", { body, headers: { "sec-fetch-site": "same-origin", "user-agent": "Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile Safari/537.36" } });
+assert.equal((await ring(alice, shared)).status, 503, "nothing is kept before the keys are set");
+assert.deepEqual((await alice.api(PUSH, "GET")).json.data, { key: null, devices: [] });
+const vapid = generateVAPIDKeys();
+Object.assign(process.env, { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey });
+for (const bad of [{}, { ...shared, endpoint: "https://evil.test/x" }, { ...shared, endpoint: "https://169.254.169.254/x" }, { ...shared, endpoint: "https://fcm.googleapis.com@evil.test/x" }, { ...shared, keys: { p256dh: "x", auth: "y" } }]) assert.equal((await ring(alice, bad)).status, 400);
+assert.equal(rung.length, 0, "no address we do not know is ever called");
+const hers = await ring(alice, { ...shared, user_id: "someone else", name: "<b>x</b>" });
+assert.deepEqual([hers.status, hers.json.data.name, Object.keys(hers.json.data).sort()], [200, "Chrome on Android", ["created_at", "id", "name"]]);
+assert.deepEqual(rung, [shared.endpoint], "one arrives at once, to show that it works");
+const listed = (await alice.api(PUSH, "GET")).json.data;
+assert.equal(listed.key, vapid.publicKey);
+assert.deepEqual(listed.devices, [hers.json.data]);
+assert(!JSON.stringify([listed, hers.json, (await alice.api("app/api/account/export/route.ts", "GET")).json]).match(/shared-phone|p256dh|endpoint/), "a device's address never comes back out");
+assert.deepEqual((await alice.api("app/api/account/export/route.ts", "GET")).json.push_devices, [hers.json.data]);
+assert.deepEqual((await bob.api(PUSH, "GET")).json.data.devices, []);
+await bob.api(DEVICE, "DELETE", { id: hers.json.data.id });
+await bob.api(PUSH, "DELETE");
+assert.equal((await alice.api(PUSH, "GET")).json.data.devices.length, 1, "Bob cannot turn hers off");
+assert.equal((await ring(bob, shared)).status, 200);
+assert.deepEqual((await alice.api(PUSH, "GET")).json.data.devices, [], "a shared phone follows whoever turned it on last");
+service = 410;
+assert.equal((await ring(alice, phoneAt("dead"))).status, 502);
+assert.deepEqual((await alice.api(PUSH, "GET")).json.data.devices, [], "one that is gone already is not kept");
+service = 201;
+await ring(alice, phoneAt("one")); await ring(alice, phoneAt("two"));
+const [older] = (await alice.api(PUSH, "GET")).json.data.devices;
+assert.equal((await alice.api(DEVICE, "DELETE", { id: older.id })).status, 200);
+assert.equal((await alice.api(PUSH, "GET")).json.data.devices.length, 1);
+for (const id of ["1", "../x"]) assert.equal((await alice.api(DEVICE, "DELETE", { id })).status, 404);
+let asked = 0;
+while (asked < 50 && (await ring(bob, shared)).status === 200) asked++;
+assert(asked < 20, "nobody can make our server send without end");
+
 // The research agent's tools act as the person asking.
 const { buildAgentTools } = load("lib/agent/tools.ts");
 const bobIs = await bob.run(async () => { const w = await load("lib/auth/who.ts").whoIs(await load("lib/supabase/server.ts").createClient()); return w.me; });
@@ -221,6 +263,7 @@ assert.match((await laptop.form(auth.resetPassword, { password: "password12" }))
 const NEXT = "rain on a tin roof";
 assert.equal((await laptop.form(auth.resetPassword, { password: NEXT })).to, "/auth/login?notice=changed");
 for (const b of [phone, laptop]) assert.equal((await b.api(LIST, "GET")).status, 401, "every device is logged out");
+assert.equal((await fake.db.query("select 1 from public.push_devices where user_id = $1", [alices.account.id])).rows.length, 0, "and none goes on getting notifications");
 assert.equal((await phone.visit("/watchlist")).status, 307);
 assert((await login(phone, NEW.email)).error, "the old password is dead");
 assert.equal((await login(phone, NEW.email, NEXT)).to, "/watchlist");
@@ -230,7 +273,9 @@ assert.match((await phone.form(account.changePassword, { password: "a brand new 
 assert.match((await phone.form(account.changePassword, { password: "a brand new phrase" })).error!, /current password/);
 await login(laptop, NEW.email, NEXT);
 const oldCookie = new Map(phone.jar);
-assert((await phone.form(account.changePassword, { password: "a brand new phrase", current: NEXT })).done);
+assert.equal((await ring(phone, phoneAt("before-the-change"))).status, 200);
+assert.match(String((await phone.form(account.changePassword, { password: "a brand new phrase", current: NEXT })).done), /Notifications are off everywhere/);
+assert.deepEqual((await phone.api(PUSH, "GET")).json.data.devices, [], "whoever was logged out gets no alerts either");
 assert.equal((await phone.api(LIST, "GET")).status, 200, "this device stays in");
 assert.equal((await laptop.api(LIST, "GET")).status, 401, "others do not");
 thief.jar = oldCookie;
@@ -249,7 +294,7 @@ assert.equal((await phone.form(account.startTwoStep, { current: PW })).error, TO
 await load("lib/auth/limits.ts").forgetTries("prove", { ip: phone.ip, account: alices.account.id });
 const setup = (await phone.form(account.startTwoStep, { current: PW })).setup as { id: string; key: string };
 assert((await phone.form(account.finishTwoStep, { factor: setup.id, code: "000000" })).error);
-assert((await phone.form(account.finishTwoStep, { factor: setup.id, code: totp(setup.key) })).done);
+assert.equal((await phone.form(account.finishTwoStep, { factor: setup.id, code: totp(setup.key) })).done, "Two-step login is on. Other devices are logged out.");
 assert.equal((await phone.api(LIST, "GET")).status, 200);
 const half = new Browser();
 assert.equal((await login(half, NOW, PW, "/alerts")).to, "/auth/two-step?next=%2Falerts");

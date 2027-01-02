@@ -29,7 +29,7 @@ const nextConfig = {
       { source: "/voice/:clip(.*\\.mp3)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // Links from our emails carry a one-time code: never tell another site the address of these pages.
       { source: "/auth/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
-      { source: "/api/:path(me|watchlist|alerts|account)/:rest*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/api/:path(me|watchlist|alerts|account|push)/:rest*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       // Public pages are the same for everyone (the session is read in the browser), so
       // Vercel's CDN keeps each one for five minutes and keeps serving it for up to an
       // hour while it fetches a fresh copy. Most visits then run no code at all. The

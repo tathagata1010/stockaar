@@ -73,11 +73,20 @@ export async function publicFetch(raw: string, { headers = {}, timeoutMs, maxByt
   throw new Error("too many redirects");
 }
 
-function open(url: URL, headers: Record<string, string>, signal: AbortSignal): Promise<http.IncomingMessage> {
+/** Sends something to an address someone else chose, and says only how it went. Follows no redirect. */
+export async function publicPost(to: URL, headers: Record<string, string>, body: Uint8Array, timeoutMs: number): Promise<number> {
+  const url = publicUrl(to);
+  if (!url) throw new Refused();
+  const res = await open(url, headers, AbortSignal.timeout(timeoutMs), body);
+  res.destroy();
+  return res.statusCode ?? 0;
+}
+
+function open(url: URL, headers: Record<string, string>, signal: AbortSignal, body?: Uint8Array): Promise<http.IncomingMessage> {
   return new Promise((resolve, reject) => {
     const send = url.protocol === "https:" ? https.request : http.request;
     // A connection of its own each time, so one opened elsewhere without the check is never reused.
-    send(url, { headers: { ...headers, "accept-encoding": "gzip, deflate, br" }, lookup, agent: false, signal }, resolve).on("error", reject).end();
+    send(url, { method: body ? "POST" : "GET", headers: { ...headers, "accept-encoding": "gzip, deflate, br" }, lookup, agent: false, signal }, resolve).on("error", reject).end(body);
   });
 }
 

@@ -10,6 +10,7 @@ import { newPasswordProblem } from "@/lib/auth/password";
 import { currentUser } from "@/lib/auth/user";
 import { cameByEmailLink, codeFactor } from "@/lib/auth/who";
 import { clientIp } from "@/lib/doctor/rate-limit";
+import { forgetDevices } from "@/lib/push/devices";
 import { NEXT_COOKIE, PENDING_COOKIE, safeNext } from "@/lib/safe-next";
 import { siteUrl } from "@/lib/seo";
 import { endOfSession } from "@/lib/supabase/cookies";
@@ -173,6 +174,11 @@ export async function openEmailLink(_prev: AuthState, form: FormData): Promise<A
 /** Ends the session at Supabase, then clears this browser whether or not Supabase answered. */
 async function endHere(scope: "local" | "global") {
   const supabase = await createClient();
+  // A device that is logged out gets no more notifications. One browser on its own sees to that itself (components/auth/LogOutForm.tsx).
+  if (scope === "global") {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await forgetDevices(supabase, user.id);
+  }
   const { error } = await supabase.auth.signOut({ scope }).catch((e) => ({ error: e as Error }));
   if (error) console.error("[auth:logout]", error.message);
   const jar = await cookies();

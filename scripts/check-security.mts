@@ -126,6 +126,8 @@ only(/getServiceClient/, [
   "lib/news.ts", "lib/news/crawler.ts", "lib/news/stored.ts", // shared news
   "lib/ideas-store.ts", // messages and votes from people without an account; both tables are closed to all but this key
 ], "shared news, and what people send us");
+only(/from "web-push"/, ["lib/push/send.ts"], "notifications go out through one file, which checks where each address leads");
+only(/p256dh/, ["lib/push/send.ts", "app/api/push/route.ts"], "nothing else handles what is needed to reach somebody's phone");
 only(/ideas-store/, ["app/(marketing)/ideas/page.tsx", "app/api/feedback/route.ts", "app/api/ideas/route.ts"], "messages are only ever written, and only our server counts votes");
 only(/devLogin/, ["lib/auth/dev.ts", "lib/auth/user.ts", "lib/supabase/middleware.ts", "app/api/ai/brief/route.ts", "app/api/agent/chat/route.ts"], "the login shortcut for a developer's own computer");
 assert.match(src("lib/auth/dev.ts"), /process\.env\.NODE_ENV !== "production" && !process\.env\.VERCEL;/);
@@ -134,7 +136,7 @@ only(/@supabase\/ssr/, ["lib/supabase/server.ts", "lib/supabase/middleware.ts", 
 for (const f of all.filter((f) => /^["']use client["']/.test(src(f)))) assert(!/lib\/supabase|@supabase|SUPABASE_/.test(src(f)), `${f}: the browser never talks to Supabase`);
 
 const routes = files("app/api").filter((f) => f.endsWith("/route.ts"));
-const PERSONAL = ["account", "alerts", "watchlist", "agent", "ai"];
+const PERSONAL = ["account", "alerts", "push", "watchlist", "agent", "ai"];
 for (const f of routes) {
   const text = src(f), handlers = [...text.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\((\w+)?[\s\S]*?\n\}/g)];
   if (/\/api\/(cron|admin)\//.test(f)) for (const h of handlers) assert.match(h[0], /isJob\(/, `${f} ${h[1]} checks the job key`);

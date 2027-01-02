@@ -10,7 +10,7 @@
     "pretest": "tsx scripts/check-security.mts && tsx scripts/check-database-rules.mts && tsx scripts/check-access.mts",
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/capture-shots.mjs",
-    "test": "tsx scripts/check-launch.mts && tsx scripts/check-insights.mts && tsx scripts/check-market.mts && tsx scripts/check-research.mts && tsx scripts/check-cache.mts && tsx scripts/check-days.mts && tsx scripts/check-stories.mts && tsx scripts/check-futures.mts && tsx scripts/check-install.mts && tsx scripts/check-marketing.mts && tsx scripts/check-links.mts && tsx scripts/check-portfolio.mts && tsx scripts/check-you.mts && tsx scripts/check-learner.mts && tsx scripts/check-sky.mts && tsx scripts/check-first-screen.mts && tsx scripts/check-cards.mts && tsx scripts/check-calculators.mts && tsx scripts/check-funds.mts && tsx scripts/check-ideas.mts && tsx scripts/check-saved.mts && tsx scripts/check-explore.mts && tsx scripts/check-new-year.mts && tsx scripts/check-ipos.mts && tsx scripts/check-pictures.mts",
+    "test": "tsx scripts/check-launch.mts && tsx scripts/check-insights.mts && tsx scripts/check-market.mts && tsx scripts/check-research.mts && tsx scripts/check-cache.mts && tsx scripts/check-days.mts && tsx scripts/check-stories.mts && tsx scripts/check-futures.mts && tsx scripts/check-install.mts && tsx scripts/check-push.mts && tsx scripts/check-marketing.mts && tsx scripts/check-links.mts && tsx scripts/check-portfolio.mts && tsx scripts/check-you.mts && tsx scripts/check-learner.mts && tsx scripts/check-sky.mts && tsx scripts/check-first-screen.mts && tsx scripts/check-cards.mts && tsx scripts/check-calculators.mts && tsx scripts/check-funds.mts && tsx scripts/check-ideas.mts && tsx scripts/check-saved.mts && tsx scripts/check-explore.mts && tsx scripts/check-new-year.mts && tsx scripts/check-ipos.mts && tsx scripts/check-pictures.mts",
     "check:ai": "tsx scripts/check-ai.mts",
     "industries": "tsx scripts/build-industries.mts",
     "documents": "tsx scripts/read-documents.mts",
@@ -64,6 +64,7 @@
     "remark": "^15.0.1",
     "remark-html": "^16.0.1",
     "tailwind-merge": "^2.5.4",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -72,6 +73,7 @@
     "@types/node": "^22.7.5",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "@types/web-push": "^3.6.4",
     "autoprefixer": "^10.4.20",
     "dotenv": "^17.4.2",
     "eslint": "^10.4.1",

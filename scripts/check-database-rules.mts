@@ -4,6 +4,7 @@
 // Run: npx tsx scripts/check-database-rules.mts
 import assert from "node:assert/strict";
 import { PLANS } from "../lib/constants";
+import { MAX_DEVICES } from "../lib/push/address";
 import { as, openDatabase, type Claims } from "./fake-supabase.mts";
 
 const db = await openDatabase();
@@ -34,16 +35,24 @@ await server("insert into public.agent_actions (thread_id, kind, args, status) v
 await server("insert into public.alert_notifications (alert_id, kind, payload) values ($1, 'news', '{}')", [alert.id]);
 await server("insert into public.alert_history (alert_id, price_at_trigger) values ($1, 10)", [alert.id]);
 await server("insert into public.newsletter_subscribers (email) values ('a@example.test')");
+const [P256, AUTH] = ["B".repeat(87), "a".repeat(22)], at = (n: string) => `https://fcm.googleapis.com/fcm/send/${n}`;
+const turnOn = (who: typeof a, id: string, endpoint: string) => who("insert into public.push_devices (user_id, name, endpoint, p256dh, auth) values ($1, 'Chrome on Android', $2, $3, $4) returning id", [id, endpoint, P256, AUTH]);
+const [device] = (await turnOn(a, A, at("phone-of-a"))).rows;
 
 // --- reading ---
-const OWN = ["profiles", "watchlist_items", "alerts", "alert_history", "alert_notifications", "portfolio_imports", "portfolio_diagnostics", "agent_threads", "agent_messages", "agent_actions"];
+/** Nobody reads a device's address back, so that table is asked for the rest. */
+const cols = (t: string) => (t === "push_devices" ? "id, user_id, created_at, name" : "*");
+const OWN = ["push_devices", "profiles", "watchlist_items", "alerts", "alert_history", "alert_notifications", "portfolio_imports", "portfolio_diagnostics", "agent_threads", "agent_messages", "agent_actions"];
 for (const t of OWN) {
-  assert.equal((await a(`select * from public.${t}`)).rows.length, 1, `${t}: A sees their own`);
-  const theirs = (await b(`select * from public.${t}`)).rows;
+  assert.equal((await a(`select ${cols(t)} from public.${t}`)).rows.length, 1, `${t}: A sees their own`);
+  const theirs = (await b(`select ${cols(t)} from public.${t}`)).rows;
   assert.equal(theirs.length, t === "profiles" ? 1 : 0, `${t}: B sees nothing of A's`);
   if (t === "profiles") assert.equal(theirs[0].user_id, B);
-  await denied(visitor(`select * from public.${t}`), `${t}: closed to visitors`);
+  await denied(visitor(`select ${cols(t)} from public.${t}`), `${t}: closed to visitors`);
 }
+for (const c of ["*", "endpoint", "p256dh", "auth"]) await denied(a(`select ${c} from public.push_devices`), `a device's ${c} is read by our server only`);
+await denied(a("select id from public.push_devices where endpoint like 'https://%'"), "nor guessed at letter by letter");
+assert.equal((await server("select endpoint from public.push_devices")).rows.length, 1, "which can, to send to it");
 await denied(a("select * from public.newsletter_subscribers"), "the mailing list is closed to everyone but our server");
 await denied(visitor("select * from public.newsletter_subscribers"), "the mailing list is closed to visitors");
 
@@ -66,7 +75,15 @@ assert.equal((await b("delete from public.watchlist_items where id = $1", [watch
 assert.equal((await b("delete from public.portfolio_imports where id = $1", [imported.id])).affectedRows, 0, "B cannot delete A's portfolio");
 assert.equal((await b("update public.agent_threads set title = 'x' where id = $1", [thread.id])).affectedRows, 0, "B cannot rename A's chat");
 
+assert.equal((await b("delete from public.push_devices where id = $1", [device.id])).affectedRows, 0, "B cannot turn off A's phone");
+
 // --- adding a row in someone else's name ---
+await denied(turnOn(b, A, at("phone-of-b")), "B cannot have A's alerts sent to their own phone");
+await denied(turnOn(b, A, at("phone-of-a")), "nor add A's phone again as A");
+await denied(turnOn(visitor, A, at("visitor")), "a visitor cannot either");
+assert.deepEqual((await server("select id from public.push_devices")).rows, [device], "and A's phone is still there after all that");
+await denied(a("update public.push_devices set user_id = $1", [B]), "a device is added or removed, never changed");
+await denied(a("insert into public.push_devices (id, user_id, name, endpoint, p256dh, auth) values ($1, $2, 'x', $3, $4, $5)", [DEVICE, A, at("x"), P256, AUTH]), "its number is ours to give");
 await denied(b("insert into public.watchlist_items (user_id, symbol) values ($1, 'INFY')", [A]), "B cannot add to A's list");
 await denied(b("insert into public.alerts (user_id, symbol, triggers) values ($1, 'INFY', '{}')", [A]), "B cannot set an alert as A");
 await denied(b("insert into public.portfolio_imports (user_id, source, holdings) values ($1, 'csv', '[]')", [A]), "B cannot save a portfolio as A");
@@ -105,13 +122,31 @@ await server("update public.profiles set plan = 'pro_monthly' where user_id = $1
 await b("insert into public.watchlist_items (user_id, symbol) values ($1, 'ONEMORE')", [B]);
 await assert.rejects(b("insert into public.alerts (user_id, symbol, label) values ($1, 'TCS', $2)", [B, "x".repeat(5000)]), "rows have a size limit");
 
+const refused = (p: Promise<unknown>, why: string) => assert.rejects(p, (e: { code?: string }) => e.code === "23514", why);
+await refused(turnOn(b, B, "http://fcm.googleapis.com/x"), "a device's address is on https");
+await refused(turnOn(b, B, at("x".repeat(1000))), "and has a size limit");
+await refused(b("insert into public.push_devices (user_id, name, endpoint, p256dh, auth) values ($1, 'x', $2, $3, 'short')", [B, at("x"), P256]), "its keys are the right length");
+await refused(b("insert into public.push_devices (user_id, name, endpoint, p256dh, auth) values ($1, $2, $3, $4, $5)", [B, "x".repeat(61), at("x"), P256, AUTH]), "and so is its name");
+
+// --- devices: one browser, one person, and not without end ---
+for (let i = 0; i < 2; i++) await turnOn(b, B, at("laptop-of-b"));
+assert.equal((await b("select id from public.push_devices")).rows.length, 1, "turning the same one on twice is one device");
+await turnOn(b, B, at("phone-of-a"));
+assert.equal((await a("select id from public.push_devices")).rows.length, 0, "a shared phone stops showing the alerts of the person before");
+await turnOn(a, A, at("phone-of-a"));
+for (let i = 1; i < MAX_DEVICES; i++) await turnOn(b, B, at(`device-${i}`));
+await assert.rejects(turnOn(b, B, at("one-more")), (e: { hint?: string }) => e.hint === "device_limit", "there is a most");
+await turnOn(b, B, at("device-1"));
+assert.equal((await b("delete from public.push_devices where user_id = $1", [B])).affectedRows, MAX_DEVICES, "all can be turned off at once");
+
 // --- two-step login ---
 await db.query("insert into auth.mfa_factors (id, user_id, status) values (gen_random_uuid(), $1, 'unverified')", [A]);
 assert.equal((await a("select * from public.alerts")).rows.length, 1, "half set up changes nothing");
 await db.query("update auth.mfa_factors set status = 'verified'");
-for (const t of OWN) assert.equal((await a(`select * from public.${t}`)).rows.length, 0, `${t}: closed until the code is given`);
+for (const t of OWN) assert.equal((await a(`select ${cols(t)} from public.${t}`)).rows.length, 0, `${t}: closed until the code is given`);
 await denied(a("insert into public.watchlist_items (user_id, symbol) values ($1, 'INFY')", [A]), "nothing can be added either");
-for (const t of OWN) assert.equal((await as(db, "authenticated", person(A, "aal2"), `select * from public.${t}`)).rows.length, 1, `${t}: open after the code`);
+await denied(turnOn(a, A, at("phone-of-a")), "nor a device");
+for (const t of OWN) assert.equal((await as(db, "authenticated", person(A, "aal2"), `select ${cols(t)} from public.${t}`)).rows.length, 1, `${t}: open after the code`);
 assert.equal((await b("select * from public.profiles")).rows.length, 1, "others are not affected");
 
 // --- deleting an account takes everything with it ---
@@ -119,11 +154,17 @@ await db.query("delete from auth.users where id = $1", [A]);
 for (const t of OWN.filter((x) => x !== "profiles")) assert.equal((await server(`select * from public.${t} where ${t === "watchlist_items" || t === "alerts" ? "user_id" : "id::text"} = '${A}'`)).rows.length, 0);
 assert.equal((await server("select * from public.portfolio_imports")).rows.length, 0, "portfolios go with the account");
 assert.equal((await server("select * from public.agent_messages")).rows.length, 0, "chats go with the account");
+assert.equal((await server("select * from public.push_devices")).rows.length, 0, "devices go with the account");
 
 // --- the migration can be run twice, and on a database where the chat tables were never made ---
 const { readFileSync } = await import("node:fs");
 const latest = readFileSync(new URL("../supabase/migrations/0045_account_security.sql", import.meta.url), "utf8");
 await db.exec(latest);
 await db.exec("drop table public.agent_actions, public.agent_messages, public.agent_threads;" + latest);
+// Supabase is ending the habit of giving every new table to our server by itself, so this one asks.
+await db.exec("revoke all on public.push_devices from service_role;" + readFileSync(new URL("../supabase/migrations/0047_push_devices.sql", import.meta.url), "utf8"));
+await turnOn(b, B, at("phone-of-b"));
+assert.equal((await server("select user_id, endpoint, p256dh, auth from public.push_devices")).rows.length, 1);
+assert.equal((await server("delete from public.push_devices")).affectedRows, 1);
 await db.close();
 console.log("database rules ok");
