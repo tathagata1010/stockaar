@@ -21,6 +21,8 @@ export type SymbolPickerProps = {
    * `/tools/stock-check?symbol=<symbol>` (legacy default).
    */
   onSelect?: (entry: SymbolEntry) => void;
+  /** Called when the words in the box are changed by hand, so that a form can let go of what was picked before. */
+  onEdit?: () => void;
   /** Clear the input after a successful pick. Default: true when onSelect is provided. */
   clearOnSelect?: boolean;
   /** Disable the input. */
@@ -39,6 +41,7 @@ export function SymbolPicker({
   placeholder = "Search any NSE stock — TCS, Infosys, Reliance…",
   size = "md",
   onSelect,
+  onEdit,
   clearOnSelect,
   disabled = false,
   recentKey = DEFAULT_RECENT_KEY,
@@ -168,6 +171,7 @@ export function SymbolPicker({
               disabled={disabled}
               onChange={(e) => {
                 setQuery(e.target.value.toUpperCase());
+                onEdit?.();
                 setOpen(true);
               }}
               onFocus={() => setOpen(true)}
@@ -183,6 +187,7 @@ export function SymbolPicker({
                 type="button"
                 onClick={() => {
                   setQuery("");
+                  onEdit?.();
                   inputRef.current?.focus();
                 }}
                 className={`absolute ${isSm ? "right-14" : "right-20"} top-1/2 -translate-y-1/2 rounded-md p-1 text-muted transition hover:bg-bg-2 hover:text-fg`}

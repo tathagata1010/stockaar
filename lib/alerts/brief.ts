@@ -3,6 +3,7 @@ import { runLLM } from "../ai/chat";
 import type { NewsItem } from "../news";
 import type { Filing } from "../filings";
 import type { TriggerKind } from "./schema";
+import { changeIsToday } from "./hours";
 
 // SEBI guardrail — strip any LLM output that wanders into prescriptive territory.
 // Mirrors the rule from lib/ai-brief.ts. If the brief trips this, we fall back.
@@ -37,7 +38,7 @@ function cacheKey(i: BriefInput): string {
 function templatedFallback(i: BriefInput): string {
   const parts: string[] = [];
   const sign = i.snapshot.changePct >= 0 ? "+" : "";
-  parts.push(`${i.symbol} is at ₹${i.snapshot.price.toFixed(2)} (${sign}${i.snapshot.changePct.toFixed(2)}% today).`);
+  parts.push(`${i.symbol} is at ₹${i.snapshot.price.toFixed(2)} (${sign}${i.snapshot.changePct.toFixed(2)}% ${changeIsToday() ? "today" : "on the last trading day"}).`);
 
   if (i.snapshot.volume && i.snapshot.avg20dVolume && i.snapshot.avg20dVolume > 0) {
     const mult = i.snapshot.volume / i.snapshot.avg20dVolume;

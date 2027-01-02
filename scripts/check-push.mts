@@ -49,6 +49,7 @@ assert.deepEqual(says(["move"], { snapshot: { price: 3800, changePct: -5.24 } })
 assert.deepEqual(says(["volume", "news"]), ["Heavy trading in TCS", "2.4 times the usual number of shares. ₹4,012.4 at the last check, up 1.2% today. Also: news."]);
 assert.deepEqual(says(["news"], { news: { title: "TCS wins a  ten-year contract", publisher: "Mint" } }), ["TCS is in the news", "TCS wins a ten-year contract"]);
 assert.deepEqual(says(["filing"], { filing: { subject: "Buyback", summary: "The board approved a buyback of ₹18,000 crore." } }), ["New filing from TCS", "The board approved a buyback of ₹18,000 crore."]);
+assert.deepEqual(says(["filing"], { filing: { subject: "Buyback" }, filings: 3 }), ["3 new filings from TCS", "Buyback"], "a night's worth comes as one, and says so");
 // Nobody else's urging is passed on as ours.
 for (const title of ["Buy TCS, target ₹5,000: broker", "Should you sell TCS now?", "Analysts recommend TCS", "TCS: buying opportunity", "TCS price target raised", "Three multibagger picks", "Stop-loss for TCS"]) assert.deepEqual(says(["news"], { news: { title, publisher: "Mint" } }), ["TCS is in the news", "A new headline from Mint."], title);
 assert.equal(says(["filing"], { filing: { subject: "Press release", summary: "Recommended as a buy by the chairman" } })[1], "Press release");

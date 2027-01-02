@@ -5,7 +5,6 @@
 // results, orders won, QIPs, buybacks, litigation, KMP changes — minus obvious
 // administrative noise. Reuses the same cookie-warmup as lib/shareholding.ts.
 
-import { redis } from "./redis";
 import { getNseCookie } from "./shareholding";
 import { NSE_SITE } from "./nse-site";
 
@@ -29,9 +28,6 @@ const NSE_HEADERS: Record<string, string> = {
   "Accept-Language": "en-US,en;q=0.9",
   Referer: `${NSE_SITE}/companies-listing/corporate-filings-announcements`,
 };
-
-const LIST_CACHE_TTL_SEC = 180; // cron polls every few minutes anyway
-const LIST_CACHE_KEY = "filings:nse:today:v1";
 
 // Routine disclosures with no economic content — never worth an alert.
 const NOISE_RE =
@@ -57,22 +53,17 @@ function parseNseSortDate(s: string | undefined): string | null {
   return null;
 }
 
-function ddmmyyyy(d: Date): string {
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  const mon = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${day}-${mon}-${d.getUTCFullYear()}`;
+/** The day in India, the way NSE's address wants it: 04-01-2027. */
+function nseDay(at: number): string {
+  return new Date(at + 5.5 * 3_600_000).toISOString().slice(0, 10).split("-").reverse().join("-");
 }
 
-/** Every material NSE corporate announcement filed today (IST). */
-export async function fetchTodayFilings(): Promise<Filing[]> {
-  const cached = await redis.get<Filing[]>(LIST_CACHE_KEY).catch(() => null);
-  if (cached) return cached;
-
+/** Every material NSE announcement filed since `since`, newest first. One request, however many days that covers. */
+export async function fetchFilingsSince(since: number): Promise<Filing[]> {
   const cookie = await getNseCookie();
   if (!cookie) return [];
 
-  const today = ddmmyyyy(new Date());
-  const url = `${NSE_SITE}/api/corporate-announcements?index=equities&from_date=${today}&to_date=${today}`;
+  const url = `${NSE_SITE}/api/corporate-announcements?index=equities&from_date=${nseDay(since)}&to_date=${nseDay(Date.now())}`;
 
   let rows: NseRow[] = [];
   try {
@@ -95,7 +86,7 @@ export async function fetchTodayFilings(): Promise<Filing[]> {
     const seq = String(r.seq_id ?? "").trim();
     const sym = (r.symbol ?? "").trim();
     const filedAt = parseNseSortDate(r.sort_date || r.an_dt);
-    if (!subject || !seq || !sym || !filedAt) continue;
+    if (!subject || !seq || !sym || !filedAt || Date.parse(filedAt) < since) continue;
     if (NOISE_RE.test(subject) || NOISE_RE.test(body)) continue;
     out.push({
       id: seq,
@@ -108,8 +99,7 @@ export async function fetchTodayFilings(): Promise<Filing[]> {
     });
   }
 
-  await redis.set(LIST_CACHE_KEY, out, { ex: LIST_CACHE_TTL_SEC }).catch(() => {});
-  return out;
+  return out.sort((a, b) => b.filedAt.localeCompare(a.filedAt));
 }
 
 export function groupFilingsBySymbol(filings: Filing[]): Map<string, Filing[]> {
