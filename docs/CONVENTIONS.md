@@ -165,6 +165,7 @@
 - Never put secrets in client-side env vars (only `NEXT_PUBLIC_*` is exposed; double-check what goes there).
 - Razorpay webhook: verify signature BEFORE reading body.
 - Cron and admin endpoints: `isJob(req)` from `lib/auth/job-key.ts`, which checks `Authorization: Bearer ${CRON_SECRET}`.
+- **`jsdom` stays on 25**, so `npm audit` keeps showing two high warnings (`jsdom`, `parse5`). Every version without them fails to load on Vercel, and the reader hides that: articles would just stop opening. The fault needs text that cannot arrive in a fetched page, and the reader catches it anyway. `scripts/check-launch.mts` tells you when a package would not load there; never run `npm audit fix --force`.
 
 ### Logging in
 - **Who is asking is answered in one place**, `lib/auth/who.ts`. Supabase confirms the session on every request. Pages call `pageUser(path)` even though `proxy.ts` checks first; handlers call `requireUser`.

@@ -1,6 +1,7 @@
 // Run: npx tsx scripts/check-launch.mts
 import { TELL_KEY, worthTelling } from "../lib/tell-search";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { startOfIstDay } from "../lib/constants";
 import { equityGainsTax, sipFutureValue } from "../lib/calculators";
@@ -72,6 +73,14 @@ assert(fs.readFileSync("app/layout.tsx", "utf8").includes("icon-512.png"), "stru
     if (!/\.(tsx?|html|svg|js)$/.test(file) || file.startsWith("lib/marketing/")) continue;
     assert.doesNotMatch(fs.readFileSync(file, "utf8"), old, `${file} still says the old name`);
   }
+}
+
+// Vercel starts Node with require() of newer-style (ESM) packages switched off, on every version. A package that
+// needs it works here and fails there: with jsdom 27 no outside article opened, while the build and tests passed.
+const loadedByVercel = JSON.parse(fs.readFileSync("next.config.js", "utf8").match(/serverExternalPackages: (\[[^\]]+\])/)![1]) as string[];
+for (const name of loadedByVercel) {
+  const { stderr } = spawnSync(process.execPath, ["--no-experimental-require-module", "--input-type=module", "-e", `await import(${JSON.stringify(name)})`], { encoding: "utf8" });
+  assert.doesNotMatch(stderr, /ERR_REQUIRE_ESM/, `${name} would not load on Vercel`);
 }
 
 console.log("launch checks passed");
